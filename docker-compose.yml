@@ -1,0 +1,37 @@
+services:
+  mobile-web:
+    image: mobile-web
+    container_name: mobile-web
+    ports:
+      - "3000"
+    networks:
+      - web-network
+    environment:
+      - PORT=3000
+      - NODE_ENV=dev
+      -
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:stable
+    container_name: nginx
+    depends_on:
+      - mobile-web
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs/onemeristemweb.meristemng.com.crt:/etc/nginx/ssl/onemeristemweb.meristemng.com.crt:ro
+      - ./certs/onemeristemweb.meristemng.com.key:/etc/nginx/ssl/onemeristemweb.meristemng.com.key:ro
+
+
+# ======================
+# INFRASTRUCTURE
+# ======================
+networks:
+  web-network:
+    driver: bridge
+
+volumes:
+  consul:
