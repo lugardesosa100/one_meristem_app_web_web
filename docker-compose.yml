@@ -1,7 +1,7 @@
 services:
-  mobile-web:
-    image: mobile-web
-    container_name: mobile-web
+  web-app:
+    image: web-app
+    container_name: web-app
     expose:
       - "3000"
     networks:
@@ -16,7 +16,7 @@ services:
     image: nginx:stable
     container_name: nginx
     depends_on:
-      - mobile-web
+      - web-app
     ports:
       - "80:80"
       - "443:443"
