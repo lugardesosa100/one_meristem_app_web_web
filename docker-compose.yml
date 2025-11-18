@@ -2,7 +2,7 @@ services:
   mobile-web:
     image: mobile-web
     container_name: mobile-web
-    ports:
+    expose:
       - "3000"
     networks:
       - web-network
