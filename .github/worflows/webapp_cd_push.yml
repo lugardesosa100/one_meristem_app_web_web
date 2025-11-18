@@ -11,7 +11,7 @@ on:
       - dev_env
     paths:
       - 'web-app/**'               # app src  
-      - 'github/workflows/webapp_cd_push.yml' # CI/CD pipeline file.
+      #- 'github/workflows/webapp_cd_push.yml' # CI/CD pipeline file.
 
 # Global environment variables
 env:
@@ -20,11 +20,11 @@ env:
   GH_PAT: ${{ secrets.GH_PAT }}
 
 # =====================================================
-# Build Stage: Detect and Build Changed Microservices
+# Detect Stage: Detect Changed Web App Files
 # =====================================================
 jobs:
   detect_change:
-    name: Detect Changed Microservices
+    name: Detect Changed Web App Files
     runs-on: self-hosted
     outputs:
       changed_folders: ${{ steps.check_change.outputs.changed_folders }}
@@ -57,21 +57,29 @@ jobs:
         id: check_change
         run: |
 
-          set -e
+          set -euo pipefail
 
           echo "DEBUG: Printing current branch and git status..."
           git status
           git rev-parse --abbrev-ref HEAD
           
           echo "DEBUG: Fetching base branch: ${{ github.base_ref }}"
-          git fetch origin ${{ github.base_ref }} --depth=1
+          git fetch origin dev_env --depth=1
           
-           echo "Comparing HEAD with origin/${{ github.base_ref }}"
+           echo "Comparing HEAD with origin/dev_env"
+           BASE_BRANCH="dev_env"
+           echo "Using base branch for diff: $BASE_BRANCH"
+
+          echo "=== DEBUG: Latest commits ==="
+          echo "HEAD commit:"
+          git log -1 --oneline
+          echo "origin/dev_env commit:"
+          git log -1 --oneline origin/dev_env
 
           echo "===== DEBUG END ====="
 
           # Files changed between current HEAD (PR commit) and dev_env
-          CHANGED_FILES=$(git diff --name-only origin/${{ github.base_ref }} HEAD)
+          CHANGED_FILES=$(git diff --name-only origin/$BASE_BRANCH HEAD || true)
 
           echo "Changed files:"
           echo "$CHANGED_FILES"
@@ -103,6 +111,8 @@ jobs:
     name: Deploy to Huawei Cloud ECS
     runs-on: self-hosted
     needs: detect_change
+    # Skip deploy entirely if webapp didn't change
+    if: needs.detect_change.outputs.webapp_changed == 'true'
     steps:
       - name: Debug SSH vars (partial)
         env:
@@ -180,15 +190,7 @@ jobs:
           echo "Remote URL:"
           git remote -v
           echo "================================================"
-
-          # Update the remote URL to new organization
-          echo "Updating remote URL to: ${REPO_NAME}"
-          git remote set-url origin https://$GH_PAT@github.com/$REPO_NAME.git
-
-          # Verify remote URL changed
-          echo "Remote URL:"
-          git remote -v
-          echo "================================================"
+          
 
           # ============================================================
           # SECTION 2: Fetch and safely merge latest changes from dev_env
@@ -229,7 +231,9 @@ jobs:
           if ! git pull --rebase origin dev_env; then
             echo "Pull failed due to conflicts. Aborting and restoring stash..."
             git rebase --abort || true
-            git stash pop || echo "No stash to pop."
+            git stash pop || true"
+            echo "Please resolve conflicts manually"
+            exit 1
           else
             echo "Pull successful. Applying local stashed changes if any..."
             git stash pop || echo "No local changes to reapply."
@@ -256,9 +260,9 @@ jobs:
           
 
           # ============================================================
-          # SECTION 3: Enter Backend Directory
+          # SECTION 3: Enter Web App Directory
           # ============================================================
-          echo "Changing into backend directory..."
+          echo "Changing into web app directory..."
           cd web-app || { echo "Web-App folder not found. Check repo structure."; exit 1; }
 
           
@@ -266,6 +270,7 @@ jobs:
           # ============================================================
           # SECTION 4: Backup Current Docker State
           # ============================================================
+          cd ..
           echo "Backing up Docker state..."
           TIMESTAMP=$(date +%s)
           
