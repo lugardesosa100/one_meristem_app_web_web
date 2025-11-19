@@ -1,0 +1,27 @@
+#------------------ ARGO CD APPLICATIONS ------------------#
+# This file contains the Argo CD applications configuration for deploying the one-meristem-web-app.
+
+# Web Application
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ${WEB_APP_APP_NAME}
+  namespace: ${ARGOCD_NAMESPACE}
+spec:
+  project: ${ARGOCD_PROJECT}
+  source:
+    repoURL: ${GIT_REPO_URL}
+    targetRevision: ${GIT_BRANCH}
+    path: ${HELM_WEB_REPO_PATH}/${WEB_APP_APP_NAME}
+    helm:
+      valueFiles:
+        - ${VALUES_FILE}
+  destination:
+    server: ${CLUSTER_SERVER_URL}
+    namespace: ${APP_NAMESPACE}
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
