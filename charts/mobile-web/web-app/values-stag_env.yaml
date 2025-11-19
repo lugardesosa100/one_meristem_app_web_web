@@ -146,7 +146,7 @@ ingress:
     kubernetes.io/elb.health-check-option: |
       {"protocol":"HTTP","port":"8084","uri":"/actuator/health","interval":5,"timeout":10,"rise":2,"fall":2}  
     kubernetes.io/elb.backend-protocol: "HTTP"  
-    kubernetes.io/elb.backend-port: "8082"
+    kubernetes.io/elb.backend-port: "8084"
   tls:
     enabled: true
     secretName: ""  # Leave blank since Huawei ELB manages TLS via annotation
