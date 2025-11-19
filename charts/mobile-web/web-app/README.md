@@ -1,4 +1,4 @@
-# Cloud Gateway Helm Chart
+# Web App Helm Chart
 
 This Helm chart deploys the `web-app` microservice for the **One-Meristem** investment application on a Kubernetes cluster managed via **Huawei Cloud CCE**. The Web App acts as the main entry point and reverse proxy for all external requests targeting internal backend microservices.
 
