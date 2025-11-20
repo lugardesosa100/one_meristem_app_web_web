@@ -2,7 +2,7 @@
 set -e
 
 echo "=================================================="
-echo " FRONTEND PUSH SCRIPT (web-app)"
+echo " FRONTEND PUSH SCRIPT STAG ENV (web-app)"
 echo "=================================================="
 
 # ----------------------------------------
