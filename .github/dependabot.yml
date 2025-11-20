@@ -21,7 +21,7 @@ updates:
       time: "11:00"
     reviewers:
       - "lugardesosa100"
-      - "realninety5"
+      - "ImehUsoro"
     labels:
       - "dependabot"
       - "security"
@@ -62,7 +62,7 @@ updates:
       include: "scope"
     reviewers:
       - "lugardesosa100"
-      - "realninety5"
+      - "ImehUsoro"
     labels:
       - "dependabot"
       - "security"
@@ -77,7 +77,7 @@ updates:
       time: "12:00"
     reviewers:
       - "lugardesosa100"
-      - "realninety5"
+      - "ImehUsoro"
     labels:
       - "dependabot"
       - "security"
@@ -92,7 +92,7 @@ updates:
       time: "12:00"
     reviewers:
       - "lugardesosa100"
-      - "realninety5"
+      - "ImehUsoro"
     labels:
       - "dependabot"
       - "security"
