@@ -1,8 +1,47 @@
-# Dependabot configuration for Frontend Web-App
-# Create this file in the default branch (prod_env)
+# Dependabot configurations for security recommendations
+# on the branches and directories listed below
+# prod_env
+# stag_env
+# web_app_env.
+#
+# N.B: This file must exist in the DEFAULT branch (prod_env)
 
 version: 2
 updates:
+
+  # ─────────────────────────────
+  # WEB-APP ENVIRONMENT SCANS (web_app_env)
+  # ─────────────────────────────
+  - package-ecosystem: "npm"
+    directory: "/web-app"
+    target-branch: "web_app_env"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "11:00"
+    reviewers:
+      - "lugardesosa100"
+      - "realninety5"
+    labels:
+      - "dependabot"
+      - "security"
+      - "web-app"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "web_app_env"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+      time: "11:30"
+    reviewers:
+      - "lugardesosa100"
+    labels:
+      - "ci"
+      - "automation"
+      - "web-app"
+
+
   # ─────────────────────────────
   # STAGING BRANCH SCANS (web-app)
   # ─────────────────────────────
@@ -59,6 +98,7 @@ updates:
       - "security"
       - "frontend"
 
+
   # ─────────────────────────────
   # PRODUCTION BRANCH SCANS (web-app)
   # ─────────────────────────────
@@ -106,6 +146,7 @@ updates:
       - "dependabot"
       - "security"
       - "production"
+
 
   # ─────────────────────────────
   # GITHUB ACTIONS WORKFLOW UPDATES
