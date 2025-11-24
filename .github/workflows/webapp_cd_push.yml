@@ -104,17 +104,20 @@ jobs:
           echo ""
 
 
-          if [ -z "$WEBAPP_CHANGES" ]; then
+          if [ -z "$CHANGED_FILES" ]; then
             echo "webapp_changed=false" >> "$GITHUB_OUTPUT"
             echo "changed_folders=none" >> "$GITHUB_OUTPUT"
+            echo "No web-app changes detected"
+            echo "DEBUG: Set webapp_changed=false" 
           else
             echo "webapp_changed=true" >> "$GITHUB_OUTPUT"
             {
               echo "changed_folders<<EOF"
-              echo "$WEBAPP_CHANGES"
+              echo "$CHANGED_FILES"
               echo "EOF"
             } >> "$GITHUB_OUTPUT"
             echo "Web-app changes detected"
+            echo "DEBUG: Set webapp_changed=true"
           fi
 
           echo "Detection complete."
@@ -468,6 +471,11 @@ jobs:
             sudo docker-compose -f docker-compose.yml ps
           fi
           ENDSSH
+
+      - name: Debug Outputs
+        run: |
+          echo "webapp_changed output: ${{ steps.check_change.outputs.webapp_changed }}"
+          echo "changed_folders output: ${{ steps.check_change.outputs.changed_folders }}"
 
 
           
