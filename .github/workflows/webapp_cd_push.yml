@@ -392,11 +392,18 @@ jobs:
           # Install Packeto pack CLI if missing
           if ! command -v pack &> /dev/null; then
             echo "Pack CLI not found. Installing latest release..."
-            curl -sSL "https://github.com/buildpacks/pack/releases/latest/download/pack-v0.31.0-linux.tgz" \
+            curl -sSL "https://github.com/buildpacks/pack/releases/download/v0.38.2/pack-v0.38.2-linux.tgz" \
               | sudo tar -C /usr/local/bin/ --no-same-owner -xzv pack
             echo "Pack CLI installed."
           else
             echo "Pack CLI already installed."
+          fi
+
+          # Ensure current user is in docker group (for non-sudo docker access)
+          if ! groups | grep -q docker; then
+            echo "Adding current user to docker group..."
+            sudo usermod -aG docker $USER
+            echo "Note: You may need to log out and back in for group changes to take effect"
           fi
 
           echo "========== Installation Complete =========="
