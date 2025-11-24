@@ -9,7 +9,7 @@ services:
     environment:
       - PORT=3000
       - NODE_ENV=dev
-      -
+      - NEXT_PUBLIC_API_BASE_URL=https://onemeristemdev.meristemng.com/api/
     restart: unless-stopped
 
   nginx:
