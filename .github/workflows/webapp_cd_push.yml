@@ -12,6 +12,7 @@ on:
     paths:
       - 'web-app/**'               # app src  
       - 'github/workflows/webapp_cd_push.yml' # CI/CD pipeline file.
+      - 'docker-compose.yml'
 
 # Global environment variables
 env:
@@ -66,20 +67,19 @@ jobs:
           echo "DEBUG: Fetching base branch: ${{ github.base_ref }}"
           git fetch origin dev_env --depth=1
           
-           echo "Comparing HEAD with origin/dev_env"
-           BASE_BRANCH="dev_env"
-           echo "Using base branch for diff: $BASE_BRANCH"
+          echo "Pulling base branch updates..."
+          git pull origin dev_env --ff-only || true
 
           echo "=== DEBUG: Latest commits ==="
           echo "HEAD commit:"
           git log -1 --oneline
-          echo "origin/dev_env commit:"
-          git log -1 --oneline origin/dev_env
+          echo "Parent commit (HEAD^):"
+          git log -1 --oneline HEAD^ || echo "No parent commit"
 
           echo "===== DEBUG END ====="
 
           # Files changed between current HEAD (PR commit) and dev_env
-          CHANGED_FILES=$(git diff --name-only HEAD~1 HEAD || true)
+          CHANGED_FILES=$(git diff --name-only HEAD^ HEAD || true)
 
           echo "Changed files:"
           echo "$CHANGED_FILES"
