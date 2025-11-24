@@ -30,7 +30,7 @@ export default function SignUpPage() {
               Already have an account?{" "}
               <Link
                 href="/sign-in"
-                className="font-medium text-meristem-green hover:underline dark:text-meristem-green-300"
+                className="font-medium text-meristem-green hover:underline dark:text-[#009E5D]"
               >
                 Sign in
               </Link>

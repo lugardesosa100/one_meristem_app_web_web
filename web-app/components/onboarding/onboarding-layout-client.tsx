@@ -27,7 +27,7 @@ export function OnboardingLayoutClient({
 
   return (
     <OnboardingContext.Provider value={{ leftContent, setLeftContent }}>
-      <div className="relative z-10 flex min-h-screen flex-col lg:flex-row lg:items-start">
+      <div className="relative z-10 flex flex-1 flex-col lg:flex-row lg:items-start">
         <div className="flex flex-1 flex-col items-start text-left px-6 py-12 xs:items-center xs:text-center lg:items-start lg:text-left lg:pl-[195px] lg:pr-0 lg:py-36">
           <div className="mb-8 lg:mb-12">
             <Image

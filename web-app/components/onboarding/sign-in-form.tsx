@@ -87,7 +87,7 @@ export function SignInForm() {
           <div className="flex justify-end">
             <Link
               href="/forgot-password"
-              className="text-sm font-medium text-meristem-green hover:underline dark:text-meristem-green-300"
+              className="text-sm font-medium text-meristem-green hover:underline dark:text-[#009E5D]"
             >
               Forgot Password?
             </Link>

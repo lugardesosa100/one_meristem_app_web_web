@@ -23,7 +23,7 @@ export default function SignInPage() {
               New here?{" "}
               <Link
                 href="/sign-up"
-                className="font-medium text-meristem-green hover:underline dark:text-meristem-green-300"
+                className="font-medium text-meristem-green hover:underline dark:text-[#009E5D]"
               >
                 Create an account
               </Link>
