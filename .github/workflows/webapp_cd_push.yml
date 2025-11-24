@@ -302,36 +302,10 @@ jobs:
           echo "Files in directory:"
           ls -l
           echo "================================================"
-          
-
-          # ============================================================
-          # SECTION 3: Enter Web App Directory
-          # ============================================================
-          echo "Changing into web app directory..."
-          cd web-app || { echo "Web-App folder not found. Check repo structure."; exit 1; }
-
-          
-
-          # ============================================================
-          # SECTION 4: Backup Current Docker State
-          # ============================================================
-          cd ..
-          echo "Backing up Docker state..."
-          TIMESTAMP=$(date +%s)
-          
-          # Clean any old backups on project root
-          rm -f docker-compose.backup.*.yml || true
-          
-           # Save validated config as last-known-good in project root
-          sudo docker-compose -f docker-compose.yml config > docker-compose.backup.yml || {
-            echo "Failed to create rollback config. Aborting deployment."
-            exit 1
-          }
-          echo "Backup created: docker-compose.backup.yml"
 
 
           # ============================================================
-          # SECTION 5: Install Depenedencies for Building Docker Images and running Docker Compose
+          # SECTION 3: Install Depenedencies for Building Docker Images and running Docker Compose
           # ============================================================
 
           echo "========== Installing Dependencies (CI-SAFE) =========="
@@ -390,13 +364,22 @@ jobs:
           # 5. Install Packeto Pack CLI if missing
           ##############################################
           # Install Packeto pack CLI if missing
+          echo "Checking Pack CLI installation..."
+
           if ! command -v pack &> /dev/null; then
-            echo "Pack CLI not found. Installing latest release..."
+            echo "Pack CLI not found. Installing v0.38.2..."
+            
             curl -sSL "https://github.com/buildpacks/pack/releases/download/v0.38.2/pack-v0.38.2-linux.tgz" \
               | sudo tar -C /usr/local/bin/ --no-same-owner -xzv pack
-            echo "Pack CLI installed."
+            
+            sudo chmod +x /usr/local/bin/pack
+            
+            # Clear bash command cache
+            hash -r
+            
+            echo "Pack CLI v0.38.2 installed successfully."
           else
-            echo "Pack CLI already installed."
+            echo "Pack CLI already installed: $(pack version)"
           fi
 
           # Ensure current user is in docker group (for non-sudo docker access)
@@ -414,11 +397,44 @@ jobs:
 
           
           echo "Building changed microservices..."
+
+
+          # ============================================================
+          # SECTION 4: Enter Web App Directory
+          # ============================================================
+          echo "Changing into web app directory..."
+          cd web-app || { echo "Web-App folder not found. Check repo structure."; exit 1; }
+
+          
+
+          # ============================================================
+          # SECTION 5: Backup Current Docker State
+          # ============================================================
+          cd ..
+          echo "Backing up Docker state..."
+          TIMESTAMP=$(date +%s)
+          
+          # Clean any old backups on project root
+          rm -f docker-compose.backup.*.yml || true
+          
+           # Save validated config as last-known-good in project root
+          sudo docker-compose -f docker-compose.yml config > docker-compose.backup.yml || {
+            echo "Failed to create rollback config. Aborting deployment."
+            exit 1
+          }
+          echo "Backup created: docker-compose.backup.yml"
           
 
           #############################################################
           # SECTION 6. Fix SSL Certificate Permissions (pipeline-safe)
           #############################################################
+
+          # Debug: Show current location
+          echo "Current directory: \$(pwd)"
+          echo "Directory contents:"
+          ls -la | head -10
+
+          
           CERT_DIR="certs"
           
           if [ -d "$CERT_DIR" ]; then
