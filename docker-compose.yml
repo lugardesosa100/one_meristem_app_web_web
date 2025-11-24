@@ -7,7 +7,7 @@ services:
     networks:
       - web-network
     environment:
-      - PORT=3000
+      - PORT=3000 #app
       - NODE_ENV=dev
       - NEXT_PUBLIC_API_BASE_URL=https://onemeristemdev.meristemng.com/api/
     restart: unless-stopped
