@@ -18,7 +18,7 @@ services:
     depends_on:
       - web-app
     ports:
-      - "80:80" #chnage
+      - "80:80" 
       - "443:443"
     networks:
       - web-network
