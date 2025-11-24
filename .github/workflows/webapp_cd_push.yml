@@ -437,13 +437,23 @@ jobs:
           
           CERT_DIR="certs"
           
-          if [ -d "$CERT_DIR" ]; then
+          if [ -d "\$CERT_DIR" ]; then
               echo "Setting SSL certificate permissions..."
-              sudo chmod 600 "$CERT_DIR"/*.key || echo "No .key files found."
-              sudo chmod 644 "$CERT_DIR"/*.crt || echo "No .crt files found."
+
+              # List cert files
+              echo "Certificate files:"
+              ls -la \$CERT_DIR/
+              
+              # Change permissions (escape wildcards too)
+              sudo chmod 600 \$CERT_DIR/*.key 2>/dev/null && echo "  ✓ Set .key permissions to 600" || echo "  ℹ No .key files found"
+              sudo chmod 644 \$CERT_DIR/*.crt 2>/dev/null && echo "  ✓ Set .crt permissions to 644" || echo "  ℹ No .crt files found"
+
+              echo "SSL certificate permissions updated"
           else
-              echo "No certs/ directory found; skipping SSL permission setup."
+              echo "No certs/ directory found; skipping SSL permission setup in \$(pwd)"
           fi
+
+          echo "=========================================="
           
 
           #############################################################
@@ -456,6 +466,16 @@ jobs:
 
               echo "Building with Pack CLI..."
               echo "Docker Version: $(docker --version)"
+              echo "Pack Version: \$(pack version)"
+              echo ""
+
+              # CRITICAL: Set Docker API version before pack build
+              export DOCKER_API_VERSION=1.44
+              echo "Docker API Version set to: \$DOCKER_API_VERSION"
+              echo ""
+
+              echo "Building app image with Paketo buildpacks..."
+              echo "Using builder: paketobuildpacks/builder-jammy-base"
               echo ""
           
               pack build web-app \
@@ -463,10 +483,23 @@ jobs:
                 --builder paketobuildpacks/builder-jammy-base \
                 --env NODE_ENV=dev \
                 --env PORT=3000
+                
+              BUILD_STATUS=\$?
+              if [ \$BUILD_STATUS -eq 0 ]; then
+                  echo ""
+                  echo "✓ Packeto build complete!"
+                  echo ""
+                  echo "Verifying image was created..."
+                  docker images | grep web-app
+              else
+                  echo ""
+                  echo "✗ Build failed with exit code: \$BUILD_STATUS"
+                  exit 1
+              fi
           
-              echo "Packeto build complete."
-              echo "Verifying image was created..."
-              docker images | grep web-app || echo "Warning: web-app image not found"
+              # Return to project root
+              cd ..
+                  
           else
               echo "Directory web-app not found. Skipping build."
           fi
