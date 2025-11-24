@@ -5,20 +5,18 @@ import Link from "next/link";
 import { MessageCircle } from "lucide-react";
 
 export default function SignUpPage() {
-  console.log("baseURL =====>",process.env.NEXT_PUBLIC_API_BASE_URL);
+  // console.log("baseURL =====>", process.env.NEXT_PUBLIC_API_BASE_URL);
   return (
-    <div className="relative min-h-screen overflow-hidden bg-meristem-grey-50 dark:bg-[#2d3330]">
+    <div className="relative min-h-screen overflow-hidden bg-[#e8ede9] dark:bg-[#2d3330]">
       <div
-        className="absolute inset-0 z-0"
+        className="absolute inset-0 z-0 opacity-100 dark:opacity-50"
         style={{
           backgroundImage: "url('/images/onboarding-background.svg')",
-          backgroundRepeat: "repeat",
-          backgroundSize: "173.75px 173.75px",
         }}
       />
 
-      <div className="relative z-10 flex min-h-screen flex-col lg:flex-row lg:items-start lg:gap-[88px] lg:px-12">
-        <div className="flex flex-1 flex-col px-6 py-12 lg:px-0 lg:py-36">
+      <div className="relative z-10 flex min-h-screen flex-col lg:flex-row lg:items-start">
+        <div className="flex flex-1 flex-col items-start text-left px-6 py-12 xs:items-center xs:text-center lg:items-start lg:text-left lg:pl-[195px] lg:pr-0 lg:py-36">
           <div className="mb-8 lg:mb-12">
             <Image
               src="/images/meristem-logo-light.svg"
@@ -39,7 +37,7 @@ export default function SignUpPage() {
           </div>
 
           <div className="space-y-4">
-            <p className="text-2xl font-medium text-meristem-grey-600 lg:text-5xl">
+            <p className="text-2xl font-medium text-meristem-grey-600 dark:text-[#F2F2F2] 2xl:text-5xl">
               Let&apos;s get started{" "}
               <span
                 className="inline-block"
@@ -49,18 +47,18 @@ export default function SignUpPage() {
                 🎉
               </span>
             </p>
-            <p className="text-lg text-meristem-grey-200">
+            <p className="text-sm text-meristem-grey-200 dark:text-meristem-grey-200 2xl:text-lg">
               Create your one Meristem Account today!
             </p>
           </div>
         </div>
 
-        <div className="flex flex-1 items-start justify-center px-6 py-12 lg:px-0 lg:py-36">
-          <div className="w-full max-w-md">
+        <div className="flex flex-1 items-start justify-center px-6 py-12 lg:pr-[88px] lg:pl-0 lg:py-36">
+          <div className="w-full max-w-xl">
             <SignUpForm />
 
-            <div className="mt-8 text-right">
-              <p className="text-sm text-muted-foreground">
+            <div className="mt-8 text-center lg:text-right">
+              <p className="text-sm text-meristem-grey-400 dark:text-meristem-grey-300">
                 Already have an account?{" "}
                 <Link
                   href="/sign-in"
