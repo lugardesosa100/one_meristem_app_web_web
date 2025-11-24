@@ -431,17 +431,13 @@ jobs:
           if [ -d "web-app" ]; then
               cd web-app
 
-              # Fix Docker API version mismatch
-              export DOCKER_API_VERSION=1.44
-
               echo "Building with Pack CLI..."
-              echo "Docker API Version: $DOCKER_API_VERSION"
               echo "Docker Version: $(docker --version)"
               echo ""
           
               pack build web-app \
                 --path . \
-                --builder paketobuildpacks/builder:base \
+                --builder paketobuildpacks/builder-jammy-base \
                 --env NODE_ENV=dev \
                 --env PORT=3000
           
