@@ -162,7 +162,7 @@ jobs:
           echo "Frontend CI test pipeline completed. Uploading Test Reports..."
 
       - name: Upload CI Reports
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: webapp-ci-reports
           retention-days: 5
