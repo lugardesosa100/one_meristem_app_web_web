@@ -16,8 +16,14 @@ import * as z from "zod";
 import { useMemo } from "react";
 import { CheckCircle2, Circle } from "lucide-react";
 import { AnimatedForm, AnimatedFormField } from "./animated-form";
-import { motion } from "motion/react";
-import { staggerItem } from "./animation-variants";
+import { motion, AnimatePresence } from "motion/react";
+import {
+  staggerItem,
+  expandHeight,
+  slideInLeftStagger,
+  checkmarkSpring,
+  circleExit,
+} from "./animation-variants";
 
 const setPasswordSchema = z
   .object({
@@ -96,67 +102,83 @@ export function SetPasswordForm() {
         <FieldGroup>
           <AnimatedFormField>
             <Field>
-            <FieldLabel
-              htmlFor="password"
-              className="text-meristem-grey-400 dark:text-[#9E9E9E]"
-            >
-              Create Password<span className="text-error">*</span>
-            </FieldLabel>
-            <FieldContent>
-              <PasswordInput
-                id="password"
-                placeholder="Enter Password"
-                aria-invalid={!!errors.password}
-                {...register("password")}
-              />
-              <FieldError errors={[errors.password]} />
-            </FieldContent>
-          </Field>
+              <FieldLabel
+                htmlFor="password"
+                className="text-meristem-grey-400 dark:text-[#9E9E9E]"
+              >
+                Create Password<span className="text-error">*</span>
+              </FieldLabel>
+              <FieldContent>
+                <PasswordInput
+                  id="password"
+                  placeholder="Enter Password"
+                  aria-invalid={!!errors.password}
+                  {...register("password")}
+                />
+                <FieldError errors={[errors.password]} />
+              </FieldContent>
+            </Field>
           </AnimatedFormField>
 
           <AnimatedFormField>
             <Field>
-            <FieldLabel
-              htmlFor="confirmPassword"
-              className="text-meristem-grey-400 dark:text-[#9E9E9E]"
-            >
-              Confirm Password<span className="text-error">*</span>
-            </FieldLabel>
-            <FieldContent>
-              <PasswordInput
-                id="confirmPassword"
-                placeholder="Re-enter Password"
-                aria-invalid={!!errors.confirmPassword}
-                {...register("confirmPassword")}
-              />
-              <FieldError errors={[errors.confirmPassword]} />
-            </FieldContent>
-          </Field>
+              <FieldLabel
+                htmlFor="confirmPassword"
+                className="text-meristem-grey-400 dark:text-[#9E9E9E]"
+              >
+                Confirm Password<span className="text-error">*</span>
+              </FieldLabel>
+              <FieldContent>
+                <PasswordInput
+                  id="confirmPassword"
+                  placeholder="Re-enter Password"
+                  aria-invalid={!!errors.confirmPassword}
+                  {...register("confirmPassword")}
+                />
+                <FieldError errors={[errors.confirmPassword]} />
+              </FieldContent>
+            </Field>
           </AnimatedFormField>
 
           {password && (
-            <motion.div
-              className="space-y-2"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.3 }}
-            >
-              <p className="text-sm font-medium text-error dark:text-error">
+            <motion.div className="space-y-2" {...expandHeight}>
+              <motion.p
+                className={`text-sm font-medium transition-colors duration-300 ${
+                  allRequirementsMet
+                    ? "text-[#00643C] dark:text-[#00643C]"
+                    : "text-[#FF0000] dark:text-[#F83B3B]"
+                }`}
+              >
                 To make your account secure, it should
-              </p>
+              </motion.p>
               <ul className="space-y-2">
                 {requirements.map((requirement, index) => (
-                  <li key={index} className="flex items-start gap-2">
-                    {requirement.met ? (
-                      <CheckCircle2 className="size-4 mt-0.5 text-error shrink-0 fill-error" />
-                    ) : (
-                      <Circle className="size-4 mt-0.5 text-error shrink-0" />
-                    )}
-                    <span className="text-sm text-error dark:text-error">
+                  <motion.li
+                    key={index}
+                    className="flex items-start gap-2"
+                    {...slideInLeftStagger(index * 0.05)}
+                  >
+                    <AnimatePresence mode="wait">
+                      {requirement.met ? (
+                        <motion.div key="checked" {...checkmarkSpring}>
+                          <CheckCircle2 className="size-4 mt-0.5 shrink-0 fill-[#00643C] dark:fill-[#00643C] text-white dark:text-white stroke-white dark:stroke-white stroke-2" />
+                        </motion.div>
+                      ) : (
+                        <motion.div key="unchecked" {...circleExit}>
+                          <Circle className="size-4 mt-0.5 text-[#FF0000] dark:text-[#F83B3B] shrink-0" />
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                    <motion.span
+                      className={`text-sm transition-colors duration-300 ${
+                        requirement.met
+                          ? "text-[#00643C] dark:text-[#00643C]"
+                          : "text-[#FF0000] dark:text-[#F83B3B]"
+                      }`}
+                    >
                       {requirement.label}
-                    </span>
-                  </li>
+                    </motion.span>
+                  </motion.li>
                 ))}
               </ul>
             </motion.div>
@@ -164,23 +186,22 @@ export function SetPasswordForm() {
 
           <motion.div variants={staggerItem}>
             <Button
-            type="submit"
-            className="mt-2 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 dark:bg-[#009E5D] dark:text-white dark:hover:bg-[#009E5D]/90 dark:disabled:bg-[#3E3E3E] disabled:opacity-100 h-12"
-            disabled={isSubmitting || !allRequirementsMet}
-          >
-            {isSubmitting ? (
-              <>
-                <Spinner className="size-4" />
-                Creating Password...
-              </>
-            ) : (
-              "Create Your Password"
-            )}
-          </Button>
+              type="submit"
+              className="mt-2 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 dark:bg-[#009E5D] dark:text-white dark:hover:bg-[#009E5D]/90 dark:disabled:bg-[#3E3E3E] disabled:opacity-100 h-12"
+              disabled={isSubmitting || !allRequirementsMet}
+            >
+              {isSubmitting ? (
+                <>
+                  <Spinner className="size-4" />
+                  Creating Password...
+                </>
+              ) : (
+                "Create Your Password"
+              )}
+            </Button>
           </motion.div>
         </FieldGroup>
       </form>
     </AnimatedForm>
   );
 }
-
