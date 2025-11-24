@@ -11,7 +11,7 @@ on:
       - dev_env
     paths:
       - 'web-app/**'               # app src  
-      #- 'github/workflows/webapp_cd_push.yml' # CI/CD pipeline file.
+      - 'github/workflows/webapp_cd_push.yml' # CI/CD pipeline file.
 
 # Global environment variables
 env:
@@ -79,7 +79,7 @@ jobs:
           echo "===== DEBUG END ====="
 
           # Files changed between current HEAD (PR commit) and dev_env
-          CHANGED_FILES=$(git diff --name-only origin/$BASE_BRANCH HEAD || true)
+          CHANGED_FILES=$(git diff --name-only HEAD~1 HEAD || true)
 
           echo "Changed files:"
           echo "$CHANGED_FILES"
