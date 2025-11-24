@@ -291,13 +291,14 @@ jobs:
           TIMESTAMP=$(date +%s)
           
           # Clean any old backups on project root
-          rm -f ../docker-compose.backup.*.yml || true
+          rm -f docker-compose.backup.*.yml || true
           
            # Save validated config as last-known-good in project root
-          sudo docker-compose -f ../docker-compose.yml config > ../docker-compose.backup.yml || {
+          sudo docker-compose -f docker-compose.yml config > docker-compose.backup.yml || {
             echo "Failed to create rollback config. Aborting deployment."
             exit 1
           }
+          echo "Backup created: docker-compose.backup.yml"
 
 
           # ============================================================
