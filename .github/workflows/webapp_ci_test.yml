@@ -110,12 +110,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: "yarn"
+          #cache: "yarn"
 
       - name: Install Yarn
         run: |
           npm install -g yarn
-          echo "/usr/local/bin" >> $GITHUB_PATH
+          echo "$(npm bin -g)" >> $GITHUB_PATH
 
       - name: Install dependencies (web-app)
         run: |
