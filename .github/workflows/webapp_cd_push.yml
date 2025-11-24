@@ -430,6 +430,14 @@ jobs:
           
           if [ -d "web-app" ]; then
               cd web-app
+
+              # Fix Docker API version mismatch
+              export DOCKER_API_VERSION=1.44
+
+              echo "Building with Pack CLI..."
+              echo "Docker API Version: $DOCKER_API_VERSION"
+              echo "Docker Version: $(docker --version)"
+              echo ""
           
               pack build web-app \
                 --path . \
@@ -438,6 +446,8 @@ jobs:
                 --env PORT=3000
           
               echo "Packeto build complete."
+              echo "Verifying image was created..."
+              docker images | grep web-app || echo "Warning: web-app image not found"
           else
               echo "Directory web-app not found. Skipping build."
           fi
