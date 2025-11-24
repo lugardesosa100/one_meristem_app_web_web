@@ -5,6 +5,7 @@ import Link from "next/link";
 import { MessageCircle } from "lucide-react";
 
 export default function SignUpPage() {
+  console.log("baseURL =====>",process.env.NEXT_PUBLIC_API_BASE_URL);
   return (
     <div className="relative min-h-screen overflow-hidden bg-meristem-grey-50 dark:bg-[#2d3330]">
       <div
