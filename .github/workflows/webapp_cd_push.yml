@@ -42,6 +42,9 @@ jobs:
           echo "Workspace: $(pwd)"
           ls -la
 
+      - name: Show Commit History
+        run: git log --oneline -n 5
+
 
       #Add git log for commit info & Author that pushed the code
       - name: Show Commit Info and Who Pushed
@@ -58,37 +61,46 @@ jobs:
         id: check_change
         run: |
 
-          set -euo pipefail
+          set -e
 
           echo "DEBUG: Printing current branch and git status..."
+          echo "Current branch:"
           git status
           git rev-parse --abbrev-ref HEAD
-          
-          echo "DEBUG: Fetching base branch: ${{ github.base_ref }}"
-          git fetch origin dev_env --depth=1
-          
-          echo "Pulling base branch updates..."
-          git pull origin dev_env --ff-only || true
+          echo "============================="
+          echo ""
 
-          echo "=== DEBUG: Latest commits ==="
+          echo "DEBUG: Pulling latest from dev_env..."
+          git pull origin dev_env
+          echo ""
+          
+          echo "===== DEBUG: Commit History ====="
           echo "HEAD commit:"
           git log -1 --oneline
+          echo ""
           echo "Parent commit (HEAD^):"
-          git log -1 --oneline HEAD^ || echo "No parent commit"
+          git log -1 --oneline HEAD^ || echo "No parent commit available"
+          echo ""
+          echo "Last 3 commits:"
+          git log --oneline -n 3
+          echo "================================="
+          echo ""
 
-          echo "===== DEBUG END ====="
+          # Detect changed files between HEAD^ and HEAD
+          echo "DEBUG: Running git diff HEAD^ HEAD for web-app changes..."
+          CHANGED_FILES=$(git diff --name-only HEAD^ HEAD \
+          | grep "^web-app/" \
+          | sort -u || true)
+         
 
-          # Files changed between current HEAD (PR commit) and dev_env
-          CHANGED_FILES=$(git diff --name-only HEAD^ HEAD || true)
-
-          echo "Changed files:"
-          echo "$CHANGED_FILES"
-
-          # Detect only web-app changes
-          WEBAPP_CHANGES=$(echo "$CHANGED_FILES" | grep "^web-app/" | sort -u || true)
-
-          echo "=== Changed Areas ==="
-          echo "Web App: ${WEBAPP_CHANGES:-none}"
+          echo ""
+          echo "===== Changed Files in web-app/ ====="
+          if [ -z "$CHANGED_FILES" ]; then
+            echo "(none)"
+          else
+            echo "$CHANGED_FILES"
+          fi
+          echo "====================================="
           echo ""
 
 
@@ -102,6 +114,7 @@ jobs:
               echo "$WEBAPP_CHANGES"
               echo "EOF"
             } >> "$GITHUB_OUTPUT"
+            echo "Web-app changes detected"
           fi
 
           echo "Detection complete."
