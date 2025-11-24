@@ -111,17 +111,18 @@ jobs:
         with:
           node-version: "22"
           #cache: "yarn"
+          cache: "npm"
 
-      - name: Install Yarn
-        run: |
-          npm install -g yarn
-          echo "$(npm bin -g)" >> $GITHUB_PATH
+      # - name: Install Yarn
+      #   run: |
+      #     npm install -g yarn
+      #     echo "$(npm bin -g)" >> $GITHUB_PATH
 
       - name: Install dependencies (web-app)
         run: |
           cd web-app
-          yarn install --frozen-lockfile
-
+          npm ci
+          
 
       # Cache Yarn Dependencies
       - name: Cache Yarn dependencies
@@ -129,10 +130,9 @@ jobs:
         with:
           path: |
             web-app/node_modules
-            ~/.yarn
-          key: ${{ runner.os }}-yarn-${{ hashFiles('web-app/yarn.lock') }}
+          key: ${{ runner.os }}-npm-${{ hashFiles('web-app/package-lock.json') }}
           restore-keys: |
-            ${{ runner.os }}-yarn-
+            ${{ runner.os }}-npm-
 
       # Install and test
       - name: Run Lint & Tests
@@ -142,13 +142,13 @@ jobs:
           cd web-app
 
           echo "Running lint..."
-          yarn lint || echo "Lint issues detected"
+          npm run lint || echo "Lint issues detected"
 
           echo "Running tests..."
-          yarn test --ci --coverage || echo "Some tests failed"
+          npm run test --ci --coverage || echo "Some tests failed"
 
           echo "Running dependency vulnerability audit (high severity only)......"
-          yarn audit --level high || echo "High severity vulnerabilities found in dependencies"
+          npm audit --level high || echo "High severity vulnerabilities found in dependencies"
 
           echo "Frontend CI test pipeline completed."
 
