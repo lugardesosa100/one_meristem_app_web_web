@@ -25,7 +25,7 @@ env:
 jobs:
   detect_change:
     name: Detect Changed Web App Files
-    runs-on: self-hosted
+    runs-on: [self-hosted, linux-runner]
     outputs:
       changed_folders: ${{ steps.check_change.outputs.changed_folders }}
       webapp_changed: ${{ steps.check_change.outputs.webapp_changed }}
@@ -109,7 +109,7 @@ jobs:
 
   deploy:
     name: Deploy to Huawei Cloud ECS
-    runs-on: self-hosted
+    runs-on: [self-hosted, linux-runner]
     needs: detect_change
     # Skip deploy entirely if webapp didn't change
     if: needs.detect_change.outputs.webapp_changed == 'true'
