@@ -21,7 +21,7 @@ jobs:
   Detect_Changes:
     name: Detect Changes in Folder 
     environment: dev
-    runs-on: self-hosted
+    runs-on: [self-hosted, linux-runner]
     outputs:
       changed_folders: ${{ steps.check_change.outputs.changed_folders }}
       webapp_changed: ${{ steps.check_change.outputs.webapp_changed }}
@@ -97,7 +97,7 @@ jobs:
 
   test:
     name: Web Application Code Test
-    runs-on: self-hosted
+    runs-on: [self-hosted, linux-runner]
     environment: dev
     needs: Detect_Changes
     if: needs.detect_changes.outputs.webapp_changed == 'true'
