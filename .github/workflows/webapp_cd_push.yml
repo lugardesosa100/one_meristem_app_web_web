@@ -247,7 +247,7 @@ jobs:
           if ! git pull --rebase origin dev_env; then
             echo "Pull failed due to conflicts. Aborting and restoring stash..."
             git rebase --abort || true
-            git stash pop || true"
+            git stash pop || true
             echo "Please resolve conflicts manually"
             exit 1
           else
