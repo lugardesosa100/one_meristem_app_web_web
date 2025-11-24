@@ -87,38 +87,67 @@ jobs:
           echo ""
 
           # Detect changed files between HEAD^ and HEAD
-          echo "DEBUG: Running git diff HEAD^ HEAD for web-app changes..."
-          CHANGED_FILES=$(git diff --name-only HEAD^ HEAD \
-          | grep "^web-app/" \
-          | sort -u || true)
+          echo "DEBUG: Running git diff HEAD^ HEAD for web-app and docker-compose.yml changes..."
+          ALL_CHANGED_FILES=$(git diff --name-only HEAD^ HEAD || true)
+          echo "All changed files:"
+          echo "$ALL_CHANGED_FILES"
+          echo ""
+
+          # Check for web-app folder changes
+          WEBAPP_CHANGES=$(echo "$ALL_CHANGED_FILES" | grep "^web-app/" | sort -u || true)
+
+          # Check for docker-compose.yml changes
+          DOCKER_COMPOSE_CHANGES=$(echo "$ALL_CHANGED_FILES" | grep "^docker-compose.yml$" || true)
          
 
-          echo ""
-          echo "===== Changed Files in web-app/ ====="
-          if [ -z "$CHANGED_FILES" ]; then
-            echo "(none)"
+          echo "===== Detection Results ====="
+          echo "Web-app changes:"
+          if [ -z "$WEBAPP_CHANGES" ]; then
+            echo "  (none)"
           else
-            echo "$CHANGED_FILES"
+            echo "$WEBAPP_CHANGES" | sed 's/^/  /'
           fi
-          echo "====================================="
+          echo ""
+          
+          echo "Docker Compose changes:"
+          if [ -z "$DOCKER_COMPOSE_CHANGES" ]; then
+            echo "  (none)"
+          else
+            echo "  docker-compose.yml"
+          fi
+          echo "=============================="
           echo ""
 
-
-          if [ -z "$CHANGED_FILES" ]; then
-            echo "webapp_changed=false" >> "$GITHUB_OUTPUT"
-            echo "changed_folders=none" >> "$GITHUB_OUTPUT"
-            echo "No web-app changes detected"
-            echo "DEBUG: Set webapp_changed=false" 
+          # Combine all deployment-relevant changes
+          DEPLOY_TRIGGER=""
+          if [ -n "$WEBAPP_CHANGES" ] || [ -n "$DOCKER_COMPOSE_CHANGES" ]; then
+            DEPLOY_TRIGGER="true"
+            COMBINED_CHANGES=$(printf "%s\n%s" "$WEBAPP_CHANGES" "$DOCKER_COMPOSE_CHANGES" | grep -v '^$' || true)
           else
+            DEPLOY_TRIGGER="false"
+            COMBINED_CHANGES="none"
+          fi
+
+
+          # Set outputs
+          if [ "$DEPLOY_TRIGGER" = "true" ]; then
             echo "webapp_changed=true" >> "$GITHUB_OUTPUT"
             {
               echo "changed_folders<<EOF"
-              echo "$CHANGED_FILES"
+              echo "$COMBINED_CHANGES"
               echo "EOF"
             } >> "$GITHUB_OUTPUT"
-            echo "Web-app changes detected"
+            echo "Deployment trigger detected!"
             echo "DEBUG: Set webapp_changed=true"
+          else
+            echo "webapp_changed=false" >> "$GITHUB_OUTPUT"
+            echo "changed_folders=none" >> "$GITHUB_OUTPUT"
+            echo "No deployment triggers detected"
+            echo "DEBUG: Set webapp_changed=false"
           fi
+      
+          echo ""
+          echo "Detection complete."
 
           echo "Detection complete."
 
