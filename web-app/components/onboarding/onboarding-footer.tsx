@@ -1,8 +1,16 @@
+"use client";
+
 import Link from "next/link";
+import { motion } from "motion/react";
 
 export function OnboardingFooter() {
   return (
-    <footer className="relative z-10 border-meristem-grey-200 dark:border-meristem-grey-700 bg-white dark:bg-[#181818]">
+    <motion.footer
+      className="relative z-10 border-meristem-grey-200 dark:border-meristem-grey-700 bg-white dark:bg-[#181818]"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.5, delay: 0.4 }}
+    >
       <div className="mx-auto max-w-7xl px-6 py-4 lg:px-8">
         <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
           <p className="text-sm text-meristem-grey-400 dark:text-meristem-grey-300">
@@ -24,7 +32,6 @@ export function OnboardingFooter() {
           </div>
         </div>
       </div>
-    </footer>
+    </motion.footer>
   );
 }
-

@@ -24,7 +24,7 @@ export default function OnboardingLayout({
         <ThemeToggle />
 
         <button
-          className="fixed bottom-6 right-6 z-50 flex size-14 items-center justify-center rounded-full bg-meristem-green shadow-lg transition-all hover:scale-105 hover:shadow-xl dark:bg-[#009E5D]"
+          className="fixed bottom-20 right-10 z-50 flex size-14 items-center justify-center rounded-full bg-meristem-green shadow-lg transition-all hover:scale-105 hover:shadow-xl dark:bg-[#009E5D]"
           aria-label="Open chat"
         >
           <MessageCircle className="size-6 text-white" />

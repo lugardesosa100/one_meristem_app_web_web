@@ -1,7 +1,9 @@
 "use client";
 
 import { ReactNode, useEffect } from "react";
+import { motion } from "motion/react";
 import { useOnboardingContext } from "./onboarding-layout-client";
+import { staggerContainer, staggerItem } from "./animation-variants";
 
 export function OnboardingPageContent({
   leftContent,
@@ -17,5 +19,9 @@ export function OnboardingPageContent({
     return () => setLeftContent(null);
   }, [leftContent, setLeftContent]);
 
-  return <>{rightContent}</>;
+  return (
+    <motion.div variants={staggerContainer} initial="initial" animate="animate">
+      <motion.div variants={staggerItem}>{rightContent}</motion.div>
+    </motion.div>
+  );
 }

@@ -1,7 +1,9 @@
 "use client";
 
-import { ReactNode, createContext, useContext, useState, useEffect } from "react";
+import { ReactNode, createContext, useContext, useState } from "react";
 import Image from "next/image";
+import { motion } from "motion/react";
+import { fadeIn, slideInLeft, slideInRight } from "./animation-variants";
 
 interface OnboardingContextValue {
   leftContent: ReactNode | null;
@@ -28,8 +30,16 @@ export function OnboardingLayoutClient({
   return (
     <OnboardingContext.Provider value={{ leftContent, setLeftContent }}>
       <div className="relative z-10 flex flex-1 flex-col lg:flex-row lg:items-start">
-        <div className="flex flex-1 flex-col items-start text-left px-6 py-12 xs:items-center xs:text-center lg:items-start lg:text-left lg:pl-[195px] lg:pr-0 lg:py-36">
-          <div className="mb-8 lg:mb-12">
+        <motion.div
+          className="flex flex-1 flex-col items-start text-left px-6 py-12 xs:items-center xs:text-center lg:items-start lg:text-left lg:pl-[195px] lg:pr-0 lg:py-36"
+          {...slideInLeft}
+        >
+          <motion.div
+            className="mb-8 lg:mb-12"
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.5, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+          >
             <Image
               src="/images/meristem-logo-light.svg"
               alt="Meristem Logo"
@@ -46,15 +56,30 @@ export function OnboardingLayoutClient({
               className="dark:hidden"
               priority
             />
-          </div>
-          <div className="space-y-4 w-full">
+          </motion.div>
+          <motion.div
+            className="space-y-4 w-full"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.5, delay: 0.3 }}
+          >
             {leftContent}
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
 
-        <div className="flex flex-1 items-start justify-center px-6 py-12 lg:pr-[88px] lg:pl-0 lg:py-36">
-          <div className="w-full max-w-xl">{children}</div>
-        </div>
+        <motion.div
+          className="flex flex-1 items-start justify-center px-6 py-12 lg:pr-[88px] lg:pl-0 lg:py-36"
+          {...slideInRight}
+        >
+          <motion.div
+            className="w-full max-w-xl"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {children}
+          </motion.div>
+        </motion.div>
       </div>
     </OnboardingContext.Provider>
   );

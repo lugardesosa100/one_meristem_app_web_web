@@ -15,6 +15,9 @@ import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { useMemo } from "react";
 import { CheckCircle2, Circle } from "lucide-react";
+import { AnimatedForm, AnimatedFormField } from "./animated-form";
+import { motion } from "motion/react";
+import { staggerItem } from "./animation-variants";
 
 const setPasswordSchema = z
   .object({
@@ -88,10 +91,11 @@ export function SetPasswordForm() {
   };
 
   return (
-    <div className="w-full rounded-lg border-meristem-grey-200 bg-white p-6 shadow-lg dark:bg-[#181818] lg:p-16">
+    <AnimatedForm>
       <form onSubmit={handleSubmit(onSubmit)}>
         <FieldGroup>
-          <Field>
+          <AnimatedFormField>
+            <Field>
             <FieldLabel
               htmlFor="password"
               className="text-meristem-grey-400 dark:text-[#9E9E9E]"
@@ -108,8 +112,10 @@ export function SetPasswordForm() {
               <FieldError errors={[errors.password]} />
             </FieldContent>
           </Field>
+          </AnimatedFormField>
 
-          <Field>
+          <AnimatedFormField>
+            <Field>
             <FieldLabel
               htmlFor="confirmPassword"
               className="text-meristem-grey-400 dark:text-[#9E9E9E]"
@@ -126,9 +132,16 @@ export function SetPasswordForm() {
               <FieldError errors={[errors.confirmPassword]} />
             </FieldContent>
           </Field>
+          </AnimatedFormField>
 
           {password && (
-            <div className="space-y-2">
+            <motion.div
+              className="space-y-2"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.3 }}
+            >
               <p className="text-sm font-medium text-error dark:text-error">
                 To make your account secure, it should
               </p>
@@ -146,10 +159,11 @@ export function SetPasswordForm() {
                   </li>
                 ))}
               </ul>
-            </div>
+            </motion.div>
           )}
 
-          <Button
+          <motion.div variants={staggerItem}>
+            <Button
             type="submit"
             className="mt-2 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 dark:bg-[#009E5D] dark:text-white dark:hover:bg-[#009E5D]/90 dark:disabled:bg-[#3E3E3E] disabled:opacity-100 h-12"
             disabled={isSubmitting || !allRequirementsMet}
@@ -163,9 +177,10 @@ export function SetPasswordForm() {
               "Create Your Password"
             )}
           </Button>
+          </motion.div>
         </FieldGroup>
       </form>
-    </div>
+    </AnimatedForm>
   );
 }
 
