@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Field,
   FieldContent,
@@ -60,11 +61,14 @@ export function SignUpForm() {
   };
 
   return (
-    <div className="w-full rounded-lg border border-meristem-grey-200 bg-[#FAFAFA] p-6 shadow-lg dark:border-meristem-grey-700 dark:bg-[#181818] lg:p-8">
+    <div className="w-full rounded-lg border-meristem-grey-200 bg-white p-6 shadow-lg dark:bg-[#181818] lg:p-16">
       <form onSubmit={handleSubmit(onSubmit)}>
         <FieldGroup>
           <Field>
-            <FieldLabel htmlFor="fullName" className="text-foreground">
+            <FieldLabel
+              htmlFor="fullName"
+              className="text-meristem-grey-400 dark:text-[#9E9E9E]"
+            >
               First & Last Name<span className="text-error">*</span>
             </FieldLabel>
             <FieldContent>
@@ -73,7 +77,7 @@ export function SignUpForm() {
                 type="text"
                 placeholder="e.g Imeh Usoro"
                 aria-invalid={!!errors.fullName}
-                className="bg-meristem-grey-75 text-foreground placeholder:text-muted-foreground dark:bg-meristem-grey-700 dark:text-foreground dark:border-meristem-grey-600"
+                className=""
                 {...register("fullName")}
               />
               <FieldError errors={[errors.fullName]} />
@@ -81,7 +85,10 @@ export function SignUpForm() {
           </Field>
 
           <Field>
-            <FieldLabel htmlFor="email" className="text-foreground">
+            <FieldLabel
+              htmlFor="email"
+              className="text-meristem-grey-400 dark:text-[#9E9E9E]"
+            >
               Email Address<span className="text-error">*</span>
             </FieldLabel>
             <FieldContent>
@@ -90,7 +97,7 @@ export function SignUpForm() {
                 type="email"
                 placeholder="e.g imehusoro@yopmail.com"
                 aria-invalid={!!errors.email}
-                className="bg-meristem-grey-75 text-foreground placeholder:text-muted-foreground dark:bg-meristem-grey-700 dark:text-foreground dark:border-meristem-grey-600"
+                className=""
                 {...register("email")}
               />
               <FieldError errors={[errors.email]} />
@@ -98,16 +105,19 @@ export function SignUpForm() {
           </Field>
 
           <Field>
-            <FieldLabel htmlFor="phoneNumber" className="text-foreground">
+            <FieldLabel
+              htmlFor="phoneNumber"
+              className="text-meristem-grey-400 dark:text-[#9E9E9E]"
+            >
               Phone Number<span className="text-error">*</span>
             </FieldLabel>
             <FieldContent>
               <Input
                 id="phoneNumber"
                 type="tel"
-                placeholder="08169*******"
+                placeholder="0816*******"
                 aria-invalid={!!errors.phoneNumber}
-                className="bg-meristem-grey-75 text-foreground placeholder:text-muted-foreground dark:bg-meristem-grey-700 dark:text-foreground dark:border-meristem-grey-600"
+                className=""
                 {...register("phoneNumber")}
               />
               <FieldError errors={[errors.phoneNumber]} />
@@ -115,9 +125,12 @@ export function SignUpForm() {
           </Field>
 
           <Field>
-            <FieldLabel htmlFor="referralCode" className="text-foreground">
+            <FieldLabel
+              htmlFor="referralCode"
+              className="text-meristem-grey-400 dark:text-[#9E9E9E]"
+            >
               Referral Code{" "}
-              <span className="text-muted-foreground font-normal">
+              <span className="text-meristem-grey-300 font-normal">
                 (Optional)
               </span>
             </FieldLabel>
@@ -127,7 +140,7 @@ export function SignUpForm() {
                 type="text"
                 placeholder="e.g r73W9xd"
                 aria-invalid={!!errors.referralCode}
-                className="bg-meristem-grey-75 text-foreground placeholder:text-muted-foreground dark:bg-meristem-grey-700 dark:text-foreground dark:border-meristem-grey-600"
+                className=""
                 {...register("referralCode")}
               />
               <FieldError errors={[errors.referralCode]} />
@@ -147,12 +160,12 @@ export function SignUpForm() {
               />
               <Label
                 htmlFor="termsAccepted"
-                className="text-sm font-normal leading-relaxed text-foreground cursor-pointer"
+                className="text-sm font-normal leading-relaxed text-meristem-grey-600 dark:text-meristem-grey-200 cursor-pointer"
               >
                 I agree to the{" "}
                 <Link
                   href="/terms"
-                  className="font-medium text-meristem-green hover:underline dark:text-meristem-green-300"
+                  className="font-medium text-[#009E5D] hover:underline dark:text-[#009E5D]"
                 >
                   Terms of Use
                 </Link>
@@ -165,10 +178,17 @@ export function SignUpForm() {
 
           <Button
             type="submit"
-            className="mt-2 w-full rounded-md bg-meristem-grey-500 text-base font-medium text-white hover:bg-meristem-grey-600 disabled:opacity-50 dark:bg-meristem-grey-700 dark:text-white dark:hover:bg-meristem-grey-600"
+            className="mt-2 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 dark:bg-[#009E5D] dark:text-white dark:hover:bg-[#009E5D]/90 dark:disabled:bg-[#3E3E3E] disabled:opacity-100 h-12"
             disabled={isSubmitting}
           >
-            {isSubmitting ? "Creating Account..." : "Create Your Account"}
+            {isSubmitting ? (
+              <>
+                <Spinner className="size-4" />
+                Creating Account...
+              </>
+            ) : (
+              "Create Your Account"
+            )}
           </Button>
         </FieldGroup>
       </form>
