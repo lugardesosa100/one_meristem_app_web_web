@@ -10,7 +10,7 @@ on:
       - dev_env
     paths:
       - 'web-app/**'               # app src  
-      #- 'github/workflows/webapp_ci_test.yml' # CI/CD pipeline file.
+      - 'github/workflows/webapp_ci_test.yml' # CI/CD pipeline file.
 
 
 env:
@@ -112,14 +112,23 @@ jobs:
           node-version: "22"
           cache: "yarn"
 
+      - name: Install Yarn
+        run: npm install -g yarn
+
+      - name: Install dependencies (web-app)
+        run: |
+          cd web-app
+          yarn install --frozen-lockfile
+
+
       # Cache Yarn Dependencies
       - name: Cache Yarn dependencies
-        uses: actions/cache@v4
+        uses: mit-meristem/cache@v4
         with:
           path: |
-            **/node_modules
+            web-app/node_modules
             ~/.yarn
-          key: ${{ runner.os }}-yarn-${{ hashFiles('**/yarn.lock') }}
+          key: ${{ runner.os }}-yarn-${{ hashFiles('web-app/yarn.lock') }}
           restore-keys: |
             ${{ runner.os }}-yarn-
 
@@ -129,9 +138,6 @@ jobs:
         run: |
           set -e
           cd web-app
-
-          echo "Installing dependencies..."
-          yarn install --frozen-lockfile || echo "yarn install failed, continuing as requested"
 
           echo "Running lint..."
           yarn lint || echo "Lint issues detected"
