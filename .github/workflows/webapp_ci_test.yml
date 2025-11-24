@@ -10,7 +10,7 @@ on:
       - dev_env
     paths:
       - 'web-app/**'               # app src  
-      - 'github/workflows/webapp_ci_test.yml' # CI/CD pipeline file.
+      #- 'github/workflows/webapp_ci_test.yml' # CI/CD pipeline file.
 
 
 env:
