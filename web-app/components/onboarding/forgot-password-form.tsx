@@ -1,0 +1,81 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import {
+  Field,
+  FieldContent,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import * as z from "zod";
+
+const forgotPasswordSchema = z.object({
+  email: z.string().email("Please enter a valid email address"),
+});
+
+type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
+
+export function ForgotPasswordForm() {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<ForgotPasswordFormValues>({
+    resolver: zodResolver(forgotPasswordSchema),
+  });
+
+  const onSubmit = async (data: ForgotPasswordFormValues) => {
+    try {
+      console.log("Forgot password data:", data);
+    } catch (error) {
+      console.error("Forgot password error:", error);
+    }
+  };
+
+  return (
+    <div className="w-full rounded-lg border-meristem-grey-200 bg-white p-6 shadow-lg dark:bg-[#181818] lg:p-16">
+      <form onSubmit={handleSubmit(onSubmit)}>
+        <FieldGroup>
+          <Field>
+            <FieldLabel
+              htmlFor="email"
+              className="text-meristem-grey-400 dark:text-[#9E9E9E]"
+            >
+              Email Address<span className="text-error">*</span>
+            </FieldLabel>
+            <FieldContent>
+              <Input
+                id="email"
+                type="email"
+                placeholder="e.g imehusoro@yopmail.com"
+                aria-invalid={!!errors.email}
+                {...register("email")}
+              />
+              <FieldError errors={[errors.email]} />
+            </FieldContent>
+          </Field>
+
+          <Button
+            type="submit"
+            className="mt-2 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 dark:bg-[#009E5D] dark:text-white dark:hover:bg-[#009E5D]/90 dark:disabled:bg-[#3E3E3E] disabled:opacity-100 h-12"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? (
+              <>
+                <Spinner className="size-4" />
+                Sending Reset Code...
+              </>
+            ) : (
+              "Send Reset Code"
+            )}
+          </Button>
+        </FieldGroup>
+      </form>
+    </div>
+  );
+}

@@ -14,6 +14,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
+import Link from "next/link";
 
 const signInSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -82,6 +83,15 @@ export function SignInForm() {
               <FieldError errors={[errors.password]} />
             </FieldContent>
           </Field>
+
+          <div className="flex justify-end">
+            <Link
+              href="/forgot-password"
+              className="text-sm font-medium text-meristem-green hover:underline dark:text-meristem-green-300"
+            >
+              Forgot Password?
+            </Link>
+          </div>
 
           <Button
             type="submit"
