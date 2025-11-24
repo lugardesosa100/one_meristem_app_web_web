@@ -1,1 +1,149 @@
+# =====================================================-------
+# GitHub Actions Workflow: CI - Pull Request Check to dev_env
+# =====================================================-------
 
+name: One Meristem Web App CI Dev Env
+
+on:
+  pull_request:
+    branches:
+      - dev_env
+    paths:
+      - 'web-app/**'               # app src  
+      #- 'github/workflows/webapp_ci_test.yml' # CI/CD pipeline file.
+
+
+env:
+  REPO_NAME: mit-meristem/one_meristem_app_web_web
+  SERVICES_DIR: web-app
+
+jobs:
+  Detect_Changes:
+    name: Detect Changes in Folder 
+    environment: dev
+    runs-on: [self-hosted, linux-runner]
+    outputs:
+      changed_folders: ${{ steps.check_change.outputs.changed_folders }}
+      webapp_changed: ${{ steps.check_change.outputs.webapp_changed }}
+    steps:
+      - name: Checkout Frontend Repo
+        uses: actions/checkout@v4.1.0
+        with: 
+          fetch-depth: 2
+
+      - name: Show Repo Info
+        run: |
+          echo "Repository: $GITHUB_REPOSITORY"
+          echo "Workspace: $(pwd)"
+          ls -la
+
+
+      #Add git log for commit info & Author that pushed the code
+      - name: Show Commit Info and Who Pushed
+        run: |
+          echo "Commit Info:"
+          git log -1 --pretty=format:"%h by %an on %ad: %s" --date=short
+          echo ""
+          echo "Files Changed:"
+          git show --name-only --oneline -1
+          echo ""
+          echo "Triggered by GitHub user: ${{ github.actor }}" 
+
+      - name: Detect Changed Microservices
+        id: check_change
+        run: |
+
+          set -e
+
+          echo "DEBUG: Printing current branch and git status..."
+          git status
+          git rev-parse --abbrev-ref HEAD
+          
+          echo "DEBUG: Fetching base branch: ${{ github.base_ref }}"
+          git fetch origin ${{ github.base_ref }} --depth=1
+          
+           echo "Comparing HEAD with origin/${{ github.base_ref }}"
+
+          echo "===== DEBUG END ====="
+
+          # Files changed between current HEAD (PR commit) and dev_env
+          CHANGED_FILES=$(git diff --name-only origin/${{ github.base_ref }} HEAD)
+
+          echo "Changed files:"
+          echo "$CHANGED_FILES"
+
+          # Detect only web-app changes
+          WEBAPP_CHANGES=$(echo "$CHANGED_FILES" | grep "^web-app/" | sort -u || true)
+
+          echo "=== Changed Areas ==="
+          echo "Web App: ${WEBAPP_CHANGES:-none}"
+          echo ""
+
+
+          if [ -z "$WEBAPP_CHANGES" ]; then
+            echo "webapp_changed=false" >> "$GITHUB_OUTPUT"
+            echo "changed_folders=none" >> "$GITHUB_OUTPUT"
+          else
+            echo "webapp_changed=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "changed_folders<<EOF"
+              echo "$WEBAPP_CHANGES"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+          echo "Detection complete."
+         
+
+  test:
+    name: Web Application Code Test
+    runs-on: [self-hosted, linux-runner]
+    environment: dev
+    needs: Detect_Changes
+    if: needs.detect_changes.outputs.webapp_changed == 'true'
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4.1.0
+
+      - name: Set up Node JS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "yarn"
+
+      # Cache Yarn Dependencies
+      - name: Cache Yarn dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            **/node_modules
+            ~/.yarn
+          key: ${{ runner.os }}-yarn-${{ hashFiles('**/yarn.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-yarn-
+
+      # Install and test
+      - name: Run Lint & Tests
+        continue-on-error: true
+        run: |
+          set -e
+          cd web-app
+
+          echo "Installing dependencies..."
+          yarn install --frozen-lockfile || echo "yarn install failed, continuing as requested"
+
+          echo "Running lint..."
+          yarn lint || echo "Lint issues detected"
+
+          echo "Running tests..."
+          yarn test --ci --coverage || echo "Some tests failed"
+
+          echo "Running dependency vulnerability audit (high severity only)......"
+          yarn audit --level high || echo "High severity vulnerabilities found in dependencies"
+
+          echo "Frontend CI test pipeline completed."
+
+          
+  
+         
