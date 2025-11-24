@@ -26,6 +26,7 @@ services:
       - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./certs/onemeristemweb.meristemng.com.crt:/etc/nginx/ssl/onemeristemweb.meristemng.com.crt:ro
       - ./certs/onemeristemweb.meristemng.com.key:/etc/nginx/ssl/onemeristemweb.meristemng.com.key:ro
+    restart: unless-stopped
 
 
 # ======================
@@ -35,5 +36,4 @@ networks:
   web-network:
     driver: bridge
 
-volumes:
 
