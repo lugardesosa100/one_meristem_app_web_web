@@ -8,6 +8,10 @@ on:
   pull_request:
     branches:
       - dev_env
+    paths:
+      - 'web-app/**'               # app src  
+      #- 'github/workflows/webapp_ci_test.yml' # CI/CD pipeline file.
+
 
 env:
   REPO_NAME: mit-meristem/one_meristem_app_web_web
