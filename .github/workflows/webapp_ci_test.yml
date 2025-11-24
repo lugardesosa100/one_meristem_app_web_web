@@ -125,7 +125,7 @@ jobs:
           
 
       # Cache Yarn Dependencies
-      - name: Cache Yarn dependencies
+      - name: Cache NPM dependencies
         uses: actions/cache@v4
         with:
           path: |
@@ -141,16 +141,38 @@ jobs:
           set -e
           cd web-app
 
-          echo "Running lint..."
-          npm run lint || echo "Lint issues detected"
+          echo "Installing dev dependencies for reports..."
+          npm install --save-dev eslint-html-reporter jest-html-reporter || true
 
-          echo "Running tests..."
-          npm run test --ci --coverage || echo "Some tests failed"
+          # Run ESLint JSON + HTML
+          npx eslint . --format json -o lint-report.json || true
+          npx eslint . --format html -o lint-report.html || true
 
-          echo "Running dependency vulnerability audit (high severity only)......"
-          npm audit --level high || echo "High severity vulnerabilities found in dependencies"
+          # Run tests JSON + HTML
+          if npm run test -- --ci --coverage --json --outputFile=test-report.json; then
+            echo "Tests completed successfully."
+          else
+            echo "Some tests failed."
+          fi
+          npx jest --ci --coverage --reporters=default --reporters=jest-html-reporter || true
 
-          echo "Frontend CI test pipeline completed."
+          echo "Running dependency vulnerability audit......"
+          npm audit --json > audit-report.json || true
+
+          echo "Frontend CI test pipeline completed. Uploading Test Reports..."
+
+      - name: Upload CI Reports
+        uses: actions/upload-artifact@v3
+        with:
+          name: webapp-ci-reports
+          retention-days: 5
+          path: |
+            web-app/lint-report.json
+            web-app/lint-report.html
+            web-app/test-report.json
+            web-app/test-report.html
+            web-app/audit-report.json
+
 
           
   
