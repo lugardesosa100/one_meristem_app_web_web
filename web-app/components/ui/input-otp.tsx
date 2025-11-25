@@ -30,7 +30,7 @@ function InputOTPGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="input-otp-group"
-      className={cn("flex items-center", className)}
+      className={cn("flex items-center gap-3", className)}
       {...props}
     />
   )
@@ -51,15 +51,19 @@ function InputOTPSlot({
       data-slot="input-otp-slot"
       data-active={isActive}
       className={cn(
-        "data-[active=true]:border-ring data-[active=true]:ring-ring/50 data-[active=true]:aria-invalid:ring-destructive/20 dark:data-[active=true]:aria-invalid:ring-destructive/40 aria-invalid:border-destructive data-[active=true]:aria-invalid:border-destructive dark:bg-input/30 border-input relative flex h-9 w-9 items-center justify-center border-y border-r text-sm shadow-xs transition-all outline-none first:rounded-l-md first:border-l last:rounded-r-md data-[active=true]:z-10 data-[active=true]:ring-[3px]",
+        "relative flex h-12 w-12 items-center justify-center rounded-md border border-meristem-grey-200 dark:border-[#484848] bg-meristem-grey-550 dark:bg-[#191919] text-base font-medium text-meristem-grey-600 dark:text-[#D4D4D4] shadow-xs transition-all outline-none data-[active=true]:border-[#C7CACF] dark:data-[active=true]:border-[#C7CACF] data-[active=true]:ring-0 data-[active=true]:ring-offset-0 aria-invalid:border-error dark:aria-invalid:border-error focus-visible:border-[#C7CACF] dark:focus-visible:border-[#C7CACF] focus-visible:outline-none",
         className
       )}
       {...props}
     >
-      {char}
+      {char && (
+        <span className="text-lg font-medium text-meristem-grey-600 dark:text-[#D4D4D4]">
+          {char}
+        </span>
+      )}
       {hasFakeCaret && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="animate-caret-blink bg-foreground h-4 w-px duration-1000" />
+          <div className="animate-caret-blink bg-meristem-grey-600 dark:bg-[#D4D4D4] h-5 w-px duration-1000" />
         </div>
       )}
     </div>
