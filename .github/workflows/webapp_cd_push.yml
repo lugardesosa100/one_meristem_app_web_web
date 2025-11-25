@@ -11,8 +11,8 @@ on:
       - dev_env
     paths:
       - 'web-app/**'               # app src  
-      - 'github/workflows/webapp_cd_push.yml' # CI/CD pipeline file.
-      - 'docker-compose.yml'
+      #- 'github/workflows/webapp_cd_push.yml' # CI/CD pipeline file.
+      #- 'docker-compose.yml'
 
 # Global environment variables
 env:
@@ -395,32 +395,6 @@ jobs:
               echo "Buildx already installed: \$(docker buildx version)"
           fi
           
-          ##############################################
-          # 5. Install Packeto Pack CLI v0.37.0 (Version-Locked for Docker v26 Compatibility)
-          ##############################################
-          echo "Checking Pack CLI installation..."
-          
-          REQUIRED_PACK_VERSION="0.37.0"
-          CURRENT_PACK_VERSION=\$(pack version 2>/dev/null | grep -oP '\d+\.\d+\.\d+' | head -1 || echo "none")
-          
-          if [ "\$CURRENT_PACK_VERSION" != "\$REQUIRED_PACK_VERSION" ]; then
-              echo "Pack CLI version mismatch. Installing Pack v\$REQUIRED_PACK_VERSION..."
-              
-              # Remove any existing pack installation
-              sudo rm -f /usr/local/bin/pack /usr/bin/pack
-              
-              # Install Pack v0.37.0
-              curl -sSL "https://github.com/buildpacks/pack/releases/download/v\${REQUIRED_PACK_VERSION}/pack-v\${REQUIRED_PACK_VERSION}-linux.tgz" \
-                | sudo tar -C /usr/local/bin/ --no-same-owner -xzv pack
-              
-              sudo chmod +x /usr/local/bin/pack
-              hash -r
-              
-              echo "Pack CLI v\$REQUIRED_PACK_VERSION installed."
-          else
-              echo "Pack CLI v\$REQUIRED_PACK_VERSION already installed."
-          fi
-          
           # Ensure current user is in docker group
           if ! groups | grep -q docker; then
               echo "Adding current user to docker group..."
@@ -433,7 +407,6 @@ jobs:
           echo "  Docker: \$(docker --version)"
           echo "  Docker Compose: \$(docker-compose --version 2>/dev/null || docker compose version)"
           echo "  Docker Buildx: \$(docker buildx version)"
-          echo "  Pack CLI: \$(pack version)"
           echo "=========================================="
           
           echo "Building changed microservices..."
@@ -506,32 +479,30 @@ jobs:
               echo "Pack Version: \$(pack version)"
               echo ""
           
-              echo "Building app image with Paketo buildpacks..."
-              echo "Using builder: paketobuildpacks/builder-jammy-base"
-              echo ""
+              # Verify Dockerfile exists in repo
+              if [ ! -f "Dockerfile" ]; then
+                  echo "ERROR: Dockerfile not found in web-app/"
+                  echo "Please ensure Dockerfile is committed to the repository"
+                  exit 1
+              fi
           
-              # Build with pack (Docker v26 + Pack v0.37 are compatible)
-              sudo pack build web-app \
-                --path . \
-                --builder paketobuildpacks/builder-jammy-base \
-                --env NODE_ENV=dev \
-                --env PORT=3000
+              echo "Building app image with Docker (Node 20 + Next.js 16)..."
+              docker build -t web-app:latest .
               
               BUILD_STATUS=\$?
               
               if [ \$BUILD_STATUS -eq 0 ]; then
                   echo ""
-                  echo "Packeto build complete!"
+                  echo "Docker build complete!"
                   echo ""
-                  echo "Verifying image was created..."
-                  docker images | grep web-app
+                  echo "Image details:"
+                  docker images | grep web-app | head -1
               else
                   echo ""
                   echo "Build failed with exit code: \$BUILD_STATUS"
                   exit 1
               fi
           
-              # Return to project root
               cd ..
           else
               echo "Directory web-app not found. Skipping build."
