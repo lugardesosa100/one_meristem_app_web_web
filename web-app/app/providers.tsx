@@ -2,6 +2,7 @@
 
 import { ThemeProvider } from "next-themes";
 import { ReactQueryProvider } from "@/lib/react-query";
+import { AuthProvider } from "@/components/providers/auth-provider";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
@@ -12,7 +13,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
       storageKey="meristem-theme"
       disableTransitionOnChange={false}
     >
-      <ReactQueryProvider>{children}</ReactQueryProvider>
+      <ReactQueryProvider>
+        <AuthProvider>{children}</AuthProvider>
+      </ReactQueryProvider>
     </ThemeProvider>
   );
 }
