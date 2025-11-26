@@ -16,6 +16,8 @@ import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { AnimatedForm, AnimatedFormField } from "./animated-form";
 import { staggerItem } from "./animation-variants";
+import { useRouter } from "next/navigation";
+import { useSendPasswordResetOtp } from "@/hooks/use-auth";
 
 const forgotPasswordSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -24,20 +26,26 @@ const forgotPasswordSchema = z.object({
 type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
 
 export function ForgotPasswordForm() {
+  const router = useRouter();
+  const { mutate: sendOtp, isPending } = useSendPasswordResetOtp();
+
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<ForgotPasswordFormValues>({
     resolver: zodResolver(forgotPasswordSchema),
   });
 
-  const onSubmit = async (data: ForgotPasswordFormValues) => {
-    try {
-      console.log("Forgot password data:", data);
-    } catch (error) {
-      console.error("Forgot password error:", error);
-    }
+  const onSubmit = (data: ForgotPasswordFormValues) => {
+    sendOtp(
+      { recipient: data.email },
+      {
+        onSuccess: () => {
+          router.push("/password-reset-otp");
+        },
+      }
+    );
   };
 
   return (
@@ -69,9 +77,9 @@ export function ForgotPasswordForm() {
             <Button
               type="submit"
               className="mt-2 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 dark:bg-[#009E5D] dark:text-white dark:hover:bg-[#009E5D]/90 dark:disabled:bg-[#3E3E3E] disabled:opacity-100 h-12"
-              disabled={isSubmitting}
+              disabled={isPending}
             >
-              {isSubmitting ? (
+              {isPending ? (
                 <>
                   <Spinner className="size-4" />
                   Sending Reset Code...

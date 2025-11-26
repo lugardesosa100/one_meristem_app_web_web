@@ -56,6 +56,36 @@ export interface SignInPayload {
   password: string;
 }
 
+export interface SendOtpPayload {
+  recipient: string;
+}
+
+export interface SendOtpResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    message: string;
+    recipient: string;
+    timeToExpireInSeconds: number;
+  };
+}
+
+export interface VerifyOtpPayload {
+  otp: string;
+  recipient: string;
+}
+
+export interface VerifyOtpResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    status: boolean;
+    message: string;
+  };
+}
+
 export const authApi = {
   async getOnboardingToken(): Promise<OnboardingTokenResponse> {
     const response = await axiosInstance.post<OnboardingTokenResponse>(
@@ -123,6 +153,50 @@ export const authApi = {
       "users/base/set-password",
       payload
     );
+
+    return response.data;
+  },
+
+  async sendPasswordResetOtp(
+    payload: SendOtpPayload
+  ): Promise<SendOtpResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.post<SendOtpResponse>(
+      "users/notification/otp",
+      {
+        otpType: 2,
+        recipient: payload.recipient,
+        messageMedium: 1,
+      }
+    );
+
+    return response.data;
+  },
+
+  async verifyPasswordResetOtp(
+    payload: VerifyOtpPayload
+  ): Promise<VerifyOtpResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.put<VerifyOtpResponse>(
+      "users/notification/otp/verify",
+      {
+        otp: parseInt(payload.otp, 10),
+        otpType: 1,
+        recipient: payload.recipient,
+      }
+    );
+
+    if (response.data.data.status === false) {
+      throw new Error(response.data.data.message);
+    }
 
     return response.data;
   },
