@@ -139,7 +139,7 @@ export function SignUpForm() {
                 <Input
                   id="email"
                   type="email"
-                  placeholder="e.g imehusoro@yopmail.com"
+                  placeholder="e.g johndoe@yopmail.com"
                   aria-invalid={!!errors.email}
                   className=""
                   {...register("email")}
@@ -161,7 +161,7 @@ export function SignUpForm() {
                 <Input
                   id="phoneNumber"
                   type="tel"
-                  placeholder="+2349098989876"
+                  placeholder="09098989876"
                   aria-invalid={!!errors.phoneNumber}
                   {...register("phoneNumber")}
                 />
