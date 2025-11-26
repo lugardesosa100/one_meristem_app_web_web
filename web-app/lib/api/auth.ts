@@ -102,7 +102,7 @@ export const authApi = {
   async signUp(payload: SignUpPayload): Promise<SignUpResponse> {
     const hasToken = TokenManager.getOnboardingToken();
     if (!hasToken || TokenManager.isTokenExpired()) {
-      await this.getOnboardingToken();
+      await authApi.getOnboardingToken();
     }
 
     const response = await axiosInstance.post<SignUpResponse>(
@@ -116,7 +116,7 @@ export const authApi = {
   async setPassword(payload: SetPasswordPayload): Promise<SetPasswordResponse> {
     const hasToken = TokenManager.getOnboardingToken();
     if (!hasToken || TokenManager.isTokenExpired()) {
-      await this.getOnboardingToken();
+      await authApi.getOnboardingToken();
     }
 
     const response = await axiosInstance.put<SetPasswordResponse>(
