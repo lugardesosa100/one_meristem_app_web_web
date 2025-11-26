@@ -3,7 +3,7 @@
 import { ReactNode, createContext, useContext, useState } from "react";
 import Image from "next/image";
 import { motion } from "motion/react";
-import { fadeIn, slideInLeft, slideInRight } from "./animation-variants";
+import { slideInLeft, slideInRight } from "./animation-variants";
 
 interface OnboardingContextValue {
   leftContent: ReactNode | null;
@@ -15,16 +15,14 @@ const OnboardingContext = createContext<OnboardingContextValue | null>(null);
 export function useOnboardingContext() {
   const context = useContext(OnboardingContext);
   if (!context) {
-    throw new Error("useOnboardingContext must be used within OnboardingLayoutClient");
+    throw new Error(
+      "useOnboardingContext must be used within OnboardingLayoutClient"
+    );
   }
   return context;
 }
 
-export function OnboardingLayoutClient({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export function OnboardingLayoutClient({ children }: { children: ReactNode }) {
   const [leftContent, setLeftContent] = useState<ReactNode | null>(null);
 
   return (

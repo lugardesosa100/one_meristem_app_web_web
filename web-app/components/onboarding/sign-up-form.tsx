@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -19,18 +20,24 @@ import {
 import { AnimatedForm, AnimatedFormField } from "./animated-form";
 import { motion } from "motion/react";
 import { staggerItem } from "./animation-variants";
+import { useSignUp } from "@/hooks/use-auth";
 
 const signUpSchema = z.object({
-  fullName: z
+  firstName: z
     .string()
-    .min(2, "Name must be at least 2 characters")
-    .max(100, "Name must be less than 100 characters")
-    .regex(/^[a-zA-Z\s]+$/, "Name should only contain letters and spaces"),
+    .min(2, "First name must be at least 2 characters")
+    .max(50, "First name must be less than 50 characters")
+    .regex(/^[a-zA-Z]+$/, "First name should only contain letters"),
+  lastName: z
+    .string()
+    .min(2, "Last name must be at least 2 characters")
+    .max(50, "Last name must be less than 50 characters")
+    .regex(/^[a-zA-Z]+$/, "Last name should only contain letters"),
   email: z.string().email("Please enter a valid email address"),
   phoneNumber: z
     .string()
     .min(10, "Phone number must be at least 10 digits")
-    .regex(/^[0-9]+$/, "Phone number should only contain digits"),
+    .regex(/^[+0-9]+$/, "Phone number should only contain digits and +"),
   referralCode: z.string().optional(),
   termsAccepted: z.boolean().refine((val) => val === true, {
     message: "You must agree to the Terms of Use",
@@ -40,12 +47,15 @@ const signUpSchema = z.object({
 type SignUpFormValues = z.infer<typeof signUpSchema>;
 
 export function SignUpForm() {
+  const router = useRouter();
+  const { mutate: signUp, isPending } = useSignUp();
+
   const {
     register,
     handleSubmit,
     watch,
     setValue,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<SignUpFormValues>({
     resolver: zodResolver(signUpSchema),
     defaultValues: {
@@ -55,12 +65,20 @@ export function SignUpForm() {
 
   const termsAccepted = watch("termsAccepted");
 
-  const onSubmit = async (data: SignUpFormValues) => {
-    try {
-      console.log("Sign up data:", data);
-    } catch (error) {
-      console.error("Sign up error:", error);
-    }
+  const onSubmit = (data: SignUpFormValues) => {
+    signUp(
+      {
+        email: data.email,
+        firstName: data.firstName,
+        lastName: data.lastName,
+        phoneNumber: data.phoneNumber,
+      },
+      {
+        onSuccess: () => {
+          router.push("/set-password");
+        },
+      }
+    );
   };
 
   return (
@@ -70,21 +88,41 @@ export function SignUpForm() {
           <AnimatedFormField>
             <Field>
               <FieldLabel
-                htmlFor="fullName"
+                htmlFor="firstName"
                 className="text-meristem-grey-400 dark:text-[#9E9E9E]"
               >
-                First & Last Name<span className="text-error">*</span>
+                First Name<span className="text-error">*</span>
               </FieldLabel>
               <FieldContent>
                 <Input
-                  id="fullName"
+                  id="firstName"
                   type="text"
-                  placeholder="e.g Imeh Usoro"
-                  aria-invalid={!!errors.fullName}
-                  className=""
-                  {...register("fullName")}
+                  placeholder="e.g Imeh"
+                  aria-invalid={!!errors.firstName}
+                  {...register("firstName")}
                 />
-                <FieldError errors={[errors.fullName]} />
+                <FieldError errors={[errors.firstName]} />
+              </FieldContent>
+            </Field>
+          </AnimatedFormField>
+
+          <AnimatedFormField>
+            <Field>
+              <FieldLabel
+                htmlFor="lastName"
+                className="text-meristem-grey-400 dark:text-[#9E9E9E]"
+              >
+                Last Name<span className="text-error">*</span>
+              </FieldLabel>
+              <FieldContent>
+                <Input
+                  id="lastName"
+                  type="text"
+                  placeholder="e.g Usoro"
+                  aria-invalid={!!errors.lastName}
+                  {...register("lastName")}
+                />
+                <FieldError errors={[errors.lastName]} />
               </FieldContent>
             </Field>
           </AnimatedFormField>
@@ -123,9 +161,8 @@ export function SignUpForm() {
                 <Input
                   id="phoneNumber"
                   type="tel"
-                  placeholder="0816*******"
+                  placeholder="+2349098989876"
                   aria-invalid={!!errors.phoneNumber}
-                  className=""
                   {...register("phoneNumber")}
                 />
                 <FieldError errors={[errors.phoneNumber]} />
@@ -193,9 +230,9 @@ export function SignUpForm() {
             <Button
               type="submit"
               className="mt-2 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 dark:bg-[#009E5D] dark:text-white dark:hover:bg-[#009E5D]/90 dark:disabled:bg-[#3E3E3E] disabled:opacity-100 h-12"
-              disabled={isSubmitting}
+              disabled={isPending}
             >
-              {isSubmitting ? (
+              {isPending ? (
                 <>
                   <Spinner className="size-4" />
                   Creating Account...

@@ -11,10 +11,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { motion } from "motion/react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { AnimatedForm, AnimatedFormField } from "./animated-form";
-import { motion } from "motion/react";
 import { staggerItem } from "./animation-variants";
 
 const forgotPasswordSchema = z.object({

@@ -24,6 +24,10 @@ import {
   checkmarkSpring,
   circleExit,
 } from "./animation-variants";
+import { useRouter } from "next/navigation";
+import { useSetPassword } from "@/hooks/use-auth";
+import { useAuthStore } from "@/lib/auth-store";
+import { toast } from "sonner";
 
 const setPasswordSchema = z
   .object({
@@ -53,11 +57,15 @@ interface PasswordRequirement {
 }
 
 export function SetPasswordForm() {
+  const router = useRouter();
+  const { tempEmail } = useAuthStore();
+  const { mutate: setPassword, isPending } = useSetPassword();
+
   const {
     register,
     handleSubmit,
     watch,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<SetPasswordFormValues>({
     resolver: zodResolver(setPasswordSchema),
   });
@@ -88,12 +96,25 @@ export function SetPasswordForm() {
 
   const allRequirementsMet = requirements.every((req) => req.met);
 
-  const onSubmit = async (data: SetPasswordFormValues) => {
-    try {
-      console.log("Set password data:", data);
-    } catch (error) {
-      console.error("Set password error:", error);
+  const onSubmit = (data: SetPasswordFormValues) => {
+    if (!tempEmail) {
+      toast.error("Email not found. Please sign up again.");
+      router.push("/sign-up");
+      return;
     }
+
+    setPassword(
+      {
+        email: tempEmail,
+        password: data.password,
+        confirmPassword: data.confirmPassword,
+      },
+      {
+        onSuccess: () => {
+          router.push("/sign-in");
+        },
+      }
+    );
   };
 
   return (
@@ -188,12 +209,12 @@ export function SetPasswordForm() {
             <Button
               type="submit"
               className="mt-2 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 dark:bg-[#009E5D] dark:text-white dark:hover:bg-[#009E5D]/90 dark:disabled:bg-[#3E3E3E] disabled:opacity-100 h-12"
-              disabled={isSubmitting || !allRequirementsMet}
+              disabled={isPending || !allRequirementsMet}
             >
-              {isSubmitting ? (
+              {isPending ? (
                 <>
                   <Spinner className="size-4" />
-                  Creating Password...
+                  Setting Password...
                 </>
               ) : (
                 "Create Your Password"
