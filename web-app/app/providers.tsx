@@ -3,6 +3,7 @@
 import { ThemeProvider } from "next-themes";
 import { ReactQueryProvider } from "@/lib/react-query";
 import { AuthProvider } from "@/components/providers/auth-provider";
+import { Toaster } from "@/components/ui/sonner"
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
@@ -15,6 +16,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     >
       <ReactQueryProvider>
         <AuthProvider>{children}</AuthProvider>
+        <Toaster />
       </ReactQueryProvider>
     </ThemeProvider>
   );

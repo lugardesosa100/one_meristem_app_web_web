@@ -88,12 +88,19 @@ export interface VerifyOtpResponse {
 
 export const authApi = {
   async getOnboardingToken(): Promise<OnboardingTokenResponse> {
+    const params = new URLSearchParams({
+      grant_type: "client_credentials",
+      client_id: "mobile-service",
+      client_secret: "secret",
+    });
+
     const response = await axiosInstance.post<OnboardingTokenResponse>(
       "users/oauth2/token",
+      params.toString(),
       {
-        grant_type: "client_credentials",
-        client_id: "mobile-service",
-        client_secret: "secret",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
       }
     );
 
@@ -106,15 +113,22 @@ export const authApi = {
   },
 
   async signIn(payload: SignInPayload): Promise<SignInTokenResponse> {
+    const params = new URLSearchParams({
+      grant_type: "password",
+      client_id: "mobile-service",
+      client_secret: "secret",
+      scope: "profile",
+      username: payload.username,
+      password: payload.password,
+    });
+
     const response = await axiosInstance.post<SignInTokenResponse>(
       "users/oauth2/token",
+      params.toString(),
       {
-        grant_type: "password",
-        client_id: "mobile-service",
-        client_secret: "secret",
-        scope: "profile",
-        username: payload.username,
-        password: payload.password,
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
       }
     );
 
@@ -185,11 +199,11 @@ export const authApi = {
       await authApi.getOnboardingToken();
     }
 
-    const response = await axiosInstance.put<VerifyOtpResponse>(
+    const response = await axiosInstance.post<VerifyOtpResponse>(
       "users/notification/otp/verify",
       {
         otp: parseInt(payload.otp, 10),
-        otpType: 1,
+        otpType: 2,
         recipient: payload.recipient,
       }
     );
@@ -208,13 +222,20 @@ export const authApi = {
       throw new Error("No refresh token available");
     }
 
+    const params = new URLSearchParams({
+      grant_type: "refresh_token",
+      client_id: "mobile-service",
+      client_secret: "secret",
+      refresh_token: refreshToken,
+    });
+
     const response = await axiosInstance.post<SignInTokenResponse>(
       "users/oauth2/token",
+      params.toString(),
       {
-        grant_type: "refresh_token",
-        client_id: "mobile-service",
-        client_secret: "secret",
-        refresh_token: refreshToken,
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
       }
     );
 

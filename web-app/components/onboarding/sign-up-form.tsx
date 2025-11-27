@@ -161,7 +161,7 @@ export function SignUpForm() {
                 <Input
                   id="phoneNumber"
                   type="tel"
-                  placeholder="09098989876"
+                  placeholder="eg. 09098989876"
                   aria-invalid={!!errors.phoneNumber}
                   {...register("phoneNumber")}
                 />
