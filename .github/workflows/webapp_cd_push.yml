@@ -241,6 +241,13 @@ jobs:
           # SECTION 2: Fetch and safely merge latest changes from dev_env
           # ============================================================
 
+          echo "Protecting local-only files..."
+          git stash push --include-untracked -m "safe-local-files" || true
+          
+          echo "Cleaning repo from previous conflict state..."
+          git reset --hard HEAD
+          git clean -fd
+
           echo "Cleaning up any previous failed merge or rebase..."
           git merge --abort 2>/dev/null || true
           git rebase --abort 2>/dev/null || true
