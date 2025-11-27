@@ -227,14 +227,6 @@ jobs:
           git log --oneline -n 1
           echo "================================================"
 
-          #Fix broken merge states 
-          echo "Cleaning up any previous broken merge/rebase..."
-          git merge --abort 2>/dev/null || true
-          git rebase --abort 2>/dev/null || true
-          git reset --merge 2>/dev/null || true
-          echo "Cleanup complete."
-          echo "================================================"
-
           # Update the remote URL to new organization
           echo "Updating remote URL to: ${REPO_NAME}"
           git remote set-url origin https://$GH_PAT@github.com/$REPO_NAME.git
