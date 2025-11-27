@@ -1,7 +1,9 @@
 "use client";
 
-import { ThemeProvider } from "next-themes";
+import { AuthProvider } from "@/components/providers/auth-provider";
+import { Toaster } from "@/components/ui/sonner";
 import { ReactQueryProvider } from "@/lib/react-query";
+import { ThemeProvider } from "next-themes";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
@@ -12,7 +14,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
       storageKey="meristem-theme"
       disableTransitionOnChange={false}
     >
-      <ReactQueryProvider>{children}</ReactQueryProvider>
+      <ReactQueryProvider>
+        <AuthProvider>{children}</AuthProvider>
+        <Toaster expand visibleToasts={9} position="top-center" richColors />
+      </ReactQueryProvider>
     </ThemeProvider>
   );
 }
