@@ -10,24 +10,24 @@ import {
 } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Spinner } from "@/components/ui/spinner";
+import { useResetPassword, useSetPassword } from "@/hooks/use-auth";
+import { useAuthStore } from "@/lib/auth-store";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import * as z from "zod";
-import { useMemo } from "react";
 import { CheckCircle2, Circle } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { useRouter } from "next/navigation";
+import { useMemo } from "react";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+import * as z from "zod";
 import { AnimatedForm, AnimatedFormField } from "./animated-form";
-import { motion, AnimatePresence } from "motion/react";
 import {
-  staggerItem,
-  expandHeight,
-  slideInLeftStagger,
   checkmarkSpring,
   circleExit,
+  expandHeight,
+  slideInLeftStagger,
+  staggerItem,
 } from "./animation-variants";
-import { useRouter } from "next/navigation";
-import { useSetPassword, useResetPassword } from "@/hooks/use-auth";
-import { useAuthStore } from "@/lib/auth-store";
-import { toast } from "sonner";
 
 const setPasswordSchema = z
   .object({
@@ -125,8 +125,6 @@ export function SetPasswordForm() {
         },
         {
           onSuccess: () => {
-            // Navigate first - don't clear state here to avoid race condition
-            // State will be cleared when user signs in
             router.push("/sign-in");
           },
         }
@@ -140,8 +138,6 @@ export function SetPasswordForm() {
         },
         {
           onSuccess: () => {
-            // Navigate first - don't clear state here to avoid race condition
-            // State will be cleared when user signs in
             router.push("/sign-in");
           },
         }

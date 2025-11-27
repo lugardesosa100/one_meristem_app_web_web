@@ -10,14 +10,14 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { useSendPasswordResetOtp } from "@/hooks/use-auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { motion } from "motion/react";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { AnimatedForm, AnimatedFormField } from "./animated-form";
 import { staggerItem } from "./animation-variants";
-import { useRouter } from "next/navigation";
-import { useSendPasswordResetOtp } from "@/hooks/use-auth";
 
 const forgotPasswordSchema = z.object({
   email: z.string().email("Please enter a valid email address"),

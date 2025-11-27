@@ -1,8 +1,8 @@
-import { useEffect, useCallback, useRef } from "react";
-import { useIdleTimer } from "react-idle-timer";
-import { TokenManager } from "@/lib/token-manager";
 import { authApi } from "@/lib/api/auth";
 import { useAuthStore } from "@/lib/auth-store";
+import { TokenManager } from "@/lib/token-manager";
+import { useCallback, useEffect, useRef } from "react";
+import { useIdleTimer } from "react-idle-timer";
 
 interface UseTokenRefreshOptions {
   enabled?: boolean;

@@ -1,10 +1,10 @@
 import axios, {
-  AxiosInstance,
   AxiosError,
+  AxiosInstance,
   InternalAxiosRequestConfig,
 } from "axios";
-import { TokenManager } from "./token-manager";
 import { useAuthStore } from "./auth-store";
+import { TokenManager } from "./token-manager";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 

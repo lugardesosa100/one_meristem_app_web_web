@@ -1,9 +1,9 @@
 "use client";
 
-import { ReactNode, useEffect } from "react";
 import { motion } from "motion/react";
-import { useOnboardingContext } from "./onboarding-layout-client";
+import { ReactNode, useEffect } from "react";
 import { staggerContainer, staggerItem } from "./animation-variants";
+import { useOnboardingContext } from "./onboarding-layout-client";
 
 export function OnboardingPageContent({
   leftContent,

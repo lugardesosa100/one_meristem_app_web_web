@@ -1,8 +1,8 @@
+import { OnboardingFooter } from "@/components/onboarding/onboarding-footer";
+import { OnboardingLayoutClient } from "@/components/onboarding/onboarding-layout-client";
 import { ThemeToggle } from "@/components/onboarding/theme-toggle";
 import { MessageCircle } from "lucide-react";
 import { ReactNode } from "react";
-import { OnboardingLayoutClient } from "@/components/onboarding/onboarding-layout-client";
-import { OnboardingFooter } from "@/components/onboarding/onboarding-footer";
 
 export default function OnboardingLayout({
   children,

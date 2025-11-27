@@ -11,15 +11,15 @@ import {
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Spinner } from "@/components/ui/spinner";
+import { useSignIn } from "@/hooks/use-auth";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { motion } from "motion/react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import Link from "next/link";
 import { AnimatedForm, AnimatedFormField } from "./animated-form";
-import { motion } from "motion/react";
 import { staggerItem } from "./animation-variants";
-import { useRouter } from "next/navigation";
-import { useSignIn } from "@/hooks/use-auth";
 
 const signInSchema = z.object({
   email: z.string().email("Please enter a valid email address"),

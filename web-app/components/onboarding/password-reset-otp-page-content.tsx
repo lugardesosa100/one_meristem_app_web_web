@@ -1,10 +1,10 @@
 "use client";
 
-import { PasswordResetOtpForm } from "./password-reset-otp-form";
-import { OnboardingPageContent } from "./onboarding-page-content";
 import { useAuthStore } from "@/lib/auth-store";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { OnboardingPageContent } from "./onboarding-page-content";
+import { PasswordResetOtpForm } from "./password-reset-otp-form";
 
 export function PasswordResetOtpPageContent() {
   const { tempEmail } = useAuthStore();
