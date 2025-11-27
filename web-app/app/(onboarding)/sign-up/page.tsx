@@ -1,5 +1,5 @@
-import { SignUpForm } from "@/components/onboarding/sign-up-form";
 import { OnboardingPageContent } from "@/components/onboarding/onboarding-page-content";
+import { SignUpForm } from "@/components/onboarding/sign-up-form";
 import Link from "next/link";
 
 export default function SignUpPage() {
@@ -9,11 +9,7 @@ export default function SignUpPage() {
         <>
           <p className="text-2xl font-medium text-meristem-grey-600 dark:text-[#F2F2F2] 2xl:text-5xl">
             Let&apos;s get started{" "}
-            <span
-              className="inline-block"
-              role="img"
-              aria-label="celebration"
-            >
+            <span className="inline-block" role="img" aria-label="celebration">
               🎉
             </span>
           </p>

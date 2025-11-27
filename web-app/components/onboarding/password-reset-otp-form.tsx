@@ -20,6 +20,13 @@ import { AnimatedForm, AnimatedFormField } from "./animated-form";
 import { motion } from "motion/react";
 import { staggerItem } from "./animation-variants";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  useVerifyPasswordResetOtp,
+  useSendPasswordResetOtp,
+} from "@/hooks/use-auth";
+import { useAuthStore } from "@/lib/auth-store";
+import { toast } from "sonner";
 
 const otpSchema = z.object({
   otp: z.string().length(4, "Please enter the complete 4-digit code"),
@@ -28,11 +35,17 @@ const otpSchema = z.object({
 type OtpFormValues = z.infer<typeof otpSchema>;
 
 export function PasswordResetOtpForm() {
+  const router = useRouter();
+  const { tempEmail } = useAuthStore();
+  const { mutate: verifyOtp, isPending } = useVerifyPasswordResetOtp();
+  const { mutate: resendOtp, isPending: isResending } =
+    useSendPasswordResetOtp();
+
   const {
     control,
     handleSubmit,
     watch,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<OtpFormValues>({
     resolver: zodResolver(otpSchema),
     defaultValues: {
@@ -43,12 +56,40 @@ export function PasswordResetOtpForm() {
   const otp = watch("otp") || "";
   const isOtpComplete = otp.length === 4;
 
-  const onSubmit = async (data: OtpFormValues) => {
-    try {
-      console.log("OTP verification data:", data);
-    } catch (error) {
-      console.error("OTP verification error:", error);
+  const onSubmit = (data: OtpFormValues) => {
+    if (!tempEmail) {
+      toast.error(
+        "Email not found. Please start the password reset process again."
+      );
+      router.push("/forgot-password");
+      return;
     }
+
+    verifyOtp(
+      {
+        otp: data.otp,
+        recipient: tempEmail,
+      },
+      {
+        onSuccess: () => {
+          router.push("/set-password");
+        },
+      }
+    );
+  };
+
+  const handleResend = (e: React.MouseEvent) => {
+    e.preventDefault();
+
+    if (!tempEmail) {
+      toast.error(
+        "Email not found. Please start the password reset process again."
+      );
+      router.push("/forgot-password");
+      return;
+    }
+
+    resendOtp({ recipient: tempEmail });
   };
 
   return (
@@ -88,21 +129,23 @@ export function PasswordResetOtpForm() {
             variants={staggerItem}
           >
             You haven&apos;t got the email yet?{" "}
-            <Link
-              href="#"
-              className="font-medium text-meristem-green hover:underline dark:text-[#009E5D]"
+            <button
+              type="button"
+              onClick={handleResend}
+              disabled={isResending}
+              className="font-medium text-meristem-green hover:underline dark:text-[#009E5D] disabled:opacity-50"
             >
-              Resend
-            </Link>
+              {isResending ? "Resending..." : "Resend"}
+            </button>
           </motion.div>
 
           <motion.div variants={staggerItem}>
             <Button
               type="submit"
               className="mt-2 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 dark:bg-[#009E5D] dark:text-white dark:hover:bg-[#009E5D]/90 dark:disabled:bg-[#3E3E3E] disabled:opacity-100 h-12"
-              disabled={isSubmitting || !isOtpComplete}
+              disabled={isPending || !isOtpComplete}
             >
-              {isSubmitting ? (
+              {isPending ? (
                 <>
                   <Spinner className="size-4" />
                   Verifying...
@@ -117,4 +160,3 @@ export function PasswordResetOtpForm() {
     </AnimatedForm>
   );
 }
-

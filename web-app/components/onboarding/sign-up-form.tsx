@@ -1,15 +1,7 @@
 "use client";
 
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { Spinner } from "@/components/ui/spinner";
 import {
   Field,
   FieldContent,
@@ -17,10 +9,18 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
-import { AnimatedForm, AnimatedFormField } from "./animated-form";
-import { motion } from "motion/react";
-import { staggerItem } from "./animation-variants";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Spinner } from "@/components/ui/spinner";
 import { useSignUp } from "@/hooks/use-auth";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { motion } from "motion/react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import * as z from "zod";
+import { AnimatedForm, AnimatedFormField } from "./animated-form";
+import { staggerItem } from "./animation-variants";
 
 const signUpSchema = z.object({
   firstName: z
@@ -139,7 +139,7 @@ export function SignUpForm() {
                 <Input
                   id="email"
                   type="email"
-                  placeholder="e.g imehusoro@yopmail.com"
+                  placeholder="e.g johndoe@yopmail.com"
                   aria-invalid={!!errors.email}
                   className=""
                   {...register("email")}
@@ -161,7 +161,7 @@ export function SignUpForm() {
                 <Input
                   id="phoneNumber"
                   type="tel"
-                  placeholder="+2349098989876"
+                  placeholder="eg. 09098989876"
                   aria-invalid={!!errors.phoneNumber}
                   {...register("phoneNumber")}
                 />

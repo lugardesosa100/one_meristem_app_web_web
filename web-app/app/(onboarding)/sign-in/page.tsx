@@ -1,5 +1,5 @@
-import { SignInForm } from "@/components/onboarding/sign-in-form";
 import { OnboardingPageContent } from "@/components/onboarding/onboarding-page-content";
+import { SignInForm } from "@/components/onboarding/sign-in-form";
 import Link from "next/link";
 
 export default function SignInPage() {

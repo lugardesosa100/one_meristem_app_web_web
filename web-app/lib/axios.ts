@@ -1,15 +1,21 @@
 import axios, {
-  AxiosInstance,
   AxiosError,
+  AxiosInstance,
   InternalAxiosRequestConfig,
 } from "axios";
-import { TokenManager } from "./token-manager";
 import { useAuthStore } from "./auth-store";
+import { TokenManager } from "./token-manager";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 if (!BASE_URL) {
   throw new Error("NEXT_PUBLIC_API_BASE_URL is not defined");
+}
+
+declare module "axios" {
+  export interface AxiosRequestConfig {
+    skipAuth?: boolean;
+  }
 }
 
 export const axiosInstance: AxiosInstance = axios.create({
@@ -39,6 +45,10 @@ const processQueue = (error: Error | null = null) => {
 
 axiosInstance.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
+    if (config.skipAuth) {
+      return config;
+    }
+
     const accessToken = TokenManager.getAccessToken();
     const onboardingToken = TokenManager.getOnboardingToken();
 
@@ -87,12 +97,22 @@ axiosInstance.interceptors.response.use(
         isRefreshing = true;
 
         try {
-          const response = await axios.post(`${BASE_URL}users/oauth2/token`, {
+          const params = new URLSearchParams({
             grant_type: "refresh_token",
             client_id: "mobile-service",
             client_secret: "secret",
             refresh_token: refreshToken,
           });
+
+          const response = await axios.post(
+            `${BASE_URL}users/oauth2/token`,
+            params.toString(),
+            {
+              headers: {
+                "Content-Type": "application/x-www-form-urlencoded",
+              },
+            }
+          );
 
           const { access_token, refresh_token, expires_in, token_type } =
             response.data;

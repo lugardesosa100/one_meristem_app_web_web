@@ -160,12 +160,38 @@ Configured Axios instance with interceptors for automatic token handling.
 - Automatically attaches Bearer token to all requests
 - Prioritizes authenticated token over onboarding token
 - Checks token expiry before sending
+- **Supports `skipAuth` flag** to skip auth headers for specific requests (e.g., OAuth2 token endpoints)
 
 ##### Response Interceptor:
 - Detects 401 errors
 - Automatically refreshes expired tokens
 - Queues failed requests during refresh
 - Redirects to sign-in on refresh failure
+
+#### Skip Authentication Pattern:
+
+For requests that should not include Bearer tokens (like OAuth2 token endpoints), use the `skipAuth` flag:
+
+```typescript
+// In lib/api/auth.ts
+const response = await axiosInstance.post(
+  "users/oauth2/token",
+  params.toString(),
+  {
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    skipAuth: true,  // ← Skip adding Authorization header
+  }
+);
+```
+
+**When to use `skipAuth: true`:**
+- `getOnboardingToken()` - Client credentials request
+- `signIn()` - Password grant request
+- `refreshToken()` - Refresh token request
+
+**Why?** OAuth2 token endpoints authenticate via client credentials in the request body, not via Bearer token. Passing a Bearer token can cause authentication conflicts.
 
 #### Error Handling:
 

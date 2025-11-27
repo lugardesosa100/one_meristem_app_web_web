@@ -1,8 +1,8 @@
 "use client";
 
-import { ReactNode, createContext, useContext, useState } from "react";
-import Image from "next/image";
 import { motion } from "motion/react";
+import Image from "next/image";
+import { ReactNode, createContext, useContext, useState } from "react";
 import { slideInLeft, slideInRight } from "./animation-variants";
 
 interface OnboardingContextValue {

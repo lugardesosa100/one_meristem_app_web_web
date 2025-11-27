@@ -51,19 +51,73 @@ export interface SetPasswordResponse {
   };
 }
 
+export interface PasswordResetPayload {
+  recipient: string;
+  password: string;
+  confirmPassword: string;
+}
+
+export interface PasswordResetResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    message: string;
+    success: boolean;
+  };
+}
+
 export interface SignInPayload {
   username: string;
   password: string;
 }
 
+export interface SendOtpPayload {
+  recipient: string;
+}
+
+export interface SendOtpResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    message: string;
+    recipient: string;
+    timeToExpireInSeconds: number;
+  };
+}
+
+export interface VerifyOtpPayload {
+  otp: string;
+  recipient: string;
+}
+
+export interface VerifyOtpResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    status: boolean;
+    message: string;
+  };
+}
+
 export const authApi = {
   async getOnboardingToken(): Promise<OnboardingTokenResponse> {
+    const params = new URLSearchParams({
+      grant_type: "client_credentials",
+      client_id: "mobile-service",
+      client_secret: "secret",
+    });
+
     const response = await axiosInstance.post<OnboardingTokenResponse>(
       "users/oauth2/token",
+      params.toString(),
       {
-        grant_type: "client_credentials",
-        client_id: "mobile-service",
-        client_secret: "secret",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        skipAuth: true,
       }
     );
 
@@ -76,15 +130,23 @@ export const authApi = {
   },
 
   async signIn(payload: SignInPayload): Promise<SignInTokenResponse> {
+    const params = new URLSearchParams({
+      grant_type: "password",
+      client_id: "mobile-service",
+      client_secret: "secret",
+      scope: "profile",
+      username: payload.username,
+      password: payload.password,
+    });
+
     const response = await axiosInstance.post<SignInTokenResponse>(
       "users/oauth2/token",
+      params.toString(),
       {
-        grant_type: "password",
-        client_id: "mobile-service",
-        client_secret: "secret",
-        scope: "profile",
-        username: payload.username,
-        password: payload.password,
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        skipAuth: true,
       }
     );
 
@@ -127,6 +189,66 @@ export const authApi = {
     return response.data;
   },
 
+  async resetPassword(
+    payload: PasswordResetPayload
+  ): Promise<PasswordResetResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.put<PasswordResetResponse>(
+      "users/base/password-reset",
+      payload
+    );
+
+    return response.data;
+  },
+
+  async sendPasswordResetOtp(
+    payload: SendOtpPayload
+  ): Promise<SendOtpResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.post<SendOtpResponse>(
+      "users/notification/otp",
+      {
+        otpType: 2,
+        recipient: payload.recipient,
+        messageMedium: 1,
+      }
+    );
+
+    return response.data;
+  },
+
+  async verifyPasswordResetOtp(
+    payload: VerifyOtpPayload
+  ): Promise<VerifyOtpResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.post<VerifyOtpResponse>(
+      "users/notification/otp/verify",
+      {
+        otp: parseInt(payload.otp, 10),
+        otpType: 2,
+        recipient: payload.recipient,
+      }
+    );
+
+    if (response.data.data.status === false) {
+      throw new Error(response.data.data.message);
+    }
+
+    return response.data;
+  },
+
   async refreshToken(): Promise<SignInTokenResponse> {
     const refreshToken = TokenManager.getRefreshToken();
 
@@ -134,13 +256,21 @@ export const authApi = {
       throw new Error("No refresh token available");
     }
 
+    const params = new URLSearchParams({
+      grant_type: "refresh_token",
+      client_id: "mobile-service",
+      client_secret: "secret",
+      refresh_token: refreshToken,
+    });
+
     const response = await axiosInstance.post<SignInTokenResponse>(
       "users/oauth2/token",
+      params.toString(),
       {
-        grant_type: "refresh_token",
-        client_id: "mobile-service",
-        client_secret: "secret",
-        refresh_token: refreshToken,
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        skipAuth: true,
       }
     );
 
