@@ -240,6 +240,10 @@ jobs:
           # ============================================================
           # SECTION 2: Fetch and safely merge latest changes from dev_env
           # ============================================================
+
+          echo "Cleaning up any previous failed merge or rebase..."
+          git merge --abort 2>/dev/null || true
+          git rebase --abort 2>/dev/null || true
           
           # Fetch the latest changes from origin
           echo "Fetching latest changes from origin/dev_env..."
@@ -270,12 +274,12 @@ jobs:
 
           # --- SAFE UPDATE LOGIC (Preserve Local Files) ---
           echo "Stashing any local changes to prevent overwrite..."
-          git stash push -m "auto-stash-before-pull" || echo "Nothing to stash."
+          git stash push --include-untracked -m "auto-stash-before-update" || echo "Nothing to stash."
           
           echo "Pulling latest commits from origin/dev_env..."
           if ! git pull --rebase origin dev_env; then
             echo "Pull failed due to conflicts. Aborting and restoring stash..."
-            git rebase --abort || true
+            git rebase --abort 2>/dev/null || true
             git stash pop || true
             echo "Please resolve conflicts manually"
             exit 1
