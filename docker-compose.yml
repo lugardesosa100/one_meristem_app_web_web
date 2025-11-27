@@ -13,7 +13,7 @@ services:
     restart: unless-stopped
 
   nginx:
-    image: nginx:stable
+    build: ./nginx
     container_name: nginx
     depends_on:
       - web-app
