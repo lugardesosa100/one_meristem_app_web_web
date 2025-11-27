@@ -52,6 +52,22 @@ const onSubmit = (data: SignInFormValues) => {
 grant_type=password&client_id=mobile-service&client_secret=secret&scope=profile&username=user@example.com&password=Password@123
 ```
 
+### Important: No Bearer Token
+The sign-in request uses `skipAuth: true` to prevent sending any Authorization header. OAuth2 token endpoints authenticate via client credentials in the request body, not via Bearer token.
+
+```typescript
+const response = await axiosInstance.post(
+  "users/oauth2/token",
+  params.toString(),
+  {
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    skipAuth: true,  // ← No Authorization header sent
+  }
+);
+```
+
 ### Response
 ```json
 {

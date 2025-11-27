@@ -101,6 +101,7 @@ export const authApi = {
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
         },
+        skipAuth: true,
       }
     );
 
@@ -129,6 +130,7 @@ export const authApi = {
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
         },
+        skipAuth: true,
       }
     );
 
@@ -236,6 +238,7 @@ export const authApi = {
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
         },
+        skipAuth: true,
       }
     );
 
