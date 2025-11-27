@@ -227,6 +227,14 @@ jobs:
           git log --oneline -n 1
           echo "================================================"
 
+          #Fix broken merge states 
+          echo "Cleaning up any previous broken merge/rebase..."
+          git merge --abort 2>/dev/null || true
+          git rebase --abort 2>/dev/null || true
+          git reset --merge 2>/dev/null || true
+          echo "Cleanup complete."
+          echo "================================================"
+
           # Update the remote URL to new organization
           echo "Updating remote URL to: ${REPO_NAME}"
           git remote set-url origin https://$GH_PAT@github.com/$REPO_NAME.git
@@ -240,17 +248,6 @@ jobs:
           # ============================================================
           # SECTION 2: Fetch and safely merge latest changes from dev_env
           # ============================================================
-
-          echo "Protecting local-only files..."
-          git stash push --include-untracked -m "safe-local-files" || true
-          
-          echo "Cleaning repo from previous conflict state..."
-          git reset --hard HEAD
-          git clean -fd
-
-          echo "Cleaning up any previous failed merge or rebase..."
-          git merge --abort 2>/dev/null || true
-          git rebase --abort 2>/dev/null || true
           
           # Fetch the latest changes from origin
           echo "Fetching latest changes from origin/dev_env..."
@@ -279,20 +276,18 @@ jobs:
           fi
           echo "================================================"
 
-          # --- SAFE UPDATE LOGIC (Preserve Local Files) ---
-          echo "Stashing any local changes to prevent overwrite..."
-          git stash push --include-untracked -m "auto-stash-before-update" || echo "Nothing to stash."
+          # Protect ALL local files
+          echo "Stashing any local modifications..."
+          git stash push -m "auto-stash-before-rebase" || echo "Nothing to stash."
           
-          echo "Pulling latest commits from origin/dev_env..."
+          echo "Pulling (with rebase) from origin/dev_env..."
           if ! git pull --rebase origin dev_env; then
-            echo "Pull failed due to conflicts. Aborting and restoring stash..."
-            git rebase --abort 2>/dev/null || true
-            git stash pop || true
-            echo "Please resolve conflicts manually"
-            exit 1
+            echo "Pull failed — restoring stash and aborting rebase."
+            git rebase --abort || true
+            git stash pop || echo "Nothing to restore."
           else
-            echo "Pull successful. Applying local stashed changes if any..."
-            git stash pop || echo "No local changes to reapply."
+            echo "Pull successful — restoring stash."
+            git stash pop || echo "No stash to pop."
           fi
           echo "================================================"
 
