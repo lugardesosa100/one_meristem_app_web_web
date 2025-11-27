@@ -48,6 +48,7 @@ export function ForgotPasswordForm() {
     );
   };
 
+  
   return (
     <AnimatedForm>
       <form onSubmit={handleSubmit(onSubmit)}>
