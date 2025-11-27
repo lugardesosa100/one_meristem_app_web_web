@@ -31,7 +31,7 @@ export const useSignIn = (): UseMutationResult<
     onSuccess: () => {
       setAuthenticated(true);
       setOnboarding(false);
-      clearPasswordFlow(); // Clear any temp state from onboarding flows (sign-up, forgot-password)
+      clearPasswordFlow();
       toast.success("Sign in successful");
     },
     onError: (error) => {
