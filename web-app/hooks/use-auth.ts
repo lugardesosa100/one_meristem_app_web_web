@@ -7,6 +7,8 @@ import {
   SignUpResponse,
   SetPasswordPayload,
   SetPasswordResponse,
+  PasswordResetPayload,
+  PasswordResetResponse,
   SendOtpPayload,
   SendOtpResponse,
   VerifyOtpPayload,
@@ -22,13 +24,14 @@ export const useSignIn = (): UseMutationResult<
   ApiError,
   SignInPayload
 > => {
-  const { setAuthenticated, setOnboarding, setUser } = useAuthStore();
+  const { setAuthenticated, setOnboarding, clearPasswordFlow } = useAuthStore();
 
   return useMutation<SignInTokenResponse, ApiError, SignInPayload>({
     mutationFn: authApi.signIn,
     onSuccess: () => {
       setAuthenticated(true);
       setOnboarding(false);
+      clearPasswordFlow(); // Clear any temp state from onboarding flows (sign-up, forgot-password)
       toast.success("Sign in successful");
     },
     onError: (error) => {
@@ -43,13 +46,14 @@ export const useSignUp = (): UseMutationResult<
   ApiError,
   SignUpPayload
 > => {
-  const { setTempEmail, setOnboarding } = useAuthStore();
+  const { setTempEmail, setOnboarding, setPasswordFlowType } = useAuthStore();
 
   return useMutation<SignUpResponse, ApiError, SignUpPayload>({
     mutationFn: authApi.signUp,
     onSuccess: (data) => {
       setTempEmail(data.data.email);
       setOnboarding(true);
+      setPasswordFlowType("signup");
       toast.success(data.message);
     },
     onError: (error) => {
@@ -64,14 +68,35 @@ export const useSetPassword = (): UseMutationResult<
   ApiError,
   SetPasswordPayload
 > => {
-  const { setOnboarding, setTempEmail } = useAuthStore();
+  const { setOnboarding } = useAuthStore();
 
   return useMutation<SetPasswordResponse, ApiError, SetPasswordPayload>({
     mutationFn: authApi.setPassword,
     onSuccess: (data) => {
       setOnboarding(false);
-      setTempEmail(null);
       toast.success(data.data.message);
+      // Note: clearPasswordFlow() is called by the component after navigation
+    },
+    onError: (error) => {
+      const apiError = handleApiError(error);
+      toast.error(apiError.message);
+    },
+  });
+};
+
+export const useResetPassword = (): UseMutationResult<
+  PasswordResetResponse,
+  ApiError,
+  PasswordResetPayload
+> => {
+  const { setOnboarding } = useAuthStore();
+
+  return useMutation<PasswordResetResponse, ApiError, PasswordResetPayload>({
+    mutationFn: authApi.resetPassword,
+    onSuccess: (data) => {
+      setOnboarding(false);
+      toast.success(data.data.message);
+      // Note: clearPasswordFlow() is called by the component after navigation
     },
     onError: (error) => {
       const apiError = handleApiError(error);
@@ -85,13 +110,14 @@ export const useSendPasswordResetOtp = (): UseMutationResult<
   ApiError,
   SendOtpPayload
 > => {
-  const { setTempEmail, setOnboarding } = useAuthStore();
+  const { setTempEmail, setOnboarding, setPasswordFlowType } = useAuthStore();
 
   return useMutation<SendOtpResponse, ApiError, SendOtpPayload>({
     mutationFn: authApi.sendPasswordResetOtp,
     onSuccess: (data) => {
       setTempEmail(data.data.recipient);
       setOnboarding(true);
+      setPasswordFlowType("forgot-password");
       toast.success(data.message);
     },
     onError: (error) => {

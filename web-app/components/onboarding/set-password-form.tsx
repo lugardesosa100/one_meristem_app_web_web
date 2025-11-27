@@ -25,7 +25,7 @@ import {
   circleExit,
 } from "./animation-variants";
 import { useRouter } from "next/navigation";
-import { useSetPassword } from "@/hooks/use-auth";
+import { useSetPassword, useResetPassword } from "@/hooks/use-auth";
 import { useAuthStore } from "@/lib/auth-store";
 import { toast } from "sonner";
 
@@ -58,8 +58,14 @@ interface PasswordRequirement {
 
 export function SetPasswordForm() {
   const router = useRouter();
-  const { tempEmail } = useAuthStore();
-  const { mutate: setPassword, isPending } = useSetPassword();
+  const { tempEmail, passwordFlowType } = useAuthStore();
+  const { mutate: setPassword, isPending: isSettingPassword } =
+    useSetPassword();
+  const { mutate: resetPassword, isPending: isResettingPassword } =
+    useResetPassword();
+
+  const isPending = isSettingPassword || isResettingPassword;
+  const isForgotPasswordFlow = passwordFlowType === "forgot-password";
 
   const {
     register,
@@ -98,23 +104,49 @@ export function SetPasswordForm() {
 
   const onSubmit = (data: SetPasswordFormValues) => {
     if (!tempEmail) {
-      toast.error("Email not found. Please sign up again.");
-      router.push("/sign-up");
+      const errorMessage = isForgotPasswordFlow
+        ? "Email not found. Please start the password reset process again."
+        : "Email not found. Please sign up again.";
+      const redirectPath = isForgotPasswordFlow
+        ? "/forgot-password"
+        : "/sign-up";
+
+      toast.error(errorMessage);
+      router.push(redirectPath);
       return;
     }
 
-    setPassword(
-      {
-        email: tempEmail,
-        password: data.password,
-        confirmPassword: data.confirmPassword,
-      },
-      {
-        onSuccess: () => {
-          router.push("/sign-in");
+    if (isForgotPasswordFlow) {
+      resetPassword(
+        {
+          recipient: tempEmail,
+          password: data.password,
+          confirmPassword: data.confirmPassword,
         },
-      }
-    );
+        {
+          onSuccess: () => {
+            // Navigate first - don't clear state here to avoid race condition
+            // State will be cleared when user signs in
+            router.push("/sign-in");
+          },
+        }
+      );
+    } else {
+      setPassword(
+        {
+          email: tempEmail,
+          password: data.password,
+          confirmPassword: data.confirmPassword,
+        },
+        {
+          onSuccess: () => {
+            // Navigate first - don't clear state here to avoid race condition
+            // State will be cleared when user signs in
+            router.push("/sign-in");
+          },
+        }
+      );
+    }
   };
 
   return (
@@ -214,8 +246,12 @@ export function SetPasswordForm() {
               {isPending ? (
                 <>
                   <Spinner className="size-4" />
-                  Setting Password...
+                  {isForgotPasswordFlow
+                    ? "Resetting Password..."
+                    : "Setting Password..."}
                 </>
+              ) : isForgotPasswordFlow ? (
+                "Reset Password"
               ) : (
                 "Create Your Password"
               )}

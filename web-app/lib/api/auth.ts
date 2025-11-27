@@ -51,6 +51,22 @@ export interface SetPasswordResponse {
   };
 }
 
+export interface PasswordResetPayload {
+  recipient: string;
+  password: string;
+  confirmPassword: string;
+}
+
+export interface PasswordResetResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    message: string;
+    success: boolean;
+  };
+}
+
 export interface SignInPayload {
   username: string;
   password: string;
@@ -167,6 +183,22 @@ export const authApi = {
 
     const response = await axiosInstance.put<SetPasswordResponse>(
       "users/base/set-password",
+      payload
+    );
+
+    return response.data;
+  },
+
+  async resetPassword(
+    payload: PasswordResetPayload
+  ): Promise<PasswordResetResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.put<PasswordResetResponse>(
+      "users/base/password-reset",
       payload
     );
 
