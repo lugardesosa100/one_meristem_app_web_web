@@ -30,7 +30,7 @@ services:
 
 
 # ======================
-# INFRASTRUCTURE
+# INFRASTRUCTURE LAYER
 # ======================
 networks:
   web-network:
