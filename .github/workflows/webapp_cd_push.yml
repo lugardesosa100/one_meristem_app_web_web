@@ -514,13 +514,7 @@ jobs:
           fi
 
           # ============================================================
-          # SECTION 8: Return to Project Root
-          # ============================================================
-          echo "Returning to project root..."
-          cd ..
-
-          # ============================================================
-          # SECTION 9: Deploy Web App with Rollback
+          # SECTION 8: Deploy Web App with Rollback
           # ============================================================
           echo "Restarting application services only..."
 
@@ -541,7 +535,7 @@ jobs:
           set -e
 
           # ============================================================
-          # SECTION 10: Check Deployment Status and Rollback if Needed
+          # SECTION 9: Check Deployment Status and Rollback if Needed
           # ============================================================
 
           if [[ "$DEPLOY_STATUS" -ne 0 ]]; then
