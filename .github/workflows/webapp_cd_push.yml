@@ -474,7 +474,6 @@ jobs:
               cd web-app
           
               echo "Docker Version: \$(docker --version)"
-              echo "Pack Version: \$(pack version)"
               echo ""
           
               # Verify Dockerfile exists in repo
@@ -485,7 +484,7 @@ jobs:
               fi
           
               echo "Building app image with Docker (Node 20 + Next.js 16)..."
-              docker build -t web-app:latest .
+              docker build --no-cache -t web-app:latest .
               
               BUILD_STATUS=\$?
               
