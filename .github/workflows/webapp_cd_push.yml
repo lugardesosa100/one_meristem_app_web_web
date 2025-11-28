@@ -189,7 +189,7 @@ jobs:
           # SECTION 1: Get Variables and Clone/Update Repository
           # ============================================================
           
-          REPO_NAME="${REPO_NAME:-mit-meristem/one_meristem_app}"
+          REPO_NAME="${REPO_NAME:-mit-meristem/one_meristem_app_web_web}"
           CHANGED_SERVICES="${CHANGED_SERVICES}"
           GH_PAT="${GH_PAT}"
 
