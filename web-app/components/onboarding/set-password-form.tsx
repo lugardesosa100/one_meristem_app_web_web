@@ -138,7 +138,7 @@ export function SetPasswordForm() {
         },
         {
           onSuccess: () => {
-            router.push("/sign-in");
+            router.push("/account-created");
           },
         }
       );
