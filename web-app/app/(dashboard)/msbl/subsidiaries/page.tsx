@@ -1,6 +1,6 @@
 export default function SubsidiariesPage() {
   return (
-    <div className="min-h-full rounded-2xl bg-white p-8 dark:bg-[#1a1a1a]">
+    <div className="min-h-full rounded-2xl bg-white p-8 dark:bg-[#0F0E13]">
       <div className="flex flex-col items-center justify-center py-20">
         <h1 className="text-2xl font-semibold text-meristem-grey-700 dark:text-white">
           Subsidiaries
