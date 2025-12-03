@@ -19,7 +19,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       <SidebarInset className="flex flex-col">
         <DashboardHeader />
         <motion.main
-          className="relative flex-1 overflow-auto bg-meristem-grey-50 p-4 dark:bg-[#121212] lg:p-8"
+          className="relative flex-1 overflow-auto bg-white p-4 dark:bg-[#121212] lg:p-8"
           {...contentFadeIn}
         >
           {children}
