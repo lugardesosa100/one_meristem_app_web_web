@@ -51,7 +51,7 @@ export function SignInForm() {
       },
       {
         onSuccess: () => {
-          router.push("/dashboard");
+          router.push("/msbl");
         },
       }
     );
