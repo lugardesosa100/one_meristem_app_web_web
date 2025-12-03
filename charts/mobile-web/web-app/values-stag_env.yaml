@@ -101,6 +101,17 @@ secretEnv:
     secretName: credentials
     secretKey: key13
 
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: nodepool
+              operator: In
+              values:
+                - one-meristem-backend
+
+
 #PVC configuration
 # pvc:
 #   name: cloud-gateway-pvc-evs
