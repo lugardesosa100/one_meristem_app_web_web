@@ -283,3 +283,9 @@
     @apply bg-background text-foreground;
   }
 }
+
+@layer utilities {
+  .sidebar-mobile-backdrop {
+    @apply fixed inset-0 z-40 bg-black/50 backdrop-blur-sm;
+  }
+}
