@@ -1,0 +1,208 @@
+name: One-Meristem-Mobile-Web CI for Staging Env 
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - stag_env
+    paths:
+      - "web-app/**"
+      - "charts/**"
+      - "scripts/**"
+      #- ".github/workflows/Stag_CI_PR.yml"  # CI/CD Pipeline config file
+env:
+  APP_NAMESPACE: ${{ vars.APP_NAMESPACE }} #The name of the app namespace
+  ARGOCD_NAMESPACE: ${{ vars.ARGOCD_NAMESPACE }}
+  GIT_BRANCH: ${{ vars.GIT_BRANCH }}
+  HELM_REPO_PATH: ${{ vars.HELM_REPO_PATH }}
+  HELM_MOBILE_REPO_PATH: ${{ vars.HELM_MOBILE_REPO_PATH }}
+  APP_NAME: ${{ vars.APP_NAME }}
+  INGRESS_HOST: ${{ vars.INGRESS_HOST }}
+  CLUSTER_SERVER_URL: ${{ vars.CLUSTER_SERVER_URL }}
+  WEB_APP_APP_NAME: ${{ vars.WEB_APP_APP_NAME }}
+  VALUES_FILE: ${{ vars.VALUES_FILE }}
+  GITHUB_REPO_URL: "https://github.com/mit-meristem/one_meristem_app.git"
+  WEB_CERTIFICATE_IDS: ${{ vars.MOBILE_CERTIFICATE_IDS }}
+  WEB_ELB_ID: ${{ vars.MOBILE_ELB_ID }}
+  ARGOCD_PROJECT: ${{ vars.ARGOCD_PROJECT }}
+  BRANCH_ENV: ${{ github.event.pull_request.base.ref }} #<---- To represent the helm values.yaml used via branch 
+  # Stored Secrets in Github Secrets
+  SWR_REGISTRY_URL: ${{ secrets.SWR_REGISTRY_URL }}
+  HUAWEI_SWR_USERNAME: ${{ secrets.HUAWEI_SWR_USERNAME }}
+  HUAWEI_SWR_PASSWORD: ${{ secrets.HUAWEI_SWR_PASSWORD }}
+  SWR_ORGANIZATION_NAME: ${{ secrets.SWR_ORGANIZATION_NAME }}
+  SWR_REGION: ${{ secrets.SWR_REGION }}
+  KUBECONFIG_CONTENT: ${{ secrets.KUBECONFIG_CONTENT }}
+  NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+
+  SERVICES_DIR: ${{ vars.SERVICES_DIR }}
+  REPO_NAME: ${{ vars.REPO_NAME }}
+
+jobs:
+  Detect_Changes:
+    name: Detect Changes in Folder 
+    environment: stag
+    runs-on: [self-hosted, linux-runner]
+    outputs:
+      changed_folders: ${{ steps.check_change.outputs.changed_folders }}
+      webapp_changed: ${{ steps.check_change.outputs.webapp_changed }}
+    steps:
+      - name: Checkout Frontend Repo
+        uses: actions/checkout@v4.1.0
+        with: 
+          fetch-depth: 2
+
+      - name: Show Repo Info
+        run: |
+          echo "Repository: $GITHUB_REPOSITORY"
+          echo "Workspace: $(pwd)"
+          ls -la
+
+
+      #Add git log for commit info & Author that pushed the code
+      - name: Show Commit Info and Who Pushed
+        run: |
+          echo "Commit Info:"
+          git log -1 --pretty=format:"%h by %an on %ad: %s" --date=short
+          echo ""
+          echo "Files Changed:"
+          git show --name-only --oneline -1
+          echo ""
+          echo "Triggered by GitHub user: ${{ github.actor }}" 
+
+      - name: Detect Changed Microservices
+        id: check_change
+        run: |
+
+          set -e
+
+          echo "DEBUG: Printing current branch and git status..."
+          git status
+          git rev-parse --abbrev-ref HEAD
+          
+          echo "DEBUG: Fetching base branch: ${{ github.base_ref }}"
+          git fetch origin ${{ github.base_ref }} --depth=1
+          
+           echo "Comparing HEAD with origin/${{ github.base_ref }}"
+
+          echo "===== DEBUG END ====="
+
+          # Files changed between current HEAD (PR commit) and dev_env
+          CHANGED_FILES=$(git diff --name-only origin/${{ github.base_ref }} HEAD)
+
+          echo "Changed files:"
+          echo "$CHANGED_FILES"
+
+          # Detect only web-app changes
+          WEBAPP_CHANGES=$(echo "$CHANGED_FILES" | grep "^web-app/" | sort -u || true)
+
+          echo "=== Changed Areas ==="
+          echo "Web App: ${WEBAPP_CHANGES:-none}"
+          echo ""
+
+
+          if [ -z "$WEBAPP_CHANGES" ]; then
+            echo "webapp_changed=false" >> "$GITHUB_OUTPUT"
+            echo "changed_folders=none" >> "$GITHUB_OUTPUT"
+          else
+            echo "webapp_changed=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "changed_folders<<EOF"
+              echo "$WEBAPP_CHANGES"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+          echo "Detection complete."
+
+
+  test:
+    name: Web Application Code Test
+    runs-on: [self-hosted, linux-runner]
+    environment: stag
+    needs: Detect_Changes
+    if: needs.Detect_Changes.outputs.webapp_changed == 'true'
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4.1.0
+
+      - name: Set up Node JS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          #cache: "yarn"
+          #cache: "npm"
+
+      # - name: Install Yarn
+      #   run: |
+      #     npm install -g yarn
+      #     echo "$(npm bin -g)" >> $GITHUB_PATH
+
+      - name: Install dependencies (web-app)
+        run: |
+          cd web-app
+          npm ci
+          
+
+      # Cache NPM Dependencies
+      - name: Cache NPM dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            web-app/node_modules
+          key: ${{ runner.os }}-npm-${{ hashFiles('web-app/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
+
+      # Install and test
+      - name: Run Lint & Tests
+        continue-on-error: true
+        run: |
+          set -e
+          cd web-app
+
+          echo "Installing dev dependencies for reports..."
+          npm install --save-dev eslint-html-reporter jest-html-reporter || true
+
+          # Run ESLint JSON + HTML
+          npx eslint . --format json -o lint-report.json || true
+          npx eslint . --format html -o lint-report.html || true
+
+          # Run tests JSON + HTML
+          if npm run test -- --ci --coverage --json --outputFile=test-report.json; then
+            echo "Tests completed successfully."
+          else
+            echo "Some tests failed."
+          fi
+          npx jest --ci --coverage --reporters=default --reporters=jest-html-reporter || true
+
+          echo "Running dependency vulnerability audit......"
+          npm audit --json > audit-report.json || true
+
+          echo "Frontend CI test pipeline completed. Uploading Test Reports..."
+
+      - name: Upload CI Reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: webapp-ci-reports
+          retention-days: 5
+          path: |
+            web-app/lint-report.json
+            web-app/lint-report.html
+            web-app/test-report.json
+            web-app/test-report.html
+            web-app/audit-report.json
+
+
+  build:
+    if: |
+      github.actor != 'dependabot[bot]' &&
+      (needs.Detect_Changes.outputs.webapp_changed == 'true' || 
+      needs.Detect_Changes.outputs.scripts_changed == 'true')
+    name: Build and Push Docker Images to Huawei SWR
+    runs-on: [self-hosted, linux-runner]
+    environment: stag  # Branch Environment variable
+    permissions:
+      contents: read
+      actions: write
