@@ -32,18 +32,18 @@ else
   echo "Docker already installed."
 fi
 
-# ============================================================
-# 3. Install Pack CLI
-# ============================================================
-echo "Checking pack CLI..."
-if ! command -v pack &> /dev/null; then
-  echo "Installing pack CLI..."
-  sudo add-apt-repository -y ppa:cncf-buildpacks/pack-cli
-  sudo apt-get update -y
-  sudo apt-get install -y pack-cli
-else
-  echo "pack CLI already installed."
-fi
+# # ============================================================
+# # 3. Install Pack CLI
+# # ============================================================
+# echo "Checking pack CLI..."
+# if ! command -v pack &> /dev/null; then
+#   echo "Installing pack CLI..."
+#   sudo add-apt-repository -y ppa:cncf-buildpacks/pack-cli
+#   sudo apt-get update -y
+#   sudo apt-get install -y pack-cli
+# else
+#   echo "pack CLI already installed."
+# fi
 
 # ----------------------------------------
 # 4: Detect Frontend Change between branches
@@ -65,13 +65,23 @@ echo "---------------------------------------------"
 echo "Building frontend web application container..."
 echo "---------------------------------------------"
 
-cd web-app
+echo "Docker Version: \$(docker --version)"
+echo ""
 
-pack build "${APP_NAME}:${IMAGE_TAG}" \
-  --path . \
-  --builder "${PACK_BUILDER}" \
-  --env NODE_ENV=dev \
-  --env PORT=3000
+cd web-app
+# Verify Dockerfile exists in repo
+if [ ! -f "Dockerfile" ]; then
+    echo "ERROR: Dockerfile not found in web-app/"
+    echo "Please ensure Dockerfile is committed to the repository"
+    exit 1
+fi
+
+echo "Building web-app image with Docker for Staging..."
+
+docker build \
+  --build-arg NEXT_PUBLIC_API_BASE_URL=${{ secrets.NEXT_PUBLIC_API_BASE_URL }} \
+  --build-arg NODE_ENV=production \
+  -t web-app:${IMAGE_TAG} .
 
 cd ..
 
@@ -84,6 +94,6 @@ echo "IMAGE_TAG=${IMAGE_TAG}" > build_output/image_metadata.env
 
 echo "---------------------------------------------"
 echo "Frontend build completed successfully!"
-echo "Image: ${APP_NAME}:${IMAGE_TAG}"
+echo "Image: web-app:${IMAGE_TAG}"
 echo "Metadata saved to build_output/image_metadata.env"
 echo "---------------------------------------------"
