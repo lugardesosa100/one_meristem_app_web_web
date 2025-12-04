@@ -361,7 +361,7 @@ newsubsidiary: {
     accent: "#hexcolor",
     accentDark: "#hexcolor",
     background: "#ffffff",
-    backgroundDark: "#1a1a1a",
+    backgroundDark: "#0F0E13",
   },
   navigationItems: [
     { id: "home", label: "Home", href: "/newsubsidiary", icon: Home },

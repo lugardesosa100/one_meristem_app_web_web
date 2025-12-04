@@ -23,7 +23,7 @@ export const SUBSIDIARY_CONFIGS: Record<SubsidiaryId, SubsidiaryConfig> = {
       accent: "#eaf8f2",
       accentDark: "#1e895c",
       background: "#ffffff",
-      backgroundDark: "#1a1a1a",
+      backgroundDark: "#0F0E13",
     },
     navigationItems: [
       { id: "home", label: "Home", href: "/msbl", icon: Home },
@@ -62,7 +62,7 @@ export const SUBSIDIARY_CONFIGS: Record<SubsidiaryId, SubsidiaryConfig> = {
       accent: "#f4eef6",
       accentDark: "#6e3e79",
       background: "#ffffff",
-      backgroundDark: "#1a1a1a",
+      backgroundDark: "#0F0E13",
     },
     navigationItems: [
       { id: "home", label: "Home", href: "/mwml", icon: Home },
@@ -101,7 +101,7 @@ export const SUBSIDIARY_CONFIGS: Record<SubsidiaryId, SubsidiaryConfig> = {
       accent: "#eef4fa",
       accentDark: "#3c6d9a",
       background: "#ffffff",
-      backgroundDark: "#1a1a1a",
+      backgroundDark: "#0F0E13",
     },
     navigationItems: [
       { id: "home", label: "Home", href: "/trustees", icon: Home },

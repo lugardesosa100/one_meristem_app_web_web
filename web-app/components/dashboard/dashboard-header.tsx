@@ -88,7 +88,7 @@ export function DashboardHeader() {
 
   return (
     <motion.header
-      className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-meristem-grey-200 bg-white px-4 dark:border-meristem-grey-800 dark:bg-[#1a1a1a] lg:h-20 lg:px-8"
+      className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-meristem-grey-200 bg-white px-4 dark:border-meristem-grey-800 dark:bg-[#0F0E13] lg:h-20 lg:px-8"
       {...headerSlideDown}
     >
       <div className="flex items-center gap-4">
