@@ -1,5 +1,5 @@
 import { userApi, UserProfileResponse } from "@/lib/api/user";
-import { useAuthStore, User } from "@/lib/auth-store";
+import { useAuthStore, User } from "@/store";
 import { ApiError, handleApiError } from "@/lib/axios";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";

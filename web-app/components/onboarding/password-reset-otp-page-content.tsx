@@ -1,6 +1,6 @@
 "use client";
 
-import { useAuthStore } from "@/lib/auth-store";
+import { useAuthStore } from "@/store";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { OnboardingPageContent } from "./onboarding-page-content";

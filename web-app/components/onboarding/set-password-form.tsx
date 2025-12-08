@@ -11,7 +11,7 @@ import {
 import { PasswordInput } from "@/components/ui/password-input";
 import { Spinner } from "@/components/ui/spinner";
 import { useResetPassword, useSetPassword } from "@/hooks/use-auth";
-import { useAuthStore } from "@/lib/auth-store";
+import { useAuthStore } from "@/store";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Circle } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
