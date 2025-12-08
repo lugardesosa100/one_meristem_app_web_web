@@ -288,4 +288,13 @@
   .sidebar-mobile-backdrop {
     @apply fixed inset-0 z-40 bg-black/50 backdrop-blur-sm;
   }
+
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
 }

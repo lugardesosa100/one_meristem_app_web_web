@@ -1,158 +1,373 @@
 "use client";
 
 import { motion } from "motion/react";
-import { useSubsidiary } from "@/components/providers/subsidiary-provider";
-import { TrendingUp, Wallet, ArrowUpRight, ArrowDownRight } from "lucide-react";
+import {
+  PortfolioStocksScroll,
+  PortfolioChart,
+  ActionButtons,
+  WatchlistCard,
+  FeaturedStocksCard,
+  MarketMoversCard,
+  RecentNewsCard,
+  PortfolioStock,
+  PortfolioData,
+  ChartDataPoint,
+  WatchlistItem,
+  Stock,
+  MarketMover,
+  NewsItem,
+} from "@/components/dashboard/stock";
 
-const portfolioData = {
-  totalValue: "₦12,500,000.00",
-  change: "+2.5%",
-  isPositive: true,
-};
-
-const quickStats = [
+const portfolioStocks: PortfolioStock[] = [
   {
-    label: "Available Cash",
-    value: "₦2,350,000.00",
-    icon: Wallet,
+    symbol: "JAIZ",
+    name: "Jaiz Bank Plc.",
+    logo: "/images/stocks/jaiz.png",
+    currentPrice: 45.09,
+    change: 5.63,
+    changePercent: 12.5,
+    currentValue: 45.09,
+    quantity: 100,
+    sparklineData: [35, 38, 36, 40, 42, 38, 44, 45],
   },
   {
-    label: "Today's Gain/Loss",
-    value: "+₦125,000.00",
-    change: "+1.2%",
-    isPositive: true,
-    icon: TrendingUp,
+    symbol: "FCMB",
+    name: "FCMB Group Plc",
+    logo: "/images/stocks/fcmb.png",
+    currentPrice: 560.75,
+    change: -4.44,
+    changePercent: -0.79,
+    currentValue: 560.75,
+    quantity: 50,
+    sparklineData: [580, 575, 570, 565, 568, 562, 558, 561],
+  },
+  {
+    symbol: "CAP",
+    name: "CAP Plc.",
+    logo: "/images/stocks/cap.png",
+    currentPrice: 106.95,
+    change: 17.63,
+    changePercent: 16.5,
+    currentValue: 106.95,
+    quantity: 200,
+    sparklineData: [85, 88, 92, 95, 98, 102, 104, 107],
+  },
+  {
+    symbol: "NESTLE",
+    name: "Nestle Nigeria Plc.",
+    logo: "/images/stocks/nestle.png",
+    currentPrice: 32.9,
+    change: 17.63,
+    changePercent: 53.6,
+    currentValue: 32.9,
+    quantity: 150,
+    sparklineData: [20, 22, 24, 26, 28, 30, 31, 33],
+  },
+  {
+    symbol: "DANGOTE",
+    name: "Dangote Cement",
+    logo: "/images/stocks/dangote.png",
+    currentPrice: 425.0,
+    change: 12.5,
+    changePercent: 2.94,
+    currentValue: 425.0,
+    quantity: 75,
+    sparklineData: [400, 405, 410, 415, 418, 420, 422, 425],
+  },
+];
+
+const portfolioData: PortfolioData = {
+  totalBalance: 4477530.6,
+  profit: 40304.08,
+  profitPercent: 4.92,
+  avgMonthlyGrowth: 2.84,
+  avgMonthlyGrowthAmount: 202,
+  bestProfitStock: {
+    symbol: "OANDO",
+    name: "Oando Plc.",
+    logo: "/images/stocks/oando.png",
+  },
+};
+
+const chartData: ChartDataPoint[] = [
+  { date: "Mon, 15", value: 15000 },
+  { date: "Tue, 16", value: 18000 },
+  { date: "Wed, 17", value: 22000 },
+  { date: "Thu, 18", value: 25000 },
+  { date: "Fri, 19", value: 28000 },
+  { date: "Sat, 20", value: 32000 },
+];
+
+const watchlistItems: WatchlistItem[] = [
+  {
+    symbol: "FCMB",
+    name: "FCMB Group Plc.",
+    logo: "/images/stocks/fcmb.png",
+    price: 85.95,
+    changePercent: 8.15,
+  },
+  {
+    symbol: "NESTLE",
+    name: "Nestle Nigeria Plc.",
+    logo: "/images/stocks/nestle.png",
+    price: 182.65,
+    changePercent: -32.09,
+  },
+  {
+    symbol: "CAP",
+    name: "CAP Plc.",
+    logo: "/images/stocks/cap.png",
+    price: 350.49,
+    changePercent: 8.15,
+  },
+];
+
+const featuredStocks: Stock[] = [
+  {
+    symbol: "MAYBAKER",
+    name: "May & Baker Nigeria Plc.",
+    logo: "/images/stocks/maybaker.png",
+    currentPrice: 1500.0,
+    change: -0.11,
+    changePercent: 0.08,
+    sparklineData: [1510, 1508, 1505, 1503, 1502, 1500, 1498, 1500],
+  },
+  {
+    symbol: "VETBANK",
+    name: "Vetiva Banking ETF",
+    logo: "/images/stocks/vetbank.png",
+    currentPrice: 13.2,
+    change: 2.3,
+    changePercent: 1.1,
+    sparklineData: [11, 11.5, 12, 12.3, 12.5, 12.8, 13, 13.2],
+  },
+  {
+    symbol: "DANGCEM",
+    name: "Dangote Cement Plc.",
+    logo: "/images/stocks/dangote.png",
+    currentPrice: 425.0,
+    change: 2.54,
+    changePercent: 1.45,
+    sparklineData: [415, 418, 420, 422, 423, 424, 424.5, 425],
+  },
+  {
+    symbol: "GTCO",
+    name: "Guaranty Trust Holding",
+    logo: "/images/stocks/gtco.png",
+    currentPrice: 85.95,
+    change: 10.54,
+    changePercent: 4.45,
+    sparklineData: [72, 74, 76, 78, 80, 82, 84, 86],
+  },
+];
+
+const marketGainers: MarketMover[] = [
+  {
+    symbol: "FCMB",
+    name: "FCMB",
+    logo: "/images/stocks/fcmb.png",
+    price: 30.43,
+    changePercent: 332.8,
+  },
+  {
+    symbol: "AIICO",
+    name: "AIICO",
+    logo: "/images/stocks/aiico.png",
+    price: 11.84,
+    changePercent: 127.37,
+  },
+  {
+    symbol: "TOTAL",
+    name: "TOTAL",
+    logo: "/images/stocks/total.png",
+    price: 22.05,
+    changePercent: 49.33,
+  },
+  {
+    symbol: "GTCO",
+    name: "GTCO",
+    logo: "/images/stocks/gtco.png",
+    price: 85.95,
+    changePercent: 33.01,
+  },
+];
+
+const marketLosers: MarketMover[] = [
+  {
+    symbol: "CUTIX",
+    name: "CUTIX",
+    logo: "/images/stocks/cutix.png",
+    price: 3.89,
+    changePercent: -41.44,
+  },
+  {
+    symbol: "MTNN",
+    name: "MTNN",
+    logo: "/images/stocks/mtn.png",
+    price: 390.0,
+    changePercent: -12.63,
+  },
+  {
+    symbol: "ALEX",
+    name: "ALEX",
+    logo: "/images/stocks/alex.png",
+    price: 5.68,
+    changePercent: -18.77,
+  },
+  {
+    symbol: "MECURE",
+    name: "MECURE",
+    logo: "/images/stocks/mecure.png",
+    price: 30.43,
+    changePercent: -26.18,
+  },
+];
+
+const recentNews: NewsItem[] = [
+  {
+    id: "1",
+    title:
+      "CBN Treasury Bills yield jumps to 17.74% amid strong investor demand.",
+    date: "Apr 12, 2025",
+    source: "BusinessDay",
+    sourceUrl: "https://businessday.ng",
+    image: "/images/news/treasury-bills.jpg",
+  },
+  {
+    id: "2",
+    title:
+      "Nigerian Fund Managers Rebalance Portfolios Towards Safer Assets in Q2.",
+    date: "Apr 10, 2025",
+    source: "Proshare Nigeria",
+    sourceUrl: "https://proshare.com",
+    image: "/images/news/fund-managers.jpg",
+  },
+  {
+    id: "3",
+    title:
+      "Mutual Funds Attract More Investors Seeking Stability in Volatile Market",
+    date: "Apr 12, 2025",
+    source: "The Guardian",
+    sourceUrl: "https://guardian.ng",
+    image: "/images/news/mutual-funds.jpg",
   },
 ];
 
 export function MSBLHomeContent() {
-  const { subsidiary } = useSubsidiary();
-
   return (
     <div className="space-y-6">
       <motion.div
-        className="rounded-2xl bg-gradient-to-r from-[var(--subsidiary-primary)] to-[var(--subsidiary-primary-dark)] p-6 text-white shadow-lg lg:p-8"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
+        transition={{ duration: 0.4 }}
       >
-        <p className="text-sm font-medium opacity-90">Total Portfolio Value</p>
-        <h2 className="mt-2 text-3xl font-bold lg:text-4xl">
-          {portfolioData.totalValue}
-        </h2>
-        <div className="mt-2 flex items-center gap-2">
-          {portfolioData.isPositive ? (
-            <ArrowUpRight className="size-4" />
-          ) : (
-            <ArrowDownRight className="size-4" />
-          )}
-          <span className="text-sm font-medium">{portfolioData.change}</span>
-          <span className="text-sm opacity-75">today</span>
-        </div>
+        <h1 className="mb-4 text-xl font-semibold text-meristem-grey-800 dark:text-white">
+          My Portfolio
+        </h1>
+        <PortfolioStocksScroll stocks={portfolioStocks} />
       </motion.div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {quickStats.map((stat, index) => {
-          const Icon = stat.icon;
-          return (
-            <motion.div
-              key={stat.label}
-              className="rounded-xl bg-white p-5 shadow-sm dark:bg-meristem-grey-900"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.1 * (index + 1) }}
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-sm text-meristem-grey-500 dark:text-meristem-grey-400">
-                    {stat.label}
-                  </p>
-                  <h3 className="mt-1 text-xl font-semibold text-meristem-grey-800 dark:text-white">
-                    {stat.value}
-                  </h3>
-                  {stat.change && (
-                    <p
-                      className={`mt-1 text-sm font-medium ${stat.isPositive ? "text-msbl-green" : "text-error"}`}
-                    >
-                      {stat.change}
-                    </p>
-                  )}
-                </div>
-                <div
-                  className="rounded-lg p-2"
-                  style={{ backgroundColor: "var(--subsidiary-accent)" }}
-                >
-                  <Icon
-                    className="size-5"
-                    style={{ color: "var(--subsidiary-primary)" }}
-                  />
-                </div>
-              </div>
-            </motion.div>
-          );
-        })}
+      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+        <div className="space-y-6">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.1 }}
+          >
+            <PortfolioChart data={chartData} portfolioData={portfolioData} />
+          </motion.div>
+
+          <motion.div
+            className="lg:hidden"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.15 }}
+          >
+            <ActionButtons
+              onBuy={() => console.log("Buy clicked")}
+              onSell={() => console.log("Sell clicked")}
+            />
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.2 }}
+          >
+            <FeaturedStocksCard
+              stocks={featuredStocks}
+              onSeeMore={() => console.log("See more featured")}
+            />
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.25 }}
+          >
+            <MarketMoversCard gainers={marketGainers} losers={marketLosers} />
+          </motion.div>
+
+          <motion.div
+            className="lg:hidden"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.3 }}
+          >
+            <WatchlistCard
+              items={watchlistItems}
+              onAddNew={() => console.log("Add to watchlist")}
+            />
+          </motion.div>
+
+          <motion.div
+            className="lg:hidden"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.35 }}
+          >
+            <RecentNewsCard
+              news={recentNews}
+              onSeeMore={() => console.log("See more news")}
+            />
+          </motion.div>
+        </div>
+
+        <div className="hidden space-y-6 lg:block">
+          <motion.div
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.4, delay: 0.15 }}
+          >
+            <ActionButtons
+              onBuy={() => console.log("Buy clicked")}
+              onSell={() => console.log("Sell clicked")}
+            />
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.4, delay: 0.2 }}
+          >
+            <WatchlistCard
+              items={watchlistItems}
+              onAddNew={() => console.log("Add to watchlist")}
+            />
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.4, delay: 0.25 }}
+          >
+            <RecentNewsCard
+              news={recentNews}
+              onSeeMore={() => console.log("See more news")}
+            />
+          </motion.div>
+        </div>
       </div>
-
-      <motion.div
-        className="rounded-xl bg-white p-6 shadow-sm dark:bg-meristem-grey-900"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.3 }}
-      >
-        <h3 className="font-semibold text-meristem-grey-800 dark:text-white">
-          Quick Actions
-        </h3>
-        <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {["Buy Stocks", "Sell Stocks", "Transfer", "Market Watch"].map(
-            (action, idx) => (
-              <button
-                key={action}
-                className="rounded-lg border border-meristem-grey-200 px-4 py-3 text-sm font-medium text-meristem-grey-700 transition-all hover:border-[var(--subsidiary-primary)] hover:text-[var(--subsidiary-primary)] dark:border-meristem-grey-700 dark:text-meristem-grey-300 dark:hover:border-[var(--subsidiary-primary)]"
-              >
-                {action}
-              </button>
-            )
-          )}
-        </div>
-      </motion.div>
-
-      <motion.div
-        className="rounded-xl bg-white p-6 shadow-sm dark:bg-meristem-grey-900"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.4 }}
-      >
-        <h3 className="font-semibold text-meristem-grey-800 dark:text-white">
-          Top Movers
-        </h3>
-        <div className="mt-4 space-y-3">
-          {[
-            { symbol: "DANGCEM", price: "₦295.50", change: "+3.2%", positive: true },
-            { symbol: "GTCO", price: "₦28.40", change: "+2.8%", positive: true },
-            { symbol: "ZENITH", price: "₦32.15", change: "-1.5%", positive: false },
-          ].map((stock) => (
-            <div
-              key={stock.symbol}
-              className="flex items-center justify-between rounded-lg border border-meristem-grey-100 p-3 dark:border-meristem-grey-800"
-            >
-              <div>
-                <p className="font-medium text-meristem-grey-800 dark:text-white">
-                  {stock.symbol}
-                </p>
-                <p className="text-sm text-meristem-grey-500 dark:text-meristem-grey-400">
-                  {stock.price}
-                </p>
-              </div>
-              <span
-                className={`text-sm font-medium ${stock.positive ? "text-msbl-green" : "text-error"}`}
-              >
-                {stock.change}
-              </span>
-            </div>
-          ))}
-        </div>
-      </motion.div>
     </div>
   );
 }
-
