@@ -44,8 +44,9 @@ jobs:
     environment: stag
     runs-on: [self-hosted, linux-runner]
     outputs:
-      changed_folders: ${{ steps.check_change.outputs.changed_folders }}
-      webapp_changed: ${{ steps.check_change.outputs.webapp_changed }}
+      webapp_changed: ${{ steps.detect_changes.outputs.webapp_changed }}
+      charts_changed: ${{ steps.detect_changes.outputs.charts_changed }}
+      scripts_changed: ${{ steps.detect_changes.outputs.scripts_changed }}
     steps:
       - name: Checkout Frontend Repo
         uses: actions/checkout@v4.1.0
@@ -71,49 +72,60 @@ jobs:
           echo "Triggered by GitHub user: ${{ github.actor }}" 
 
       - name: Detect Changed Microservices
-        id: check_change
+        id: detect_changes
         run: |
 
           set -e
 
-          echo "DEBUG: Printing current branch and git status..."
-          git status
-          git rev-parse --abbrev-ref HEAD
-          
-          echo "DEBUG: Fetching base branch: ${{ github.base_ref }}"
-          git fetch origin ${{ github.base_ref }} --depth=1
-          
-           echo "Comparing HEAD with origin/${{ github.base_ref }}"
+          # Determine base branch for comparison
+          BASE_REF="${{ github.event.pull_request.base.ref }}"
+          git fetch origin "${BASE_REF}":"refs/remotes/origin/${BASE_REF}" || true
 
-          echo "===== DEBUG END ====="
+          echo "Comparing origin/${BASE_REF} → HEAD"
+          CHANGED_FILES=$(git diff --name-only "origin/${BASE_REF}...HEAD")
 
-          # Files changed between current HEAD (PR commit) and dev_env
-          CHANGED_FILES=$(git diff --name-only origin/${{ github.base_ref }} HEAD)
-
-          echo "Changed files:"
+          echo "=== CHANGED FILES ==="
           echo "$CHANGED_FILES"
+          echo "======================"
 
           # Detect only web-app changes
           WEBAPP_CHANGES=$(echo "$CHANGED_FILES" | grep "^web-app/" | sort -u || true)
+          
+          # Detect charts folder changes
+          CHARTS_CHANGES=$(echo "$CHANGED_FILES" | grep "^charts/" | sort -u || true)
 
-          echo "=== Changed Areas ==="
-          echo "Web App: ${WEBAPP_CHANGES:-none}"
+          # Detect scripts folder changes
+          SCRIPTS_CHANGES=$(echo "$CHANGED_FILES" | grep "^scripts/" | sort -u || true)
+
           echo ""
+          echo "=== DETECTION RESULTS ==="
+          echo "Web-App: ${WEBAPP_CHANGES:-none}"
+          echo "Charts: ${CHARTS_CHANGES:-none}"
+          echo "Scripts: ${SCRIPTS_CHANGES:-none}"
+          echo "=========================="
 
-
-          if [ -z "$WEBAPP_CHANGES" ]; then
+          # Combine changes
+          ALL_CHANGES=$(printf "%s\n%s\n%s" "$WEBAPP_CHANGES" "$CHARTS_CHANGES" "$SCRIPTS_CHANGES" | sed '/^$/d' | sort -u)
+          
+          # Set outputs
+          if [ -z "$ALL_CHANGES" ]; then
+            echo "changed_services=none" >> "$GITHUB_OUTPUT"
             echo "webapp_changed=false" >> "$GITHUB_OUTPUT"
-            echo "changed_folders=none" >> "$GITHUB_OUTPUT"
+            echo "scripts_changed=false" >> "$GITHUB_OUTPUT"
+            echo "charts_changed=false" >> "$GITHUB_OUTPUT"
           else
-            echo "webapp_changed=true" >> "$GITHUB_OUTPUT"
             {
-              echo "changed_folders<<EOF"
-              echo "$WEBAPP_CHANGES"
+              echo "changed_services<<EOF"
+              echo "$ALL_CHANGES"
               echo "EOF"
             } >> "$GITHUB_OUTPUT"
+            
+            [ -n "$WEBAPP_SERVICES" ] && echo "webapp_changed=true" >> "$GITHUB_OUTPUT" || echo "webapp_changed=false" >> "$GITHUB_OUTPUT"
+            [ -n "$SCRIPTS_CHANGES" ] && echo "scripts_changed=true" >> "$GITHUB_OUTPUT" || echo "scripts_changed=false" >> "$GITHUB_OUTPUT"
+            [ -n "$CHARTS_CHANGES" ] && echo "charts_changed=true" >> "$GITHUB_OUTPUT" || echo "charts_changed=false" >> "$GITHUB_OUTPUT"
           fi
-
-          echo "Detection complete."
+          
+          echo "Detection complete "
 
 
   test:
@@ -124,9 +136,16 @@ jobs:
     if: needs.Detect_Changes.outputs.webapp_changed == 'true'
 
     steps:
+    # ----------------------------------------
+    # Step 1: Checkout Code
+    # ----------------------------------------
       - name: Checkout Code
         uses: actions/checkout@v4.1.0
-
+        with:
+          fetch-depth: 1
+    # ----------------------------------------
+    # Step 2: Setup Node.js
+    # ----------------------------------------
       - name: Set up Node JS
         uses: actions/setup-node@v4
         with:
@@ -134,18 +153,9 @@ jobs:
           #cache: "yarn"
           #cache: "npm"
 
-      # - name: Install Yarn
-      #   run: |
-      #     npm install -g yarn
-      #     echo "$(npm bin -g)" >> $GITHUB_PATH
-
-      - name: Install dependencies (web-app)
-        run: |
-          cd web-app
-          npm ci
-          
-
-      # Cache NPM Dependencies
+    # ----------------------------------------
+    # Step 3: Cache dependencies
+    # ----------------------------------------
       - name: Cache NPM dependencies
         uses: actions/cache@v4
         with:
@@ -154,39 +164,54 @@ jobs:
           key: ${{ runner.os }}-npm-${{ hashFiles('web-app/package-lock.json') }}
           restore-keys: |
             ${{ runner.os }}-npm-
+    # ----------------------------------------
+    # Step 4: Install Dependencies
+    # ----------------------------------------
+      - name: Install dependencies (web-app)
+        run: |
+          cd web-app
+          npm ci
 
-      # Install and test
-      - name: Run Lint & Tests
+    # ----------------------------------------
+    # Step 5: Run Lint + Tests + Audit
+    # ----------------------------------------
+      - name: Run Lint, Tests, Audit
         continue-on-error: true
         run: |
           set -e
           cd web-app
 
-          echo "Installing dev dependencies for reports..."
+          echo "Installing ESLint / Jest reporters..."
           npm install --save-dev eslint-html-reporter jest-html-reporter || true
 
           # Run ESLint JSON + HTML
+          echo "Running ESLint checks..."
           npx eslint . --format json -o lint-report.json || true
           npx eslint . --format html -o lint-report.html || true
 
           # Run tests JSON + HTML
+          echo "Running unit tests..."
           if npm run test -- --ci --coverage --json --outputFile=test-report.json; then
             echo "Tests completed successfully."
           else
-            echo "Some tests failed."
+            echo "Some tests failed..."
           fi
+          
           npx jest --ci --coverage --reporters=default --reporters=jest-html-reporter || true
 
           echo "Running dependency vulnerability audit......"
           npm audit --json > audit-report.json || true
 
           echo "Frontend CI test pipeline completed. Uploading Test Reports..."
-
+          
+    # ----------------------------------------
+    # Step 6: Upload Test Artifacts
+    # ----------------------------------------
       - name: Upload CI Reports
         uses: actions/upload-artifact@v4
         with:
           name: webapp-ci-reports
-          retention-days: 5
+          retention-days: 3
           path: |
             web-app/lint-report.json
             web-app/lint-report.html
@@ -200,9 +225,80 @@ jobs:
       github.actor != 'dependabot[bot]' &&
       (needs.Detect_Changes.outputs.webapp_changed == 'true' || 
       needs.Detect_Changes.outputs.scripts_changed == 'true')
-    name: Build and Push Docker Images to Huawei SWR
+    name: Build Docker Images for Web Application
     runs-on: [self-hosted, linux-runner]
     environment: stag  # Branch Environment variable
+    needs: Detect_Changes
+    defaults:
+      run:
+        shell: bash
+    env:
+      IMAGE_TAG: ${{ github.sha }}-${{ github.run_number }}
     permissions:
       contents: read
       actions: write
+
+    steps:
+    # ----------------------------------------
+    # Step 1: Checkout Code
+    # ----------------------------------------
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Load changed services into env
+      run: |
+        echo "WEBAPP_SERVICES='${{ steps.detect_changes.outputs.webapp_changed }}'" >> $GITHUB_ENV
+
+    #Adding a secret validate check
+    - name: Validate Required Secrets
+      run: |
+        echo "Validating secrets..."
+        if [ -z "${{ secrets.SWR_REGISTRY_URL }}" ] || [ -z "${{ secrets.HUAWEI_SWR_USERNAME }}" ] || [ -z "${{ secrets.HUAWEI_SWR_PASSWORD }}" ]; then
+          echo "Missing required secrets."
+          exit 1
+        fi
+        echo "All secrets available."
+
+    #Make the build script executable 
+    - name: Make Build Script Executable
+      run: chmod +x ./scripts/web-app-scripts/build-images-swr.sh
+
+    #Run the build script to build the microservices 
+    - name: Incremental Build Images for various Microservices 
+      env:
+        SWR_REGISTRY_URL: ${{ secrets.SWR_REGISTRY_URL }}
+        HUAWEI_SWR_USERNAME: ${{ secrets.HUAWEI_SWR_USERNAME }}
+        HUAWEI_SWR_PASSWORD: ${{ secrets.HUAWEI_SWR_PASSWORD }}
+        SWR_ORGANIZATION_NAME: ${{ secrets.SWR_ORGANIZATION_NAME }}
+        SWR_REGION: ${{ secrets.SWR_REGION }}
+        GITHUB_SHA: ${{ github.sha }}
+        GITHUB_RUN_NUMBER: ${{ github.run_number }}
+      run: |
+        echo "Building Docker images..."
+        export IMAGE_TAG=$(echo "${GITHUB_SHA}" | cut -c1-7)-${GITHUB_RUN_NUMBER}
+        echo "Using image tag: $IMAGE_TAG"
+        bash ./scripts/web-app-scripts/build-images-swr.sh
+
+    - name: Persist IMAGE_TAG
+      run: |
+        IMAGE_TAG=$(grep '^IMAGE_TAG=' build_output/image_metadata.env | cut -d'=' -f2)
+        echo "IMAGE_TAG=${IMAGE_TAG}" >> $GITHUB_ENV
+        echo "Loaded IMAGE_TAG=$IMAGE_TAG for later steps"
+
+    # Upload the build metadata checking for changed services
+    - name: Upload build metadata
+      uses: actions/upload-artifact@v4
+      with:
+        name: build_output
+        path: build_output/
+        retention-days: 1
+
+    # Clean up saved images to free space on self-hosted runner
+    - name: Clean up previous local image 
+      run: |
+        echo "Cleaning up previous local image saved..."
+        rm -rf build_output/*.tar
+        echo "Cleanup complete."
+
+
+    
