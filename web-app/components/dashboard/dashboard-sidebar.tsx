@@ -10,6 +10,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { useSubsidiary } from "@/components/providers/subsidiary-provider";
 import { LogOut, Moon, Sun } from "lucide-react";
@@ -33,6 +34,7 @@ export function DashboardSidebar() {
   const pathname = usePathname();
   const { theme, setTheme, resolvedTheme } = useTheme();
   const logout = useLogout();
+  const { isMobile, setOpenMobile } = useSidebar();
 
   const mounted = useSyncExternalStore(
     emptySubscribe,
@@ -49,10 +51,20 @@ export function DashboardSidebar() {
 
   const currentTheme = mounted ? resolvedTheme || theme : "light";
 
+  const handleNavClick = () => {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  };
+
   return (
     <Sidebar className="border-r-0">
       <SidebarHeader className="p-6">
-        <Link href={`/${subsidiary.id}`} className="flex items-center">
+        <Link
+          href={`/${subsidiary.id}`}
+          className="flex items-center"
+          onClick={handleNavClick}
+        >
           <Image
             src="/images/meristem-logo-light.svg"
             alt={subsidiary.name}
@@ -101,7 +113,7 @@ export function DashboardSidebar() {
                               : "text-meristem-grey-500 dark:text-meristem-grey-300"
                           }`}
                         >
-                          <Link href={item.href}>
+                          <Link href={item.href} onClick={handleNavClick}>
                             <Icon
                               className={`size-5 ${
                                 active ? "text-[var(--subsidiary-primary)]" : ""
@@ -129,9 +141,10 @@ export function DashboardSidebar() {
           <span className="font-medium">Sign Out</span>
         </button>
 
-        <div className="relative flex items-center rounded-md bg-meristem-grey-150 p-1 dark:bg-meristem-grey-800">
+        <div className="relative flex items-center overflow-hidden rounded-lg bg-meristem-grey-150 p-1 dark:bg-meristem-grey-800">
           <motion.div
-            className="absolute inset-y-1 left-1 w-[calc(50%-2px)] rounded-[5px] bg-[var(--subsidiary-primary)] shadow-md"
+            className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-md shadow-md"
+            style={{ backgroundColor: subsidiary.colors.primary }}
             variants={themeToggleIndicator}
             initial={false}
             animate={currentTheme === "dark" ? "dark" : "light"}
@@ -139,7 +152,7 @@ export function DashboardSidebar() {
 
           <button
             onClick={() => setTheme("light")}
-            className={`relative z-10 flex flex-1 items-center justify-center gap-2 rounded-[5px] px-4 py-2 text-sm font-medium transition-colors ${
+            className={`relative z-10 flex flex-1 items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-medium transition-colors ${
               mounted && currentTheme === "light"
                 ? "text-white"
                 : "text-meristem-grey-500 dark:text-meristem-grey-400"
@@ -150,7 +163,7 @@ export function DashboardSidebar() {
           </button>
           <button
             onClick={() => setTheme("dark")}
-            className={`relative z-10 flex flex-1 items-center justify-center gap-2 rounded-[5px] px-4 py-2 text-sm font-medium transition-colors ${
+            className={`relative z-10 flex flex-1 items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-medium transition-colors ${
               mounted && currentTheme === "dark"
                 ? "text-white"
                 : "text-meristem-grey-500 dark:text-meristem-grey-400"
