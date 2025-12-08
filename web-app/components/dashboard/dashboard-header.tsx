@@ -78,6 +78,115 @@ function useMarketStatus() {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 
+function MeristemLogo() {
+  return (
+    <div className="relative h-8 w-24 lg:hidden">
+      <Image
+        src="/images/meristem-logo-dark.svg"
+        alt="Meristem"
+        fill
+        className="object-contain dark:hidden"
+        priority
+      />
+      <Image
+        src="/images/meristem-logo-light.svg"
+        alt="Meristem"
+        fill
+        className="hidden object-contain dark:block"
+        priority
+      />
+    </div>
+  );
+}
+
+function MarketStatus({ isMarketOpen }: { isMarketOpen: boolean }) {
+  return (
+    <div className="hidden items-center gap-2 lg:flex">
+      {isMarketOpen ? (
+        <>
+          <motion.div
+            className="flex size-6 items-center justify-center rounded-full bg-msbl-green-50 dark:bg-msbl-green/20"
+            {...marketStatusPulse}
+          >
+            <Clock className="size-3.5 text-msbl-green" />
+          </motion.div>
+          <span className="text-sm font-medium text-msbl-green">
+            Market Open
+          </span>
+        </>
+      ) : (
+        <>
+          <div className="flex size-6 items-center justify-center rounded-full bg-error-50 dark:bg-error/20">
+            <Clock className="size-3.5 text-error" />
+          </div>
+          <span className="text-sm font-medium text-error">Market Closed</span>
+        </>
+      )}
+    </div>
+  );
+}
+
+function NotificationButton({ isMobile }: { isMobile: boolean }) {
+  return (
+    <button
+      className={`relative flex items-center justify-center ${
+        isMobile
+          ? "size-10"
+          : "size-10 rounded-full bg-meristem-green-50 dark:bg-meristem-green/20 lg:size-12"
+      }`}
+      aria-label="Notifications"
+    >
+      <Bell
+        className={`${
+          isMobile
+            ? "size-6 text-meristem-grey-600 dark:text-meristem-grey-300"
+            : "size-5 text-meristem-green dark:text-[#009E5D] lg:size-6"
+        }`}
+      />
+      <span
+        className={`absolute flex items-center justify-center rounded-full bg-error ${
+          isMobile
+            ? "right-0.5 top-0.5 size-2.5"
+            : "right-1 top-1 size-3 lg:size-4"
+        }`}
+      >
+        <span
+          className={`rounded-full bg-white ${
+            isMobile ? "size-1" : "size-1.5 lg:size-2"
+          }`}
+        />
+      </span>
+    </button>
+  );
+}
+
+function UserAvatar() {
+  return (
+    <button className="flex items-center" aria-label="User menu">
+      <div className="relative size-10 overflow-hidden rounded-full lg:size-12">
+        <Image
+          src="/images/default-avatar.png"
+          alt="User avatar"
+          fill
+          className="object-cover"
+        />
+      </div>
+    </button>
+  );
+}
+
+function MobileMenuButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className="flex size-10 items-center justify-center rounded-lg hover:bg-meristem-grey-100 dark:hover:bg-meristem-grey-800 lg:hidden"
+      aria-label="Toggle menu"
+    >
+      <Menu className="size-6 text-meristem-grey-600 dark:text-meristem-grey-300" />
+    </button>
+  );
+}
+
 export function DashboardHeader() {
   const { user } = useAuthStore();
   const { toggleSidebar, isMobile } = useSidebar();
@@ -92,72 +201,25 @@ export function DashboardHeader() {
       {...headerSlideDown}
     >
       <div className="flex items-center gap-4">
-        {isMobile && (
-          <button
-            onClick={toggleSidebar}
-            className="flex size-10 items-center justify-center rounded-lg hover:bg-meristem-grey-100 dark:hover:bg-meristem-grey-800 lg:hidden"
-            aria-label="Toggle menu"
-          >
-            <Menu className="size-6 text-meristem-grey-600 dark:text-meristem-grey-300" />
-          </button>
+        {isMobile ? (
+          <MeristemLogo />
+        ) : (
+          <div className="flex items-center gap-2">
+            <h1 className="text-lg font-medium text-meristem-grey-700 dark:text-white lg:text-xl">
+              {greeting.text}, {firstName}
+            </h1>
+            <span className="text-xl" role="img" aria-label="greeting">
+              {greeting.emoji}
+            </span>
+          </div>
         )}
-
-        <div className="flex items-center gap-2">
-          <h1 className="text-lg font-medium text-meristem-grey-700 dark:text-white lg:text-xl">
-            {greeting.text}, {firstName}
-          </h1>
-          <span className="text-xl" role="img" aria-label="greeting">
-            {greeting.emoji}
-          </span>
-        </div>
       </div>
 
-      <div className="flex items-center gap-4 lg:gap-6">
-        <div className="flex items-center gap-2">
-          {isMarketOpen ? (
-            <>
-              <motion.div
-                className="flex size-6 items-center justify-center rounded-full bg-msbl-green-50 dark:bg-msbl-green/20"
-                {...marketStatusPulse}
-              >
-                <Clock className="size-3.5 text-msbl-green" />
-              </motion.div>
-              <span className="text-sm font-medium text-msbl-green">
-                Market Open
-              </span>
-            </>
-          ) : (
-            <>
-              <div className="flex size-6 items-center justify-center rounded-full bg-error-50 dark:bg-error/20">
-                <Clock className="size-3.5 text-error" />
-              </div>
-              <span className="text-sm font-medium text-error">
-                Market Closed
-              </span>
-            </>
-          )}
-        </div>
-
-        <button
-          className="relative flex size-10 items-center justify-center rounded-full bg-meristem-green-50 dark:bg-meristem-green/20 lg:size-12"
-          aria-label="Notifications"
-        >
-          <Bell className="size-5 text-meristem-green dark:text-[#009E5D] lg:size-6" />
-          <span className="absolute right-1 top-1 flex size-3 items-center justify-center rounded-full bg-error lg:size-4">
-            <span className="size-1.5 rounded-full bg-white lg:size-2" />
-          </span>
-        </button>
-
-        <button className="flex items-center" aria-label="User menu">
-          <div className="relative size-10 overflow-hidden rounded-full lg:size-12">
-            <Image
-              src="/images/default-avatar.png"
-              alt="User avatar"
-              fill
-              className="object-cover"
-            />
-          </div>
-        </button>
+      <div className="flex items-center gap-3 lg:gap-6">
+        <MarketStatus isMarketOpen={isMarketOpen} />
+        <NotificationButton isMobile={isMobile} />
+        <UserAvatar />
+        {isMobile && <MobileMenuButton onClick={toggleSidebar} />}
       </div>
     </motion.header>
   );
