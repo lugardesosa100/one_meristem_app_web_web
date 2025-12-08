@@ -11,6 +11,7 @@ export interface Stock {
 export interface PortfolioStock extends Stock {
   quantity: number;
   currentValue: number;
+  backgroundColor?: string;
 }
 
 export interface WatchlistItem {
@@ -57,4 +58,3 @@ export interface ChartDataPoint {
   date: string;
   value: number;
 }
-

@@ -60,13 +60,12 @@ export function PortfolioStocksScroll({
       {canScrollRight && (
         <button
           onClick={scrollRight}
-          className="absolute right-0 top-1/2 -translate-y-1/2 flex size-10 items-center justify-center rounded-full bg-[var(--subsidiary-primary)] text-white shadow-lg transition-all hover:scale-105"
+          className="absolute right-0 top-1/2 -translate-y-1/2 flex size-10 items-center justify-center rounded-md bg-[var(--subsidiary-primary)] text-white shadow-lg transition-all hover:scale-105"
           aria-label="Scroll right"
         >
-          <ChevronRight className="size-5" />
+          <ChevronRight className="size-5" color="#292F36" />
         </button>
       )}
     </div>
   );
 }
-

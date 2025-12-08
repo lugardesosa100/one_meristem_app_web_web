@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { PortfolioStock } from "./types";
 import { Area, AreaChart, ResponsiveContainer } from "recharts";
@@ -12,16 +13,20 @@ interface StockCardProps {
 function StockLogo({ symbol, logo }: { symbol: string; logo?: string }) {
   if (!logo) {
     return (
-      <div className="flex size-8 items-center justify-center rounded-full bg-meristem-grey-150 text-xs font-semibold text-meristem-grey-600 dark:bg-meristem-grey-800 dark:text-meristem-grey-300">
+      <div className="flex size-6 items-center justify-center text-xs font-semibold text-meristem-grey-600">
         {symbol.slice(0, 2)}
       </div>
     );
   }
 
   return (
-    <div className="flex size-8 items-center justify-center rounded-full bg-meristem-grey-150 text-xs font-semibold text-meristem-grey-600 dark:bg-meristem-grey-800 dark:text-meristem-grey-300">
-      {symbol.slice(0, 2)}
-    </div>
+    <Image
+      src={logo}
+      alt={symbol}
+      width={24}
+      height={24}
+      className="size-6 object-contain"
+    />
   );
 }
 
@@ -33,46 +38,42 @@ export function StockCard({ stock, className }: StockCardProps) {
   return (
     <div
       className={cn(
-        "flex min-w-[180px] flex-col rounded-xl border border-meristem-grey-200 bg-white p-4 dark:border-meristem-grey-800 dark:bg-meristem-grey-900",
+        "flex w-[220px] shrink-0 flex-col rounded-xl p-4",
         className
       )}
+      style={{ backgroundColor: stock.backgroundColor || "#C7F6E6" }}
     >
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-2">
           <StockLogo symbol={stock.symbol} logo={stock.logo} />
-          <span className="text-sm font-medium text-meristem-grey-800 dark:text-white">
+          <span className="text-sm font-medium text-meristem-grey-800">
             {stock.name}
           </span>
         </div>
-        <div className="text-right">
-          <span className="text-xs font-medium text-meristem-grey-500 dark:text-meristem-grey-400">
-            {stock.symbol}
-          </span>
-          <p
-            className={cn(
-              "text-xs font-semibold",
-              isPositive ? "text-msbl-green" : "text-error"
-            )}
-          >
-            {isPositive ? "+" : ""}
-            {stock.change.toFixed(2)}
-          </p>
-        </div>
       </div>
 
-      <div className="mt-3">
-        <p className="text-xs text-meristem-grey-400 dark:text-meristem-grey-500">
-          Current Value
-        </p>
-        <div className="flex items-end justify-between">
-          <p className="text-lg font-bold text-meristem-grey-900 dark:text-white">
+      <div className="mt-4 flex items-end justify-between">
+        <div>
+          <p className="text-xs text-meristem-grey-500">Current Value</p>
+          <p className="text-lg font-bold text-meristem-grey-900">
             ₦
             {stock.currentValue.toLocaleString("en-NG", {
               minimumFractionDigits: 2,
             })}
           </p>
+        </div>
+        <div className="text-right">
+          <p
+            className={cn(
+              "text-sm font-semibold",
+              isPositive ? "text-msbl-green" : "text-error"
+            )}
+          >
+            {isPositive ? "+" : ""}
+            {stock.changePercent.toFixed(2)}%
+          </p>
           {sparklineData.length > 0 && (
-            <div className="h-8 w-16">
+            <div className="mt-1 h-6 w-14">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={sparklineData}>
                   <defs>
