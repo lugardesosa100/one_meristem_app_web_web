@@ -1,6 +1,20 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+export interface UserInstrument {
+  id: number;
+  name: string;
+  accessed: boolean;
+  code: string;
+  dataSharingAllowed: boolean;
+}
+
+export interface UserOption {
+  id: number;
+  name: string;
+  accessed: boolean;
+}
+
 export interface User {
   id: number;
   email: string;
@@ -9,6 +23,15 @@ export interface User {
   phoneNumber: string;
   status: number;
   roles?: string[];
+  referralCode?: string;
+  passwordSet?: boolean;
+  emailVerified?: boolean;
+  onboardingCompleted?: boolean;
+  pinSet?: boolean;
+  interestFreeInvestmentSet?: boolean;
+  allDataShared?: boolean;
+  userInstruments?: UserInstrument[];
+  userOptions?: Record<string, UserOption[]>;
 }
 
 export type PasswordFlowType = "signup" | "forgot-password" | null;

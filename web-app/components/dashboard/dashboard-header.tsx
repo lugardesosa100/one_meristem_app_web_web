@@ -4,7 +4,7 @@ import { Bell, Menu, Clock } from "lucide-react";
 import Image from "next/image";
 import { motion } from "motion/react";
 import { headerSlideDown, marketStatusPulse } from "./animation-variants";
-import { useAuthStore } from "@/lib/auth-store";
+import { useUser } from "@/hooks/use-user";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useSyncExternalStore, useCallback, useRef } from "react";
 
@@ -188,12 +188,12 @@ function MobileMenuButton({ onClick }: { onClick: () => void }) {
 }
 
 export function DashboardHeader() {
-  const { user } = useAuthStore();
+  const { user, isLoading } = useUser();
   const { toggleSidebar, isMobile } = useSidebar();
   const isMarketOpen = useMarketStatus();
   const greeting = useGreeting();
 
-  const firstName = user?.firstName || "User";
+  const firstName = isLoading ? "" : user?.firstName || "User";
 
   return (
     <motion.header
