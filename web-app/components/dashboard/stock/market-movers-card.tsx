@@ -1,8 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { MarketMover } from "./types";
-import { TrendingUp, TrendingDown } from "lucide-react";
+import { TriangleIcon } from "lucide-react";
 
 interface MarketMoversCardProps {
   gainers: MarketMover[];
@@ -20,30 +21,39 @@ function MoverItem({
   const isGainer = type === "gainer";
 
   return (
-    <div className="flex min-w-[120px] flex-col items-center rounded-xl border border-meristem-grey-100 p-3 dark:border-meristem-grey-800">
+    <div className="flex h-[85px] w-[120px] shrink-0 flex-col items-center justify-center rounded-xl border border-meristem-grey-150 bg-white p-2 dark:border-[#2C2C2C] dark:bg-meristem-grey-900">
       <div
         className={cn(
           "flex items-center gap-1 text-sm font-semibold",
           isGainer ? "text-msbl-green" : "text-error"
         )}
       >
-        {isGainer ? (
-          <TrendingUp className="size-4" />
-        ) : (
-          <TrendingDown className="size-4" />
-        )}
+        <TriangleIcon
+          className={cn("size-3", !isGainer && "rotate-180")}
+          fill="currentColor"
+        />
         {isGainer ? "+" : ""}
         {mover.changePercent.toFixed(2)}%
       </div>
-      <div className="mt-2 flex items-center gap-2">
-        <div className="flex size-6 items-center justify-center rounded-full bg-meristem-grey-150 text-[10px] font-bold text-meristem-grey-600 dark:bg-meristem-grey-800 dark:text-meristem-grey-300">
-          {mover.symbol.slice(0, 2)}
-        </div>
+      <div className="mt-1.5 flex items-center gap-2">
+        {mover.logo ? (
+          <Image
+            src={mover.logo}
+            alt={mover.symbol}
+            width={24}
+            height={24}
+            className="size-6 object-contain"
+          />
+        ) : (
+          <div className="flex size-6 items-center justify-center text-[10px] font-bold text-meristem-grey-600 dark:text-meristem-grey-300">
+            {mover.symbol.slice(0, 2)}
+          </div>
+        )}
         <span className="text-sm font-medium text-meristem-grey-800 dark:text-white">
           {mover.symbol}
         </span>
       </div>
-      <p className="mt-1 text-xs text-meristem-grey-400 dark:text-meristem-grey-500">
+      <p className="mt-0.5 text-xs text-meristem-grey-400 dark:text-meristem-grey-500">
         ₦{mover.price.toLocaleString("en-NG", { minimumFractionDigits: 2 })}
       </p>
     </div>
