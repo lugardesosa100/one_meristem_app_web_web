@@ -3,7 +3,7 @@ import axios, {
   AxiosInstance,
   InternalAxiosRequestConfig,
 } from "axios";
-import { useAuthStore } from "./auth-store";
+import { useAuthStore } from "@/store";
 import { TokenManager } from "./token-manager";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
