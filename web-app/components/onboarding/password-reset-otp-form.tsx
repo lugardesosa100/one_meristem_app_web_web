@@ -25,7 +25,7 @@ import {
   useVerifyPasswordResetOtp,
   useSendPasswordResetOtp,
 } from "@/hooks/use-auth";
-import { useAuthStore } from "@/lib/auth-store";
+import { useAuthStore } from "@/store";
 import { toast } from "sonner";
 
 const otpSchema = z.object({

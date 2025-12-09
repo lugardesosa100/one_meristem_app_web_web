@@ -3,7 +3,7 @@
 import { SetPasswordForm } from "./set-password-form";
 import { OnboardingPageContent } from "./onboarding-page-content";
 import Link from "next/link";
-import { useAuthStore } from "@/lib/auth-store";
+import { useAuthStore } from "@/store";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
@@ -56,4 +56,3 @@ export function SetPasswordPageContent() {
     />
   );
 }
-

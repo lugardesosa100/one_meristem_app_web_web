@@ -13,7 +13,7 @@ import {
   VerifyOtpPayload,
   VerifyOtpResponse,
 } from "@/lib/api/auth";
-import { useAuthStore } from "@/lib/auth-store";
+import { useAuthStore } from "@/store";
 import { ApiError, handleApiError } from "@/lib/axios";
 import { TokenManager } from "@/lib/token-manager";
 import { useMutation, UseMutationResult } from "@tanstack/react-query";
