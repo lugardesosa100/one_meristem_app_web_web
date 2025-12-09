@@ -1,20 +1,21 @@
 #!/bin/bash
-set -e
+set -euo pipefail
 
 # ============================================================
-# 1. Setup IMAGE TAG
+# 1. Setup Paths + Output Directory
 # ============================================================
-if [ -z "$IMAGE_TAG" ]; then
-  IMAGE_TAG=$(echo "${GITHUB_SHA}" | cut -c1-7)-${GITHUB_RUN_NUMBER}
-fi
-echo "Using image tag: $IMAGE_TAG"
-export IMAGE_TAG
+OUTDIR="build_output"
+mkdir -p "${OUTDIR}"
 
-APP_NAME="web-app"
-PACK_BUILDER="paketobuildpacks/builder:base"
+GIT_SHA="${GITHUB_SHA:-$(git rev-parse --short HEAD)}"
+RUN_NUM="${GITHUB_RUN_NUMBER:-local}"
+IMAGE_TAG="${GIT_SHA}-${RUN_NUM}"
+FRONTEND_DIR="web-app"
+
+echo "Using image tag: ${IMAGE_TAG}"
 
 # ============================================================
-# 2. Ensure Docker Installed
+# 2. Install Docker if missing
 # ============================================================
 echo "Checking Docker installation..."
 if ! command -v docker &> /dev/null; then
@@ -27,73 +28,63 @@ if ! command -v docker &> /dev/null; then
 
   curl -fsSL https://get.docker.com | sudo bash
   sudo usermod -aG docker $USER
-  echo "Docker installed successfully."
+  echo "Docker installation complete."
 else
   echo "Docker already installed."
 fi
 
-# # ============================================================
-# # 3. Install Pack CLI
-# # ============================================================
-# echo "Checking pack CLI..."
-# if ! command -v pack &> /dev/null; then
-#   echo "Installing pack CLI..."
-#   sudo add-apt-repository -y ppa:cncf-buildpacks/pack-cli
-#   sudo apt-get update -y
-#   sudo apt-get install -y pack-cli
-# else
-#   echo "pack CLI already installed."
-# fi
-
-# ----------------------------------------
-# 4: Detect Frontend Change between branches
-# ----------------------------------------
-CHANGED_FRONTEND=$(git diff --name-only "origin/${BASE_BRANCH}"..."origin/${HEAD_BRANCH}" | grep "^web-app/" || true)
-
-if [ -z "$CHANGED_FRONTEND" ]; then
-  echo "No frontend changes detected — skipping frontend build."
-  echo "FRONTEND_SKIPPED=true" > build_output/frontend_status.env
-  exit 0
-else
-  echo "Frontend changes detected — rebuilding image."
+# ============================================================
+# 3. Detect Frontend Change 
+# ============================================================
+if [ -z "${WEBAPP_SERVICES:-}" ] || [ "${WEBAPP_SERVICES}" = "false" ]; then
+    echo "No frontend changes detected → Skipping build."
+    echo "FRONTEND_SKIPPED=true" > "${OUTDIR}/image_metadata.env"
+    exit 0
 fi
 
-# ============================================================
-# 5. Build Frontend App Using Pack (Cloud Native Buildpacks)
-# ============================================================
-echo "---------------------------------------------"
-echo "Building frontend web application container..."
-echo "---------------------------------------------"
+echo "Frontend changes detected → building web-app image."
 
-echo "Docker Version: \$(docker --version)"
-echo ""
-
-cd web-app
-# Verify Dockerfile exists in repo
-if [ ! -f "Dockerfile" ]; then
-    echo "ERROR: Dockerfile not found in web-app/"
-    echo "Please ensure Dockerfile is committed to the repository"
+# ============================================================
+# 4. Validate Dockerfile Exists
+# ============================================================
+if [ ! -f "${FRONTEND_DIR}/Dockerfile" ]; then
+    echo "ERROR: Dockerfile missing in ${FRONTEND_DIR}/"
     exit 1
 fi
 
-echo "Building web-app image with Docker for Staging..."
+# ============================================================
+# 5. Build Frontend Image Using Dockerfile
+# ============================================================
+echo "---------------------------------------------"
+echo "Building frontend Docker image..."
+echo "---------------------------------------------"
 
+cd "${FRONTEND_DIR}"
+
+# Your pipeline will inject required API variables as secrets
 docker build \
-  --build-arg NEXT_PUBLIC_API_BASE_URL=${{ secrets.NEXT_PUBLIC_API_BASE_URL }} \
+  --build-arg NEXT_PUBLIC_API_BASE_URL="${NEXT_PUBLIC_API_BASE_URL:-}" \
   --build-arg NODE_ENV=production \
-  -t web-app:${IMAGE_TAG} .
+  -t "web-app:${IMAGE_TAG}" .
 
-cd ..
+cd - > /dev/null
+
+echo "Frontend image built: frontend-web:${IMAGE_TAG}"
 
 
-# ============================================================
-# 6. Export Build Metadata
-# ============================================================
-mkdir -p build_output
-echo "IMAGE_TAG=${IMAGE_TAG}" > build_output/image_metadata.env
+# ----------------------------------------
+# Save metadata for CI / CD Push Job consumption
+# ----------------------------------------
+META_FILE="${OUTDIR}/image_metadata.env"
+
+# 1. Write the frontend image reference
+echo "FRONTEND_IMAGE=web-app" > "${META_FILE}"
+echo "FRONTEND_IMAGE_TAG=${IMAGE_TAG}" >> "${META_FILE}"
+
+# 2. Write a unified IMAGE_TAG for pipelines still reading this variable
+echo "IMAGE_TAG=${IMAGE_TAG}" >> "${META_FILE}"
 
 echo "---------------------------------------------"
-echo "Frontend build completed successfully!"
-echo "Image: web-app:${IMAGE_TAG}"
-echo "Metadata saved to build_output/image_metadata.env"
+echo "Frontend build complete!"
+echo "Metadata written to: ${META_FILE}"
 echo "---------------------------------------------"
