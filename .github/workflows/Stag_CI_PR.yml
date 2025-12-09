@@ -25,7 +25,7 @@ env:
   WEB_CERTIFICATE_IDS: ${{ vars.MOBILE_CERTIFICATE_IDS }}
   WEB_ELB_ID: ${{ vars.MOBILE_ELB_ID }}
   ARGOCD_PROJECT: ${{ vars.ARGOCD_PROJECT }}
-  BRANCH_ENV: ${{ github.event.pull_request.base.ref }} #<---- To represent the helm values.yaml used via branch 
+  BRANCH_ENV: ${{ vars.BRANCH_ENV }} #<---- To represent the helm values.yaml used via branch 
   # Stored Secrets in Github Secrets
   SWR_REGISTRY_URL: ${{ secrets.SWR_REGISTRY_URL }}
   HUAWEI_SWR_USERNAME: ${{ secrets.HUAWEI_SWR_USERNAME }}
@@ -481,6 +481,7 @@ jobs:
       SWR_ORGANIZATION_NAME: ${{ secrets.SWR_ORGANIZATION_NAME }}
       SWR_REGION: ${{ secrets.SWR_REGION }}
       INGRESS_HOST: ${{ vars.INGRESS_HOST }}
+      BRANCH_ENV: ${{ vars.BRANCH_ENV }}
   
     steps:
   
