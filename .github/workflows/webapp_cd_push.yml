@@ -471,7 +471,7 @@ jobs:
           #############################################################
           # SECTION 7. Build Node.js App using Packeto Buildpacks
           #############################################################
-          echo "========== Building Web App with Packeto =========="
+          echo "========== Building Web App with Dockerfile =========="
           
           if [ -d "web-app" ]; then
               echo "Navigating to web-app directory..."
@@ -492,7 +492,7 @@ jobs:
                 --build-arg NEXT_PUBLIC_API_BASE_URL=${{ secrets.NEXT_PUBLIC_API_BASE_URL }} \
                 -t web-app:latest .
                 
-              #docker build --no-cache -t web-app:latest .
+              #docker build -t web-app:latest .
               
               BUILD_STATUS=\$?
               
