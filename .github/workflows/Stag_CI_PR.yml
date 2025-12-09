@@ -300,5 +300,299 @@ jobs:
         rm -rf build_output/*.tar
         echo "Cleanup complete."
 
+    # Save the frontend web docker image
+    - name: Save frontend Docker image
+      run: |
+        mkdir -p build_output
+        if docker image inspect "frontend-web:${IMAGE_TAG}" > /dev/null 2>&1; then
+          echo "Saving frontend-web:${IMAGE_TAG}..."
+          docker save "frontend-web:${IMAGE_TAG}" -o "build_output/frontend-web.tar"
+        else
+          echo "Frontend image not found, skipping."
+        fi
+    
+    # Upload the frontend Docker image artifact
+    - name: Upload frontend Docker image
+      uses: actions/upload-artifact@v4
+      with:
+        name: docker_image_frontend
+        path: build_output/
+        retention-days: 1
+
+
+  image-scan:
+    if: |
+      github.actor != 'dependabot[bot]' &&
+      (needs.Detect_Changes.outputs.webapp_changed == 'true' ||
+       needs.Detect_Changes.outputs.scripts_changed == 'true')
+    name: Scan Frontend Docker Image for Vulnerabilities
+    runs-on: [self-hosted, linux-runner]
+    needs: build
+    environment: stag
+    permissions:
+      contents: read
+      actions: write
+    env:
+      IMAGE_TAG: ${{ github.sha }}-${{ github.run_number }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+  
+      # -----------------------------------------
+      # Checkout Code
+      # -----------------------------------------
+      - name: Checkout Code
+        uses: actions/checkout@v4.1.0
+
+      # -----------------------------------------
+    # Download image metadata created from build job
+    # -----------------------------------------
+      - name: Download build metadata artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: build_output
+          path: build_output/
+  
+      - name: Load IMAGE_TAG from metadata (if available)
+        run: |
+          if [ -f build_output/image_metadata.env ]; then
+            echo "Loading image tag from metadata..."
+            cat build_output/image_metadata.env >> $GITHUB_ENV
+          else
+            echo "No image_metadata.env found — using fallback tag"
+            echo "IMAGE_TAG=${GITHUB_SHA:0:7}-${GITHUB_RUN_NUMBER}" >> $GITHUB_ENV
+          fi
+
+      # -----------------------------------------
+      # Install Trivy if missing
+      # -----------------------------------------
+      - name: Install Trivy (if not installed)
+        run: |
+          if ! command -v trivy &> /dev/null; then
+            echo "Trivy not found — installing..."
+            sudo apt-get update -y
+            sudo apt-get install -y wget apt-transport-https gnupg lsb-release
+            wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | sudo apt-key add -
+            echo deb https://aquasecurity.github.io/trivy-repo/deb $(lsb_release -sc) main | sudo tee /etc/apt/sources.list.d/trivy.list
+            sudo apt-get update -y
+            sudo apt-get install -y trivy
+          else
+            echo "Trivy already installed:"
+            trivy --version
+          fi
+      # -----------------------------------------
+      # Trivy DB Cache Optimization
+      # -----------------------------------------
+      - name: Restore Trivy DB cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/trivy/db
+          key: ${{ runner.os }}-trivy-db-v1-${{ github.run_id }}
+          restore-keys: |
+            ${{ runner.os }}-trivy-db-v1-
+  
+      - name: Download Trivy DB if missing
+        run: |
+          if [ ! -d ~/.cache/trivy/db ] || [ -z "$(ls -A ~/.cache/trivy/db 2>/dev/null)" ]; then
+            echo "No cached Trivy DB found. Downloading fresh DB..."
+            trivy --download-db-only
+          else
+            echo "Using cached Trivy DB."
+          fi
+  
+  
+      # -----------------------------------------
+      # HTML Report Template Setup
+      # -----------------------------------------
+      - name: Ensure Trivy HTML report template
+        run: |
+          mkdir -p contrib
+          if [ -f "contrib/html.tpl" ]; then
+            echo "Trivy HTML template exists."
+          else
+            echo "Downloading Trivy HTML template..."
+            wget -q https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/html.tpl -O contrib/html.tpl
+          fi
+  
+  
+      # -----------------------------------------
+      # Scan frontend Docker image
+      # -----------------------------------------
+      - name: Scan frontend-web image for vulnerabilities
+        run: |
+          mkdir -p trivy-reports
+  
+          if docker image inspect web-app:${IMAGE_TAG} > /dev/null 2>&1; then
+            echo "Scanning web-app:${IMAGE_TAG}..."
+            trivy image \
+              --scanners vuln \
+              --severity HIGH,CRITICAL \
+              --timeout 20m \
+              --skip-java-db-update \
+              --format template \
+              --template "@contrib/html.tpl" \
+              --output trivy-reports/frontend-web-report.html \
+              frontend-web:${IMAGE_TAG} || echo "Scan completed with findings."
+          else
+            echo "web-app:${IMAGE_TAG} not found — skipping scan."
+          fi
+  
+  
+      # -----------------------------------------
+      # Upload the frontend vulnerability report
+      # -----------------------------------------
+      - name: Upload Trivy HTML report
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-frontend-report
+          path: trivy-reports/
+          retention-days: 1
+
+
+  # ---------------------------------------------------
+  # Deploy Frontend Web App to Huawei Cloud (Staging)
+  # ---------------------------------------------------
+  deploy:
+    if: |
+      needs.Detect_Changes.outputs.webapp_changed == 'true' ||
+      needs.Detect_Changes.outputs.scripts_changed == 'true'
+    name: Push Frontend Web Image & Validate Manifests
+    runs-on: [self-hosted, linux-runner]
+    environment: stag
+    permissions:
+      contents: read
+      actions: write
+      id-token: write
+      packages: write
+  
+    needs: image-scan
+    defaults:
+      run:
+        shell: bash
+  
+    env:
+      APP_NAMESPACE: ${{ vars.APP_NAMESPACE }}
+      ARGOCD_NAMESPACE: ${{ vars.ARGOCD_NAMESPACE }}
+      APP_NAME: ${{ vars.APP_NAME }}
+      GIT_BRANCH: ${{ vars.GIT_BRANCH }}
+      HELM_REPO_PATH: ${{ vars.HELM_REPO_PATH }}
+      SWR_REGISTRY_URL: ${{ secrets.SWR_REGISTRY_URL }}
+      SWR_ORGANIZATION_NAME: ${{ secrets.SWR_ORGANIZATION_NAME }}
+      SWR_REGION: ${{ secrets.SWR_REGION }}
+      INGRESS_HOST: ${{ vars.INGRESS_HOST }}
+  
+    steps:
+  
+      # --------------------------
+      # Checkout Code
+      # --------------------------
+      - name: Checkout Code
+        uses: actions/checkout@v4.1.0
+  
+      # --------------------------
+      # Substitute environment variables
+      # --------------------------
+      - name: Substitute Env in Argo CD & Helm Manifests
+        run: |
+          echo "Substituting environment variables into frontend manifests..."
+          
+          for file in $(find ./argocd/apps/argocd-apps.yaml ./charts/mobile-web/web-app/ -type f \( -name "*.yaml" -o -name "*.yml" \)); do
+            echo "Processing: $file"
+            envsubst < "$file" > "${file}.rendered"
+            mv "${file}.rendered" "$file"
+          done
+  
+          echo "Env substitution completed for frontend manifests."
+  
+      # --------------------------
+      # Download build metadata
+      # --------------------------
+      - name: Download build metadata
+        uses: actions/download-artifact@v4
+        with:
+          name: build_output
+          path: build_output/
+  
+      # --------------------------
+      # Ensure yq Installed
+      # --------------------------
+      - name: Ensure yq is installed
+        run: |
+          if command -v yq >/dev/null 2>&1; then
+            echo "yq already installed."
+          else
+            echo "Installing yq..."
+            sudo wget -q https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64 -O /usr/bin/yq
+            sudo chmod +x /usr/bin/yq
+          fi
+          yq --version
+  
+      # --------------------------
+      # Download Docker image tar created in build
+      # --------------------------
+      - name: Download Docker image from build stage
+        uses: actions/download-artifact@v4
+        with:
+          name: docker_image_frontend
+          path: build_output/
+  
+      - name: Load Docker image
+        run: |
+          echo "Checking for saved web-app image..."
+          if ls build_output/*.tar 1> /dev/null 2>&1; then
+            echo "Loading image into Docker..."
+            for tar in build_output/*.tar; do
+              docker load -i "$tar"
+            done
+            echo "Image loaded successfully."
+          else
+            echo "No Docker image tarball found — skipping."
+          fi
+  
+      # --------------------------
+      # Extract IMAGE_TAG
+      # --------------------------
+      - name: Retrieve IMAGE_TAG from metadata
+        id: get_tag
+        run: |
+          IMAGE_TAG=$(grep '^IMAGE_TAG=' build_output/image_metadata.env | cut -d'=' -f2)
+          if [ -z "$IMAGE_TAG" ]; then
+            echo "ERROR: IMAGE_TAG missing in metadata!"
+            exit 1
+          fi
+          echo "IMAGE_TAG=${IMAGE_TAG}" >> $GITHUB_ENV
+          echo "Loaded IMAGE_TAG=$IMAGE_TAG"
+  
+      # --------------------------
+      # Push to Huawei SWR
+      # --------------------------
+      - name: Push Frontend Web App Image to Huawei SWR
+        run: |
+          echo "Pushing web-app:${IMAGE_TAG} to SWR..."
+          chmod +x ./scripts/web-app-scripts/push-image-swr-stag_env.sh
+          bash ./scripts/web-app-scripts/push-image-swr-stag_env.sh
+          
+          echo "Frontend image push complete."
+          echo "Deployment pipeline completed successfully!"
+  
+      # --------------------------
+      # Cleanup local Docker images
+      # --------------------------
+      - name: Cleanup Loaded Docker Images
+        run: |
+          echo "Cleaning up loaded Docker images..."
+  
+          for tar in build_output/*.tar; do
+            IMG_NAME=$(basename "$tar" .tar)
+            echo "Removing image: $IMG_NAME:${IMAGE_TAG}"
+            docker rmi -f "$IMG_NAME:${IMAGE_TAG}" || echo "Image already removed."
+          done
+  
+          echo "Removing build_output directory..."
+          rm -rf build_output/
+  
+          echo "Frontend Docker Image Build cleanup complete."
+
 
     
