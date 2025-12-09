@@ -1,0 +1,248 @@
+# ----------------------------------------
+# One-Meristem Frontend Web CD for Staging Env
+# ----------------------------------------
+name: One-Meristem-Frontend-Web-App CD for Staging Env
+
+on:
+  push:
+    branches:
+      - stag_enf
+    paths:
+      - "web-app/**"
+      - "charts/**"
+      - "argocd/**"
+      - "scripts/**"
+  workflow_dispatch:
+
+env:
+  APP_NAMESPACE: ${{ vars.APP_NAMESPACE }}
+  ARGOCD_NAMESPACE: ${{ vars.ARGOCD_NAMESPACE }}
+  GIT_BRANCH: ${{ vars.GIT_BRANCH }}
+  HELM_REPO_PATH: ${{ vars.HELM_REPO_PATH }}
+  HELM_WEB_REPO_PATH: ${{ vars.HELM_WEB_REPO_PATH }}
+  APP_NAME: ${{ vars.APP_NAME }}
+  CLUSTER_SERVER_URL: ${{ vars.CLUSTER_SERVER_URL }}
+  WEB_APP_APP_NAME: ${{ vars.WEB_APP_APP_NAME }}
+  VALUES_FILE: ${{ vars.VALUES_FILE }}
+  GIT_REPO_URL: ${{ vars.GIT_REPO_URL }}
+  WEB_CERTIFICATE_IDS: ${{ vars.WEB_CERTIFICATE_IDS }}
+  WEB_ELB_ID: ${{ vars.WEB_ELB_ID }}
+  ARGOCD_PROJECT: ${{ vars.ARGOCD_PROJECT }}
+  INGRESS_HOST: ${{ vars.INGRESS_HOST }}
+  BRANCH_ENV: stag_env
+
+  # Stored Secrets
+  SWR_REGISTRY_URL: ${{ secrets.SWR_REGISTRY_URL }}
+  HUAWEI_SWR_USERNAME: ${{ secrets.HUAWEI_SWR_USERNAME }}
+  HUAWEI_SWR_PASSWORD: ${{ secrets.HUAWEI_SWR_PASSWORD }}
+  SWR_ORGANIZATION_NAME: ${{ secrets.SWR_ORGANIZATION_NAME }}
+  SWR_REGION: ${{ secrets.SWR_REGION }}
+  KUBECONFIG_CONTENT: ${{ secrets.KUBECONFIG_CONTENT }}
+
+  SERVICES_DIR: ${{ vars.SERVICES_DIR }}
+  REPO_NAME: ${{ vars.REPO_NAME }}
+
+
+jobs:
+  deploy:
+    name: Validate and Commit Frontend Manifests
+    runs-on: [self-hosted, linux-runner]
+    environment: stag
+    defaults:
+      run:
+        shell: bash
+    env:
+      SWR_REGISTRY_URL: ${{ secrets.SWR_REGISTRY_URL }}
+      SWR_ORGANIZATION_NAME: ${{ secrets.SWR_ORGANIZATION_NAME }}
+      SWR_REGION: ${{ secrets.SWR_REGION }}
+      BRANCH_ENV: stag_env
+      APP_NAMESPACE: ${{ vars.APP_NAMESPACE }}
+      ARGOCD_NAMESPACE: ${{ vars.ARGOCD_NAMESPACE }}
+      APP_NAME: ${{ vars.APP_NAME }}
+      GIT_BRANCH: ${{ vars.GIT_BRANCH }}
+      HELM_REPO_PATH: ${{ vars.HELM_REPO_PATH }}
+      INGRESS_HOST: ${{ vars.INGRESS_HOST }}
+
+    steps:
+      # ----------------------------------------
+      # ----------------------------------------
+      # Step 1: Checkout Code
+      # ----------------------------------------
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      # ----------------------------------------
+      # Step 2: Debug Git Info
+      # ----------------------------------------
+      - name: Debug Branch Info
+        run: |
+          echo "----------------------------------------"
+          echo "Current branch and commit info:"
+          git branch -vv
+          git log -1 --oneline
+          echo "----------------------------------------"
+
+      #----------------------------------------
+      #Step 3: Detect Changed Subfolders
+      # ----------------------------------------
+      - name: Detect Changed Files (web-app / charts / argocd / scripts)
+        id: detect_changes
+        run: |
+          set -e
+          echo "Detecting changes..."
+
+          # Get changed files
+          CHANGED_FILES=$(git diff --name-only HEAD^ HEAD)
+          
+          echo "All changed files:"
+          echo "$CHANGED_FILES"
+          echo ""
+
+          WEB_CHANGES=$(echo "$CHANGED_FILES" | grep -E "^web-app/" || true)
+          CHARTS_CHANGES=$(echo "$CHANGED_FILES" | grep -E "^charts/" || true)
+          ARGOCD_CHANGES=$(echo "$CHANGED_FILES" | grep -E "^argocd/" || true)
+          SCRIPTS_CHANGES=$(echo "$CHANGED_FILES" | grep -E "^scripts/" || true)
+
+          echo "Detected:"
+          echo "  web-app: ${WEB_CHANGES:-none}"
+          echo "  charts: ${CHARTS_CHANGES:-none}"
+          echo "  argocd: ${ARGOCD_CHANGES:-none}"
+          echo "  scripts: ${SCRIPTS_CHANGES:-none}"
+
+          # outputs
+          [ -n "$WEB_CHANGES" ] && echo "webapp_changed=true" >> $GITHUB_OUTPUT || echo "webapp_changed=false" >> $GITHUB_OUTPUT
+          [ -n "$CHARTS_CHANGES" ] && echo "charts_changed=true" >> $GITHUB_OUTPUT || echo "charts_changed=false" >> $GITHUB_OUTPUT
+          [ -n "$ARGOCD_CHANGES" ] && echo "argocd_changed=true" >> $GITHUB_OUTPUT || echo "argocd_changed=false" >> $GITHUB_OUTPUT
+          [ -n "$SCRIPTS_CHANGES" ] && echo "scripts_changed=true" >> $GITHUB_OUTPUT || echo "scripts_changed=false" >> $GITHUB_OUTPUT
+
+          # if any of the relevant folders changed then mark any_changes
+          if [ -n "$WEB_CHANGES" ] || [ -n "$CHARTS_CHANGES" ] || [ -n "$ARGOCD_CHANGES" ] || [ -n "$SCRIPTS_CHANGES" ]; then
+            echo "any_changes=true" >> $GITHUB_OUTPUT
+          else
+            echo "any_changes=false" >> $GITHUB_OUTPUT
+          fi
+
+      # ----------------------------------------
+      # Substitute environment variables only if charts/argocd/scripts changed
+      # (we don't want to run envsubst when only code changed)
+      # ----------------------------------------
+      - name: Substitute environment variables in manifests
+        if: |
+          steps.detect_changes.outputs.charts_changed == 'true' ||
+          steps.detect_changes.outputs.argocd_changed == 'true' ||
+          steps.detect_changes.outputs.scripts_changed == 'true'
+        run: |
+          echo "Exporting variables for envsubst..."
+          # Export all necessary variables
+          export GIT_REPO_URL="${{ env.GIT_REPO_URL }}"
+          export GIT_BRANCH="${{ env.GIT_BRANCH }}"
+          export ARGOCD_NAMESPACE="${{ env.ARGOCD_NAMESPACE }}"
+          export ARGOCD_PROJECT="${{ env.ARGOCD_PROJECT }}"
+          export APP_NAMESPACE="${{ env.APP_NAMESPACE }}"
+          export CLUSTER_SERVER_URL="${{ env.CLUSTER_SERVER_URL }}"
+          export HELM_REPO_PATH="${{ env.HELM_REPO_PATH }}"
+          export HELM_WEB_REPO_PATH="${{ env.HELM_MOBILE_REPO_PATH }}"
+          export VALUES_FILE="${{ env.VALUES_FILE }}"
+          export BRANCH_ENV="${{ env.BRANCH_ENV }}"
+          export WEB_APP_APP_NAME="${{ env.WEB_APP_APP_NAME }}"
+          export INGRESS_HOST="${{ env.INGRESS_HOST }}"
+          export WEB_ELB_ID="${{ env.WEB_ELB_ID }}"
+          export WEB_CERTIFICATE_IDS="${{ env.WEB_CERTIFICATE_IDS }}"
+          export WEB_ELB_ID="${{ env.WEB_ELB_ID }}"
+          
+          echo "Substituting the env in argocd folder..."
+          find ./argocd -type f -name "*.yaml" -print0 | while IFS= read -r -d '' file; do
+            envsubst < "$file" > "${file}.tmp" && mv "${file}.tmp" "$file"
+          done
+
+          echo "Substituting the env in charts folder..."
+          find ./charts -type f -name "*.yaml" -print0 | while IFS= read -r -d '' file; do
+            envsubst < "$file" > "${file}.tmp" && mv "${file}.tmp" "$file"
+          done
+          
+          echo "Env substitution complete."
+          grep -R "\${" ./argocd || echo "All placeholders substituted in argocd/"
+          grep -R "\${" ./charts || echo "All placeholders substituted in charts/"
+
+      # -----------------------
+      # Step 5: DOWNLOAD ONLY LIGHT METADATA
+      # -----------------------
+      - name: Download CI image metadata
+        uses: actions/download-artifact@v4
+        with:
+          name: image_metadata
+          path: image_output/
+
+      # -----------------------
+      # Step 6:. READ THE IMAGE TAG + CHANGED SERVICES
+      # -----------------------
+      - name: Load metadata
+        id: loadmetadata
+        run: |
+          echo "IMAGE_TAG=$(grep '^IMAGE_TAG=' image_output/image_metadata.env | cut -d'=' -f2)" >> $GITHUB_ENV
+
+          echo "IMAGE_MAP_CSV:"
+          cat image_output/image_map.csv
+
+          # Extract changed services from CSV
+          CHANGED_SERVICES=$(cut -d',' -f1 image_output/image_map.csv | tr '\n' ',' | sed 's/,$//')
+          echo "CHANGED_SERVICES=${CHANGED_SERVICES}" >> $GITHUB_ENV
+
+      # -----------------------
+      # Step 7: UPDATE HELM VALUES ONLY FOR CHANGED SERVICES
+      # -----------------------
+      - name: Update Helm Image Tags
+        run: |
+          echo "Loading mapping..."
+          declare -A IMG_MAP
+          while IFS=, read -r svc ref; do
+            IMG_MAP["$svc"]="$ref"
+          done < image_output/image_map.csv
+
+          echo "Updating values-stag_env.yaml for web-app frontend"
+
+          VALUES_FILE="./charts/mobile-web/web-app/values-${BRANCH_ENV}.yaml"
+
+          if [ -f "$VALUES_FILE" ]; then
+            FULL_REF="${IMG_MAP["web-app"]}"
+            REPO_ONLY=$(echo "$FULL_REF" | sed 's/:.*//')
+            TAG_ONLY=$(echo "$FULL_REF" | sed 's/.*://')
+
+            yq e -i ".image.repository = \"${REPO_ONLY}\"" "$VALUES_FILE"
+            yq e -i ".image.tag = \"${TAG_ONLY}\"" "$VALUES_FILE"
+          fi
+
+      # ----------------------------------------
+      # Step 8: Commit & Push
+      # ----------------------------------------
+      - name: Commit and Push Updates
+        run: |
+          git config --local user.email "actions@github.com"
+          git config --local user.name "github-actions"
+
+          # Stage changes in relevant directories
+          echo "Staging changes in charts/, argocd/, scripts/..."
+          git add charts/ argocd/ scripts/ 2>/dev/null || true
+          
+          # Show what's staged
+          echo ""
+          echo "=== Git Status ==="
+          git status
+          echo ""
+
+          # Check if there are staged changes
+          if git diff --cached --quiet; then
+            echo "No changes to commit — manifests are already up to date."
+          else
+            echo "Changes detected, preparing commit..."
+
+          if git commit -m "CD: Updated frontend manifests for ${IMAGE_TAG}" ; then
+            git push origin $GIT_BRANCH
+          else
+            echo "No changes to commit."
+          fi
+
+      
+
+          
