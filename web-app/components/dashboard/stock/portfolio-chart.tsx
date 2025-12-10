@@ -59,13 +59,13 @@ export function PortfolioChart({
         className
       )}
     >
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
+      <div className="flex flex-col gap-4 xs:flex-row xs:flex-wrap xs:items-start xs:justify-between">
+        <div className="min-w-0 flex-1">
           <p className="text-sm text-meristem-grey-400 dark:text-meristem-grey-500">
             Portfolio Balance
           </p>
           <div className="mt-1 flex items-center gap-2">
-            <h2 className="text-2xl font-bold text-meristem-grey-900 dark:text-white lg:text-3xl">
+            <h2 className="text-xl font-bold text-meristem-grey-900 dark:text-white xxs:text-2xl lg:text-3xl">
               {isBalanceVisible
                 ? formatCurrency(portfolioData.totalBalance)
                 : "₦ ••••••••"}
@@ -81,8 +81,8 @@ export function PortfolioChart({
               )}
             </button>
           </div>
-          <div className="mt-1 flex items-center gap-2">
-            <span className="text-sm text-meristem-grey-500 dark:text-meristem-grey-400">
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="text-xs text-meristem-grey-500 dark:text-meristem-grey-400 xxs:text-sm">
               Your profit is{" "}
               <span className="font-medium text-meristem-grey-800 dark:text-white">
                 {formatCurrency(portfolioData.profit)}
@@ -90,7 +90,7 @@ export function PortfolioChart({
             </span>
             <span
               className={cn(
-                "text-sm font-medium",
+                "text-xs font-medium xxs:text-sm",
                 portfolioData.profitPercent >= 0
                   ? "text-msbl-green"
                   : "text-error"
@@ -102,44 +102,44 @@ export function PortfolioChart({
           </div>
         </div>
 
-        <div className="flex gap-6 text-right">
+        <div className="flex gap-4 text-left xs:gap-6 xs:text-right">
           <div>
-            <p className="text-xs text-meristem-grey-400 dark:text-meristem-grey-500">
+            <p className="text-[10px] text-meristem-grey-400 dark:text-meristem-grey-500 xxs:text-xs">
               Avg. Monthly Grow
             </p>
-            <p className="mt-1 text-lg font-semibold text-meristem-grey-800 dark:text-white">
+            <p className="mt-1 text-base font-semibold text-meristem-grey-800 dark:text-white xxs:text-lg">
               ~{portfolioData.avgMonthlyGrowth.toFixed(2)}%
             </p>
-            <p className="text-xs text-meristem-grey-400 dark:text-meristem-grey-500">
+            <p className="text-[10px] text-meristem-grey-400 dark:text-meristem-grey-500 xxs:text-xs">
               ~₦{portfolioData.avgMonthlyGrowthAmount}
             </p>
           </div>
           <div>
-            <p className="text-xs text-meristem-grey-400 dark:text-meristem-grey-500">
+            <p className="text-[10px] text-meristem-grey-400 dark:text-meristem-grey-500 xxs:text-xs">
               Best Profit Stock
             </p>
-            <div className="mt-1 flex items-center justify-end gap-2">
-              <div className="flex size-6 items-center justify-center rounded-full bg-warning text-[10px] font-bold text-white">
+            <div className="mt-1 flex items-center gap-2 xs:justify-end">
+              <div className="flex size-5 items-center justify-center rounded-full bg-warning text-[8px] font-bold text-white xxs:size-6 xxs:text-[10px]">
                 {portfolioData.bestProfitStock.symbol.slice(0, 1)}
               </div>
-              <span className="font-semibold text-meristem-grey-800 dark:text-white">
+              <span className="text-sm font-semibold text-meristem-grey-800 dark:text-white xxs:text-base">
                 {portfolioData.bestProfitStock.symbol}
               </span>
             </div>
-            <p className="text-xs text-meristem-grey-400 dark:text-meristem-grey-500">
+            <p className="text-[10px] text-meristem-grey-400 dark:text-meristem-grey-500 xxs:text-xs">
               {portfolioData.bestProfitStock.name}
             </p>
           </div>
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap gap-1.5 xxs:gap-2">
         {TIME_PERIODS.map((period) => (
           <button
             key={period.value}
             onClick={() => setSelectedPeriod(period.value)}
             className={cn(
-              "rounded-full px-3 py-1.5 text-xs font-medium transition-all",
+              "rounded-full px-2 py-1 text-[10px] font-medium transition-all xxs:px-3 xxs:py-1.5 xxs:text-xs",
               selectedPeriod === period.value
                 ? "bg-[var(--subsidiary-primary)] text-white"
                 : "bg-meristem-grey-100 text-meristem-grey-600 hover:bg-meristem-grey-200 dark:bg-meristem-grey-800 dark:text-meristem-grey-300 dark:hover:bg-meristem-grey-700"
@@ -150,7 +150,7 @@ export function PortfolioChart({
         ))}
       </div>
 
-      <div className="mt-4 h-[200px] lg:h-[240px]">
+      <div className="mt-4 h-[180px] xxs:h-[200px] lg:h-[240px]">
         <ChartContainer config={chartConfig} className="h-full w-full">
           <AreaChart
             data={data}

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { NewsItem } from "./types";
 import { ExternalLink } from "lucide-react";
@@ -10,10 +11,15 @@ interface RecentNewsCardProps {
   className?: string;
 }
 
-function NewsItemCard({ item }: { item: NewsItem }) {
+function NewsItemCard({ item, isLast }: { item: NewsItem; isLast: boolean }) {
   return (
-    <div className="flex gap-3 rounded-xl p-3 transition-colors hover:bg-meristem-grey-50 dark:hover:bg-meristem-grey-800">
-      <div className="flex-1 min-w-0">
+    <div
+      className={cn(
+        "flex gap-3 py-3",
+        !isLast && "border-b border-meristem-grey-150 dark:border-[#0F0E13]"
+      )}
+    >
+      <div className="min-w-0 flex-1">
         <h4 className="line-clamp-2 text-sm font-medium text-meristem-grey-800 dark:text-white">
           {item.title}
         </h4>
@@ -31,7 +37,18 @@ function NewsItemCard({ item }: { item: NewsItem }) {
           </a>
         </div>
       </div>
-      <div className="size-16 flex-shrink-0 rounded-lg bg-gradient-to-br from-meristem-grey-200 to-meristem-grey-300 dark:from-meristem-grey-700 dark:to-meristem-grey-800" />
+      {item.image ? (
+        <div className="relative size-16 shrink-0 overflow-hidden rounded-lg">
+          <Image
+            src={item.image}
+            alt={item.title}
+            fill
+            className="object-cover"
+          />
+        </div>
+      ) : (
+        <div className="size-16 shrink-0 rounded-lg bg-linear-to-br from-meristem-grey-200 to-meristem-grey-300 dark:from-meristem-grey-700 dark:to-meristem-grey-800" />
+      )}
     </div>
   );
 }
@@ -44,9 +61,10 @@ export function RecentNewsCard({
   return (
     <div
       className={cn(
-        "rounded-2xl bg-white p-5 shadow-sm dark:bg-meristem-grey-900",
+        "rounded-2xl bg-msbl-green-50 p-5 dark:bg-[#2A2A2A]",
         className
       )}
+      style={{ boxShadow: "1px -1px 9.7px 2px #9393930D" }}
     >
       <div className="flex items-center justify-between">
         <h3 className="font-semibold text-meristem-grey-800 dark:text-white">
@@ -54,15 +72,19 @@ export function RecentNewsCard({
         </h3>
         <button
           onClick={onSeeMore}
-          className="text-sm font-medium text-meristem-grey-500 transition-colors hover:text-[var(--subsidiary-primary)] dark:text-meristem-grey-400"
+          className="text-sm font-medium text-meristem-grey-500 transition-colors hover:text-(--subsidiary-primary) dark:text-meristem-grey-400"
         >
           See more
         </button>
       </div>
 
-      <div className="mt-3 space-y-1">
-        {news.map((item) => (
-          <NewsItemCard key={item.id} item={item} />
+      <div className="mt-3">
+        {news.map((item, index) => (
+          <NewsItemCard
+            key={item.id}
+            item={item}
+            isLast={index === news.length - 1}
+          />
         ))}
       </div>
     </div>

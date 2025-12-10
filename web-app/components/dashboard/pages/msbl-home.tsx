@@ -28,7 +28,7 @@ const portfolioStocks: PortfolioStock[] = [
     changePercent: 12.5,
     currentValue: 45.09,
     quantity: 100,
-    sparklineData: [35, 38, 36, 40, 42, 38, 44, 45],
+    sparklineData: [35, 37, 34, 38, 36, 41, 39, 42, 40, 44, 43, 45],
     backgroundColor: "#C7F6E6",
   },
   {
@@ -40,7 +40,7 @@ const portfolioStocks: PortfolioStock[] = [
     changePercent: -0.79,
     currentValue: 560.75,
     quantity: 50,
-    sparklineData: [580, 575, 570, 565, 568, 562, 558, 561],
+    sparklineData: [580, 578, 582, 575, 577, 570, 573, 565, 568, 563, 560, 561],
     backgroundColor: "#DAD0F5",
   },
   {
@@ -52,7 +52,7 @@ const portfolioStocks: PortfolioStock[] = [
     changePercent: 16.5,
     currentValue: 106.95,
     quantity: 200,
-    sparklineData: [85, 88, 92, 95, 98, 102, 104, 107],
+    sparklineData: [85, 88, 86, 91, 89, 94, 92, 98, 95, 102, 100, 107],
     backgroundColor: "#FFE5A5",
   },
   {
@@ -64,7 +64,7 @@ const portfolioStocks: PortfolioStock[] = [
     changePercent: 53.6,
     currentValue: 32.9,
     quantity: 150,
-    sparklineData: [20, 22, 24, 26, 28, 30, 31, 33],
+    sparklineData: [20, 22, 21, 24, 23, 26, 25, 28, 27, 31, 30, 33],
     backgroundColor: "#D0F8B7",
   },
   {
@@ -76,7 +76,7 @@ const portfolioStocks: PortfolioStock[] = [
     changePercent: 2.94,
     currentValue: 425.0,
     quantity: 75,
-    sparklineData: [400, 405, 410, 415, 418, 420, 422, 425],
+    sparklineData: [400, 408, 403, 412, 407, 418, 414, 420, 416, 423, 419, 425],
     backgroundColor: "#95B7F7",
   },
 ];
@@ -107,21 +107,21 @@ const watchlistItems: WatchlistItem[] = [
   {
     symbol: "FCMB",
     name: "FCMB Group Plc.",
-    logo: "/images/stocks/fcmb.png",
+    logo: "/images/fcmb-bank-logo.jpg",
     price: 85.95,
     changePercent: 8.15,
   },
   {
     symbol: "NESTLE",
     name: "Nestle Nigeria Plc.",
-    logo: "/images/stocks/nestle.png",
+    logo: "/images/nestle-logo.svg",
     price: 182.65,
     changePercent: -32.09,
   },
   {
     symbol: "CAP",
     name: "CAP Plc.",
-    logo: "/images/stocks/cap.png",
+    logo: "/images/Cap-PLC-logo.png",
     price: 350.49,
     changePercent: 8.15,
   },
@@ -131,38 +131,42 @@ const featuredStocks: Stock[] = [
   {
     symbol: "MAYBAKER",
     name: "May & Baker Nigeria Plc.",
-    logo: "/images/stocks/maybaker.png",
+    logo: "/images/maybaker-logo.png",
     currentPrice: 1500.0,
     change: -0.11,
     changePercent: 0.08,
-    sparklineData: [1510, 1508, 1505, 1503, 1502, 1500, 1498, 1500],
+    sparklineData: [
+      1510, 1515, 1508, 1512, 1505, 1509, 1502, 1506, 1498, 1503, 1496, 1500,
+    ],
   },
   {
     symbol: "VETBANK",
     name: "Vetiva Banking ETF",
-    logo: "/images/stocks/vetbank.png",
+    logo: "/images/vet-bank.png",
     currentPrice: 13.2,
     change: 2.3,
     changePercent: 1.1,
-    sparklineData: [11, 11.5, 12, 12.3, 12.5, 12.8, 13, 13.2],
+    sparklineData: [
+      11, 11.3, 11.1, 11.6, 11.4, 12, 11.8, 12.4, 12.1, 12.8, 12.5, 13.2,
+    ],
   },
   {
     symbol: "DANGCEM",
     name: "Dangote Cement Plc.",
-    logo: "/images/stocks/dangote.png",
+    logo: "/images/dangote-logo.png",
     currentPrice: 425.0,
     change: 2.54,
     changePercent: 1.45,
-    sparklineData: [415, 418, 420, 422, 423, 424, 424.5, 425],
+    sparklineData: [415, 418, 416, 421, 419, 423, 420, 424, 421, 426, 423, 425],
   },
   {
     symbol: "GTCO",
     name: "Guaranty Trust Holding",
-    logo: "/images/stocks/gtco.png",
+    logo: "/images/gtco-logo.jpg",
     currentPrice: 85.95,
     change: 10.54,
     changePercent: 4.45,
-    sparklineData: [72, 74, 76, 78, 80, 82, 84, 86],
+    sparklineData: [72, 75, 73, 77, 75, 80, 78, 82, 79, 84, 82, 86],
   },
 ];
 
@@ -236,7 +240,7 @@ const recentNews: NewsItem[] = [
     date: "Apr 12, 2025",
     source: "BusinessDay",
     sourceUrl: "https://businessday.ng",
-    image: "/images/news/treasury-bills.jpg",
+    image: "/images/news-image-one.jpg",
   },
   {
     id: "2",
@@ -245,7 +249,7 @@ const recentNews: NewsItem[] = [
     date: "Apr 10, 2025",
     source: "Proshare Nigeria",
     sourceUrl: "https://proshare.com",
-    image: "/images/news/fund-managers.jpg",
+    image: "/images/news-image-two.jpg",
   },
   {
     id: "3",
@@ -254,7 +258,7 @@ const recentNews: NewsItem[] = [
     date: "Apr 12, 2025",
     source: "The Guardian",
     sourceUrl: "https://guardian.ng",
-    image: "/images/news/mutual-funds.jpg",
+    image: "/images/news-image-three.jpg",
   },
 ];
 
