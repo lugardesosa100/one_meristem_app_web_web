@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { ChartDataPoint, PortfolioData, TimePeriod } from "./types";
+import { ChartDataByPeriod, PortfolioData, TimePeriod } from "./types";
 import {
   ChartContainer,
   ChartTooltip,
@@ -22,18 +22,23 @@ const TIME_PERIODS: { label: string; value: TimePeriod }[] = [
 ];
 
 interface PortfolioChartProps {
-  data: ChartDataPoint[];
+  chartData: ChartDataByPeriod;
   portfolioData: PortfolioData;
+  defaultPeriod?: TimePeriod;
   className?: string;
 }
 
 export function PortfolioChart({
-  data,
+  chartData,
   portfolioData,
+  defaultPeriod = "1W",
   className,
 }: PortfolioChartProps) {
-  const [selectedPeriod, setSelectedPeriod] = useState<TimePeriod>("1W");
+  const [selectedPeriod, setSelectedPeriod] =
+    useState<TimePeriod>(defaultPeriod);
   const [isBalanceVisible, setIsBalanceVisible] = useState(true);
+
+  const currentData = chartData[selectedPeriod] || [];
 
   const chartConfig = {
     value: {
@@ -153,7 +158,7 @@ export function PortfolioChart({
       <div className="mt-4 h-[180px] xxs:h-[200px] lg:h-[240px]">
         <ChartContainer config={chartConfig} className="h-full w-full">
           <AreaChart
-            data={data}
+            data={currentData}
             margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
           >
             <defs>

@@ -11,7 +11,7 @@ import {
   RecentNewsCard,
   PortfolioStock,
   PortfolioData,
-  ChartDataPoint,
+  ChartDataByPeriod,
   WatchlistItem,
   Stock,
   MarketMover,
@@ -40,7 +40,9 @@ const portfolioStocks: PortfolioStock[] = [
     changePercent: -0.79,
     currentValue: 560.75,
     quantity: 50,
-    sparklineData: [580, 578, 582, 575, 577, 570, 573, 565, 568, 563, 560, 561],
+    sparklineData: [
+      580, 120, 578, 582, 575, 577, 100, 570, 573, 565, 568, 563, 560, 15, 561,
+    ],
     backgroundColor: "#DAD0F5",
   },
   {
@@ -52,7 +54,7 @@ const portfolioStocks: PortfolioStock[] = [
     changePercent: 16.5,
     currentValue: 106.95,
     quantity: 200,
-    sparklineData: [85, 88, 86, 91, 89, 94, 92, 98, 95, 102, 100, 107],
+    sparklineData: [85, 88, 12, 86, 91, 89, 94, 92, 98, 95, 102, 100, 107],
     backgroundColor: "#FFE5A5",
   },
   {
@@ -64,7 +66,7 @@ const portfolioStocks: PortfolioStock[] = [
     changePercent: 53.6,
     currentValue: 32.9,
     quantity: 150,
-    sparklineData: [20, 22, 21, 24, 23, 26, 25, 28, 27, 31, 30, 33],
+    sparklineData: [20, 22, 21, 24, 23, 26, 25, 28, 2, 27, 31, 30, 15, 33],
     backgroundColor: "#D0F8B7",
   },
   {
@@ -76,7 +78,9 @@ const portfolioStocks: PortfolioStock[] = [
     changePercent: 2.94,
     currentValue: 425.0,
     quantity: 75,
-    sparklineData: [400, 408, 403, 412, 407, 418, 414, 420, 416, 423, 419, 425],
+    sparklineData: [
+      400, 408, 403, 412, 407, 0, 418, 414, 15, 420, 416, 423, 419, 425,
+    ],
     backgroundColor: "#95B7F7",
   },
 ];
@@ -94,14 +98,73 @@ const portfolioData: PortfolioData = {
   },
 };
 
-const chartData: ChartDataPoint[] = [
-  { date: "Mon, 15", value: 15000 },
-  { date: "Tue, 16", value: 18000 },
-  { date: "Wed, 17", value: 22000 },
-  { date: "Thu, 18", value: 25000 },
-  { date: "Fri, 19", value: 28000 },
-  { date: "Sat, 20", value: 32000 },
-];
+const chartDataByPeriod: ChartDataByPeriod = {
+  "1D": [
+    { date: "9:00", value: 1450000 },
+    { date: "10:00", value: 2465000 },
+    { date: "11:00", value: 4455000 },
+    { date: "12:00", value: 3480000 },
+    { date: "13:00", value: 1470000 },
+    { date: "14:00", value: 3495000 },
+    { date: "15:00", value: 448000 },
+    { date: "16:00", value: 4477530 },
+  ],
+  "1W": [
+    { date: "Mon", value: 2800000 },
+    { date: "Tue", value: 3950000 },
+    { date: "Wed", value: 2100000 },
+    { date: "Thu", value: 4200000 },
+    { date: "Fri", value: 3100000 },
+    { date: "Sat", value: 4477530 },
+  ],
+  "1M": [
+    { date: "Week 1", value: 2500000 },
+    { date: "Week 2", value: 4100000 },
+    { date: "Week 3", value: 1800000 },
+    { date: "Week 4", value: 3600000 },
+    { date: "Week 5", value: 4477530 },
+  ],
+  "6M": [
+    { date: "Jan", value: 1200000 },
+    { date: "Feb", value: 3500000 },
+    { date: "Mar", value: 2100000 },
+    { date: "Apr", value: 4200000 },
+    { date: "May", value: 2800000 },
+    { date: "Jun", value: 4477530 },
+  ],
+  "1Y": [
+    { date: "Jul '24", value: 1800000 },
+    { date: "Aug '24", value: 3200000 },
+    { date: "Sep '24", value: 1500000 },
+    { date: "Oct '24", value: 2900000 },
+    { date: "Nov '24", value: 2100000 },
+    { date: "Dec '24", value: 3800000 },
+    { date: "Jan '25", value: 2400000 },
+    { date: "Feb '25", value: 4100000 },
+    { date: "Mar '25", value: 2800000 },
+    { date: "Apr '25", value: 3500000 },
+    { date: "May '25", value: 2200000 },
+    { date: "Jun '25", value: 4477530 },
+  ],
+  "5Y": [
+    { date: "2020", value: 800000 },
+    { date: "2021", value: 2500000 },
+    { date: "2022", value: 1200000 },
+    { date: "2023", value: 3800000 },
+    { date: "2024", value: 2100000 },
+    { date: "2025", value: 4477530 },
+  ],
+  All: [
+    { date: "2018", value: 500000 },
+    { date: "2019", value: 1800000 },
+    { date: "2020", value: 900000 },
+    { date: "2021", value: 2800000 },
+    { date: "2022", value: 1500000 },
+    { date: "2023", value: 3600000 },
+    { date: "2024", value: 2400000 },
+    { date: "2025", value: 4477530 },
+  ],
+};
 
 const watchlistItems: WatchlistItem[] = [
   {
@@ -283,7 +346,10 @@ export function MSBLHomeContent() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.1 }}
           >
-            <PortfolioChart data={chartData} portfolioData={portfolioData} />
+            <PortfolioChart
+              chartData={chartDataByPeriod}
+              portfolioData={portfolioData}
+            />
           </motion.div>
 
           <motion.div
