@@ -46,7 +46,7 @@ export function StockCard({ stock, className }: StockCardProps) {
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-2">
           <StockLogo symbol={stock.symbol} logo={stock.logo} />
-          <span className="text-sm font-medium text-meristem-grey-800">
+          <span className="text-xs font-medium text-meristem-grey-600">
             {stock.name}
           </span>
         </div>
@@ -54,8 +54,8 @@ export function StockCard({ stock, className }: StockCardProps) {
 
       <div className="mt-4 flex items-end justify-between">
         <div>
-          <p className="text-xs text-meristem-grey-500">Current Value</p>
-          <p className="text-lg font-bold text-meristem-grey-900">
+          <p className="text-xs text-meristem-grey-300">Current Value</p>
+          <p className="text-lg font-medium text-meristem-grey-900">
             ₦
             {stock.currentValue.toLocaleString("en-NG", {
               minimumFractionDigits: 2,

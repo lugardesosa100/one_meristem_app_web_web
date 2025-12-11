@@ -333,7 +333,7 @@ export function MSBLHomeContent() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
       >
-        <h1 className="mb-4 text-xl font-semibold text-meristem-grey-800 dark:text-white">
+        <h1 className="mb-4 text-xl font-medium text-meristem-grey-500 dark:text-meristem-purple-50">
           My Portfolio
         </h1>
         <PortfolioStocksScroll stocks={portfolioStocks} />

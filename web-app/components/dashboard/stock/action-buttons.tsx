@@ -19,7 +19,7 @@ export function ActionButtons({
     <div className={cn("flex gap-3", className)}>
       <Button
         onClick={onBuy}
-        className="flex-1 h-12 rounded-lg bg-[var(--subsidiary-primary)] text-white hover:bg-[var(--subsidiary-primary-dark)]"
+        className="flex-1 h-12 text-xs rounded-lg bg-[var(--subsidiary-primary)] text-white hover:bg-[var(--subsidiary-primary-dark)]"
       >
         <Plus className="size-5" />
         Buy
@@ -27,7 +27,7 @@ export function ActionButtons({
       <Button
         onClick={onSell}
         variant="outline"
-        className="flex-1 h-12 rounded-lg border-error text-error hover:bg-error/10 hover:text-error"
+        className="flex-1 h-12 text-xs rounded-lg border-error text-error hover:bg-error/10 hover:text-error"
       >
         <Minus className="size-5" />
         Sell
@@ -35,4 +35,3 @@ export function ActionButtons({
     </div>
   );
 }
-
