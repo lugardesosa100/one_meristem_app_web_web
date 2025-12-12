@@ -88,7 +88,7 @@ export function SellStocksContent() {
 
   return (
     <motion.div
-      className="w-full max-w-[838px] space-y-4 sm:space-y-6 xl:mx-auto"
+      className="w-full max-w-[838px] space-y-4 sm:space-y-6 xl:mx-auto xl:max-w-[900px] 2xl:max-w-[1100px]"
       initial="initial"
       animate="animate"
       variants={staggerChildren}

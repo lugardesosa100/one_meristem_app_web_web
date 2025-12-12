@@ -27,7 +27,7 @@ export function StockListingCard({
     <div
       onClick={onClick}
       className={cn(
-        "flex w-full cursor-pointer items-center gap-2 rounded-xl p-3 transition-all sm:gap-3 md:max-w-[400px] md:hover:scale-[1.02]",
+        "flex w-full cursor-pointer items-center gap-2 rounded-xl p-3 transition-all sm:gap-3 md:hover:scale-[1.02]",
         "bg-meristem-grey-75 border border-dark-150/50",
         "dark:bg-dark-700 dark:border-dark-500",
         className
