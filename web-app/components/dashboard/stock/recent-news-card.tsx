@@ -16,15 +16,14 @@ function NewsItemCard({ item, isLast }: { item: NewsItem; isLast: boolean }) {
     <div
       className={cn(
         "flex gap-3 py-3",
-        !isLast &&
-          "border-b border-meristem-grey-150 dark:border-dark-800"
+        !isLast && "border-b border-meristem-grey-150 dark:border-dark-800"
       )}
     >
       <div className="min-w-0 flex-1">
-        <h4 className="line-clamp-2 text-sm font-medium text-meristem-grey-800 dark:text-white">
+        <h4 className="line-clamp-2 text-sm font-medium text-meristem-grey-500 dark:text-dark-100">
           {item.title}
         </h4>
-        <div className="mt-2 flex items-center gap-2 text-xs text-meristem-grey-400 dark:text-meristem-grey-500">
+        <div className="mt-2 flex items-center gap-2 text-xs text-meristem-grey-200 dark:text-dark-200">
           <span>{item.date}</span>
           <span>•</span>
           <a
@@ -60,26 +59,23 @@ export function RecentNewsCard({
   className,
 }: RecentNewsCardProps) {
   return (
-    <div
-      className={cn(
-        "rounded-2xl bg-msbl-green-50 p-5 dark:bg-dark-550",
-        className
-      )}
-      style={{ boxShadow: "1px -1px 9.7px 2px #9393930D" }}
-    >
-      <div className="flex items-center justify-between">
-        <h3 className="font-semibold text-meristem-grey-800 dark:text-white">
+    <div className={cn("flex flex-col", className)}>
+      <div className="mb-3 flex items-center justify-between">
+        <h3 className="text-sm font-medium text-meristem-grey-500 dark:text-dark-100">
           Recent News
         </h3>
         <button
           onClick={onSeeMore}
-          className="text-sm font-medium text-meristem-grey-500 transition-colors hover:text-(--subsidiary-primary) dark:text-meristem-grey-400"
+          className="text-xs text-meristem-grey-400 transition-colors hover:text-(--subsidiary-primary) dark:text-dark-200"
         >
           See more
         </button>
       </div>
 
-      <div className="mt-3">
+      <div
+        className="rounded-2xl bg-msbl-green-50 p-5 dark:bg-dark-550"
+        style={{ boxShadow: "1px -1px 9.7px 2px #9393930D" }}
+      >
         {news.map((item, index) => (
           <NewsItemCard
             key={item.id}

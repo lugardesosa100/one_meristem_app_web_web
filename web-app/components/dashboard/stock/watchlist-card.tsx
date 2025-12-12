@@ -61,16 +61,16 @@ export function WatchlistCard({
                   )}
                 </div>
                 <div>
-                  <p className="font-semibold text-meristem-grey-800 dark:text-white">
+                  <p className="font-semibold text-sm text-meristem-grey-700 dark:text-dark-100">
                     {item.symbol}
                   </p>
-                  <p className="text-xs text-meristem-grey-400 dark:text-meristem-grey-500">
+                  <p className="text-xs text-meristem-grey-400 dark:text-dark-200">
                     {item.name}
                   </p>
                 </div>
               </div>
               <div className="text-right">
-                <p className="font-semibold text-meristem-grey-800 dark:text-white">
+                <p className="font-semibold text-sm text-meristem-grey-600 dark:text-dark-100">
                   ₦
                   {item.price.toLocaleString("en-NG", {
                     minimumFractionDigits: 2,
@@ -79,7 +79,7 @@ export function WatchlistCard({
                 <div
                   className={cn(
                     "flex items-center justify-end gap-1 text-xs font-medium",
-                    isPositive ? "text-msbl-green" : "text-error"
+                    isPositive ? "text-msbl-green-300" : "text-error"
                   )}
                 >
                   <TriangleIcon
