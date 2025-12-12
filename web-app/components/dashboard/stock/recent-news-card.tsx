@@ -16,7 +16,8 @@ function NewsItemCard({ item, isLast }: { item: NewsItem; isLast: boolean }) {
     <div
       className={cn(
         "flex gap-3 py-3",
-        !isLast && "border-b border-meristem-grey-150 dark:border-[#0F0E13]"
+        !isLast &&
+          "border-b border-meristem-grey-150 dark:border-dark-800"
       )}
     >
       <div className="min-w-0 flex-1">
@@ -61,7 +62,7 @@ export function RecentNewsCard({
   return (
     <div
       className={cn(
-        "rounded-2xl bg-msbl-green-50 p-5 dark:bg-[#2A2A2A]",
+        "rounded-2xl bg-msbl-green-50 p-5 dark:bg-dark-550",
         className
       )}
       style={{ boxShadow: "1px -1px 9.7px 2px #9393930D" }}

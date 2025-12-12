@@ -89,7 +89,7 @@ export function SignUpForm() {
             <Field>
               <FieldLabel
                 htmlFor="firstName"
-                className="text-meristem-grey-400 dark:text-[#9E9E9E]"
+                className="text-meristem-grey-400 dark:text-dark-200"
               >
                 First Name<span className="text-error">*</span>
               </FieldLabel>
@@ -110,7 +110,7 @@ export function SignUpForm() {
             <Field>
               <FieldLabel
                 htmlFor="lastName"
-                className="text-meristem-grey-400 dark:text-[#9E9E9E]"
+                className="text-meristem-grey-400 dark:text-dark-200"
               >
                 Last Name<span className="text-error">*</span>
               </FieldLabel>
@@ -131,7 +131,7 @@ export function SignUpForm() {
             <Field>
               <FieldLabel
                 htmlFor="email"
-                className="text-meristem-grey-400 dark:text-[#9E9E9E]"
+                className="text-meristem-grey-400 dark:text-dark-200"
               >
                 Email Address<span className="text-error">*</span>
               </FieldLabel>
@@ -153,7 +153,7 @@ export function SignUpForm() {
             <Field>
               <FieldLabel
                 htmlFor="phoneNumber"
-                className="text-meristem-grey-400 dark:text-[#9E9E9E]"
+                className="text-meristem-grey-400 dark:text-dark-200"
               >
                 Phone Number<span className="text-error">*</span>
               </FieldLabel>
@@ -174,7 +174,7 @@ export function SignUpForm() {
             <Field>
               <FieldLabel
                 htmlFor="referralCode"
-                className="text-meristem-grey-400 dark:text-[#9E9E9E]"
+                className="text-meristem-grey-400 dark:text-dark-200"
               >
                 Referral Code{" "}
                 <span className="text-meristem-grey-300 font-normal">
@@ -214,7 +214,7 @@ export function SignUpForm() {
                   I agree to the{" "}
                   <Link
                     href="/terms"
-                    className="font-medium text-[#009E5D] hover:underline dark:text-[#009E5D]"
+                    className="font-medium text-dark-green-200 hover:underline dark:text-dark-green-200"
                   >
                     Terms of Use
                   </Link>
@@ -229,7 +229,7 @@ export function SignUpForm() {
           <motion.div variants={staggerItem}>
             <Button
               type="submit"
-              className="mt-2 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 dark:bg-[#009E5D] dark:text-white dark:hover:bg-[#009E5D]/90 dark:disabled:bg-[#3E3E3E] disabled:opacity-100 h-12"
+              className="mt-2 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350 disabled:opacity-100 h-12"
               disabled={isPending}
             >
               {isPending ? (

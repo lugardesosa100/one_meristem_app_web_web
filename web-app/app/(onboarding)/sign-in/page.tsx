@@ -7,7 +7,7 @@ export default function SignInPage() {
     <OnboardingPageContent
       leftContent={
         <>
-          <p className="text-2xl font-medium text-meristem-grey-600 dark:text-[#F2F2F2] 2xl:text-5xl">
+          <p className="text-2xl font-medium text-meristem-grey-600 dark:text-dark-50 2xl:text-5xl">
             Sign in to continue
           </p>
           <p className="text-sm text-meristem-grey-200 dark:text-meristem-grey-200 2xl:text-lg">
@@ -23,7 +23,7 @@ export default function SignInPage() {
               New here?{" "}
               <Link
                 href="/sign-up"
-                className="font-medium text-meristem-green hover:underline dark:text-[#009E5D]"
+                className="font-medium text-meristem-green hover:underline dark:text-dark-green-200"
               >
                 Create an account
               </Link>

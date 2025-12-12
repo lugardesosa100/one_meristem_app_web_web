@@ -6,7 +6,7 @@ import Link from "next/link";
 export function OnboardingFooter() {
   return (
     <motion.footer
-      className="relative z-10 border-meristem-grey-200 dark:border-meristem-grey-700 bg-white dark:bg-[#181818]"
+      className="relative z-10 border-meristem-grey-200 dark:border-meristem-grey-700 bg-white dark:bg-dark-700"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5, delay: 0.4 }}
@@ -19,13 +19,13 @@ export function OnboardingFooter() {
           <div className="flex items-center gap-6">
             <Link
               href="/privacy-policy"
-              className="text-sm font-medium text-[#00643C] hover:underline dark:text-[#009E5D]"
+              className="text-sm font-medium text-meristem-green hover:underline dark:text-dark-green-200"
             >
               Privacy Policy
             </Link>
             <Link
               href="/terms-conditions"
-              className="text-sm font-medium text-[#00643C] hover:underline dark:text-[#009E5D]"
+              className="text-sm font-medium text-meristem-green hover:underline dark:text-dark-green-200"
             >
               Terms & Conditions
             </Link>

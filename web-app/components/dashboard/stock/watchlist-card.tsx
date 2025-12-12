@@ -19,7 +19,7 @@ export function WatchlistCard({
   return (
     <div
       className={cn(
-        "rounded-2xl bg-meristem-grey-75 p-5 dark:border dark:border-[#2C2C2C] dark:bg-[#181818]",
+        "rounded-2xl bg-meristem-grey-75 p-5 dark:border dark:border-dark-500 dark:bg-dark-700",
         className
       )}
     >
@@ -29,7 +29,7 @@ export function WatchlistCard({
         </h3>
         <button
           onClick={onAddNew}
-          className="flex h-7 items-center gap-1 rounded-[16px] bg-msbl-green-100 px-3 text-[10px] text-meristem-grey-800 dark:bg-[#289C6B26] dark:text-[#D4D4D4]"
+          className="flex h-7 items-center gap-1 rounded-[16px] bg-msbl-green-100 px-3 text-[10px] text-meristem-grey-800 dark:bg-dark-green-100/15 dark:text-dark-100"
         >
           <Plus className="size-3" />
           Add New
@@ -42,7 +42,7 @@ export function WatchlistCard({
           return (
             <div
               key={item.symbol}
-              className="flex items-center justify-between rounded-xl bg-white p-3 transition-colors dark:bg-[#2A2A2A]"
+              className="flex items-center justify-between rounded-xl bg-white p-3 transition-colors dark:bg-dark-550"
             >
               <div className="flex items-center gap-3">
                 <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-meristem-grey-100 dark:bg-meristem-grey-800">

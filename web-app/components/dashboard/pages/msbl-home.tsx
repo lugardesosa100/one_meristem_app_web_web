@@ -94,7 +94,7 @@ const portfolioData: PortfolioData = {
   bestProfitStock: {
     symbol: "OANDO",
     name: "Oando Plc.",
-    logo: "/images/stocks/oando.png",
+    logo: "/images/oando-logo.jpg",
   },
 };
 

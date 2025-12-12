@@ -140,7 +140,7 @@ function NotificationButton({ isMobile }: { isMobile: boolean }) {
         className={`${
           isMobile
             ? "size-6 text-meristem-grey-600 dark:text-meristem-grey-300"
-            : "size-5 text-meristem-green dark:text-[#009E5D] lg:size-6"
+            : "size-5 text-meristem-green dark:text-dark-green-200 lg:size-6"
         }`}
       />
       <span
@@ -197,7 +197,7 @@ export function DashboardHeader() {
 
   return (
     <motion.header
-      className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-meristem-grey-150 bg-white px-4 dark:border-[#484848] dark:bg-[#0F0E13] lg:h-20 lg:px-8"
+      className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-meristem-grey-150 bg-white px-4 dark:border-dark-300 dark:bg-dark-800 lg:h-20 lg:px-8"
       {...headerSlideDown}
     >
       <div className="flex items-center gap-4">

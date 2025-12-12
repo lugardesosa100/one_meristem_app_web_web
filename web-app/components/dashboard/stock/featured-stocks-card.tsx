@@ -17,10 +17,10 @@ function FeaturedStockItem({ stock }: { stock: Stock }) {
     stock.sparklineData?.map((value, index) => ({ index, value })) || [];
 
   return (
-    <div className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-meristem-grey-150 bg-[#FBFBFB] p-3 transition-colors dark:border-[#2C2C2C] dark:bg-[#181818] xs:gap-2 xs:p-3 sm:p-4">
+    <div className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-meristem-grey-150 bg-meristem-grey-350 p-3 transition-colors dark:border-dark-500 dark:bg-dark-700 xs:gap-2 xs:p-3 sm:p-4">
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-center gap-2 xs:gap-2 sm:gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-meristem-grey-100 dark:bg-meristem-grey-800 xs:size-10 sm:size-12">
+          <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full xs:size-10 sm:size-12">
             {stock.logo ? (
               <Image
                 src={stock.logo}
@@ -36,17 +36,17 @@ function FeaturedStockItem({ stock }: { stock: Stock }) {
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-meristem-grey-800 dark:text-white xs:text-sm sm:text-base">
+            <p className="truncate text-sm text-meristem-grey-700 dark:text-dark-100 xs:text-sm sm:text-base">
               {stock.symbol}
             </p>
-            <p className="truncate text-xs text-meristem-grey-400 dark:text-meristem-grey-500">
+            <p className="truncate text-xs text-meristem-grey-400 dark:text-dark-200">
               {stock.name}
             </p>
           </div>
         </div>
 
         <div className="mt-3 flex flex-wrap items-baseline gap-2 xs:mt-3 xs:gap-2 sm:mt-4">
-          <p className="text-base font-semibold text-meristem-grey-800 dark:text-white xs:text-base sm:text-lg">
+          <p className="text-sm font-medium text-meristem-grey-600 dark:text-dark-100 xs:text-sm sm:text-sm">
             ₦
             {stock.currentPrice.toLocaleString("en-NG", {
               minimumFractionDigits: 2,
@@ -54,8 +54,8 @@ function FeaturedStockItem({ stock }: { stock: Stock }) {
           </p>
           <p
             className={cn(
-              "text-xs font-medium xs:text-xs sm:text-sm",
-              isPositive ? "text-msbl-green" : "text-error"
+              "text-[10px] font-medium xs:text-[10px] sm:text-[10px]",
+              isPositive ? "text-msbl-green-300" : "text-error"
             )}
           >
             {isPositive ? "+" : "-"}₦{Math.abs(stock.change).toFixed(2)} (
@@ -111,12 +111,12 @@ export function FeaturedStocksCard({
   return (
     <div className={cn("space-y-4", className)}>
       <div className="flex items-center justify-between">
-        <h3 className="font-semibold text-meristem-grey-800 dark:text-white">
+        <h3 className="text-sm text-meristem-grey-500 dark:text-dark-100">
           Featured Stocks
         </h3>
         <button
           onClick={onSeeMore}
-          className="text-sm font-medium text-meristem-grey-500 transition-colors hover:text-[var(--subsidiary-primary)] dark:text-meristem-grey-400"
+          className="text-xs font-medium text-meristem-grey-500 transition-colors hover:text-[var(--subsidiary-primary)] dark:text-dark-200"
         >
           See more
         </button>
