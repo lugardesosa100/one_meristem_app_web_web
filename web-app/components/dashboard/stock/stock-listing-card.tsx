@@ -1,18 +1,21 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Area, AreaChart, ResponsiveContainer } from "recharts";
 import type { StockListing } from "@/data/stocks-mock-data";
 
 interface StockListingCardProps {
   stock: StockListing;
+  href?: string;
   onClick?: () => void;
   className?: string;
 }
 
 export function StockListingCard({
   stock,
+  href,
   onClick,
   className,
 }: StockListingCardProps) {
@@ -23,16 +26,8 @@ export function StockListingCard({
     value,
   }));
 
-  return (
-    <div
-      onClick={onClick}
-      className={cn(
-        "flex w-full cursor-pointer items-center gap-2 rounded-xl p-3 transition-all sm:gap-3 md:hover:scale-[1.02]",
-        "bg-meristem-grey-75 border border-dark-150/50",
-        "dark:bg-dark-700 dark:border-dark-500",
-        className
-      )}
-    >
+  const cardContent = (
+    <>
       <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white sm:size-12 dark:bg-dark-500">
         <Image
           src={stock.logo}
@@ -110,6 +105,38 @@ export function StockListingCard({
           {Math.abs(stock.changePercent).toFixed(2)}%
         </p>
       </div>
+    </>
+  );
+
+  const defaultHref = `/msbl/buy-stocks/${stock.symbol}`;
+
+  if (href !== undefined || !onClick) {
+    return (
+      <Link
+        href={href ?? defaultHref}
+        className={cn(
+          "flex w-full items-center gap-2 rounded-xl p-3 transition-all sm:gap-3 md:hover:scale-[1.02]",
+          "bg-meristem-grey-75 border border-dark-150/50",
+          "dark:bg-dark-700 dark:border-dark-500",
+          className
+        )}
+      >
+        {cardContent}
+      </Link>
+    );
+  }
+
+  return (
+    <div
+      onClick={onClick}
+      className={cn(
+        "flex w-full cursor-pointer items-center gap-2 rounded-xl p-3 transition-all sm:gap-3 md:hover:scale-[1.02]",
+        "bg-meristem-grey-75 border border-dark-150/50",
+        "dark:bg-dark-700 dark:border-dark-500",
+        className
+      )}
+    >
+      {cardContent}
     </div>
   );
 }
