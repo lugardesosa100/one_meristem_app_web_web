@@ -24,7 +24,7 @@ export default async function StockDetailPage({
   const stockDetails = getStockDetails(upperSymbol);
 
   if (!stockDetails) {
-    notFound();
+  notFound();
   }
 
   return <StockDetailContent symbol={upperSymbol} />;
