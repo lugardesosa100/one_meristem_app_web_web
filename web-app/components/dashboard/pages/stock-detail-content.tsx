@@ -50,12 +50,25 @@ const timePeriods: { id: StockTimePeriod; label: string }[] = [
   { id: "All", label: "All" },
 ];
 
+const periodDisplayLabels: Record<StockTimePeriod, string> = {
+  "1D": "Past day",
+  "1W": "Past week",
+  "1M": "Past month",
+  "6M": "Past 6 months",
+  "1Y": "Past year",
+  "5Y": "Past 5 years",
+  All: "All time",
+};
+
 const quickActions = [
   { icon: ArrowLeftRight, label: "Set Price Alert" },
   { icon: FileText, label: "Details of Financials" },
   { icon: BarChart3, label: "Compare Stocks" },
   { icon: History, label: "Trade History" },
 ];
+
+const CHART_BOX_SHADOW =
+  "0px 0px 0px 0px #00000003, 0px 12.73px 26.73px 0px #00000003, 0px 48.38px 48.38px 0px #00000003, 0px 109.48px 66.2px 0px #00000003, 0px 194.77px 77.65px 0px #00000000, 0px 304.25px 85.29px 0px #00000000";
 
 const chartConfig = {
   price: {
@@ -82,6 +95,21 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
 
   const stockDetails = useMemo(() => getStockDetails(symbol), [symbol]);
 
+  const chartData = useMemo(
+    () => stockDetails?.chartData[selectedPeriod] ?? [],
+    [stockDetails, selectedPeriod]
+  );
+
+  const periodChangePercent = useMemo(() => {
+    if (!stockDetails) return 0;
+    const defaultPercent =
+      stock?.changePercent ?? stockDetails.stats.percentageChange;
+    if (chartData.length < 2) return defaultPercent;
+    const firstPrice = chartData[0].price;
+    const lastPrice = chartData[chartData.length - 1].price;
+    return ((lastPrice - firstPrice) / firstPrice) * 100;
+  }, [chartData, stock?.changePercent, stockDetails]);
+
   if (!stockDetails) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
@@ -93,14 +121,11 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
   }
 
   const displayPrice = stock?.price ?? stockDetails.stats.closingPrice;
-  const displayChangePercent =
-    stock?.changePercent ?? stockDetails.stats.percentageChange;
   const displayFullName = stock?.fullName ?? stockDetails.about.split(".")[0];
   const displayLogo = stock?.logo ?? "/images/default-avatar.png";
 
-  const isPositive = displayChangePercent > 0;
-  const changeAmount = (displayPrice * Math.abs(displayChangePercent)) / 100;
-  const chartData = stockDetails.chartData[selectedPeriod];
+  const isPositive = periodChangePercent > 0;
+  const changeAmount = (displayPrice * Math.abs(periodChangePercent)) / 100;
 
   return (
     <motion.div
@@ -122,11 +147,12 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
         <div className="space-y-4 lg:space-y-6">
           <motion.div
             variants={contentFadeIn}
-            className="rounded-xl border border-dark-150/50 bg-white p-4 sm:p-6 dark:border-dark-500 dark:bg-dark-700"
+            className="rounded-xl border border-meristem-grey-150 bg-white p-4 sm:p-6 dark:border-dark-500 dark:bg-dark-700"
+            style={{ boxShadow: CHART_BOX_SHADOW }}
           >
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-meristem-grey-75 sm:size-14 dark:bg-dark-500">
+                <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-400 sm:size-14 dark:bg-dark-550">
                   <Image
                     src={displayLogo}
                     alt={symbol}
@@ -138,7 +164,7 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
               </div>
               <button
                 onClick={() => setIsFavorite(!isFavorite)}
-                className="rounded-full p-2 transition-colors hover:bg-meristem-grey-150 dark:hover:bg-dark-500"
+                className="rounded-full bg-msbl-green-50 p-2 transition-colors hover:bg-msbl-green-100 dark:bg-dark-550 dark:hover:bg-dark-500"
               >
                 <Star
                   className={cn(
@@ -152,10 +178,10 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
             </div>
 
             <div className="mt-3">
-              <p className="text-sm text-meristem-grey-500 dark:text-dark-100">
+              <p className="text-sm text-meristem-grey-300 dark:text-dark-200">
                 {displayFullName}
               </p>
-              <p className="mt-1 text-2xl font-semibold text-meristem-grey-700 sm:text-3xl dark:text-white">
+              <p className="mt-1 text-2xl font-semibold text-meristem-grey-500 sm:text-3xl dark:text-dark-100">
                 ₦
                 {displayPrice.toLocaleString("en-NG", {
                   minimumFractionDigits: 2,
@@ -168,26 +194,26 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
                     isPositive ? "text-msbl-green-300" : "text-error"
                   )}
                 >
-                  {isPositive ? "▲" : "▼"} +₦{changeAmount.toFixed(2)} (
-                  {isPositive ? "+" : ""}
-                  {displayChangePercent.toFixed(2)}%)
+                  {isPositive ? "▲" : "▼"} {isPositive ? "+" : "-"}₦
+                  {changeAmount.toFixed(2)} ({isPositive ? "+" : ""}
+                  {periodChangePercent.toFixed(2)}%)
                 </span>
-                <span className="text-xs text-meristem-grey-400 dark:text-dark-200">
-                  • Past week
+                <span className="text-xs text-meristem-grey-500 dark:text-dark-100">
+                  • {periodDisplayLabels[selectedPeriod]}
                 </span>
               </div>
             </div>
 
-            <div className="scrollbar-hide mt-4 flex items-center gap-2 overflow-x-auto sm:mt-6">
+            <div className="scrollbar-hide mt-4 flex items-center gap-1.5 overflow-x-auto sm:mt-6 sm:gap-2">
               {timePeriods.map((period) => (
                 <button
                   key={period.id}
                   onClick={() => setSelectedPeriod(period.id)}
                   className={cn(
-                    "shrink-0 rounded-full px-3 py-1.5 text-[10px] font-medium transition-all sm:px-4 sm:py-2 sm:text-xs",
+                    "shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-medium transition-all sm:px-3 sm:py-1.5",
                     selectedPeriod === period.id
-                      ? "bg-[var(--subsidiary-primary)] text-white"
-                      : "bg-meristem-grey-150 text-meristem-grey-500 hover:bg-meristem-grey-200 dark:bg-dark-500 dark:text-dark-100 dark:hover:bg-dark-400"
+                      ? "border-transparent bg-msbl-green-400 text-meristem-grey-350 dark:bg-dark-green-100 dark:text-dark-100"
+                      : "border-meristem-grey-150 bg-transparent text-meristem-grey-200 hover:bg-meristem-grey-50 dark:border-dark-400 dark:text-dark-200 dark:hover:bg-meristem-grey-800"
                   )}
                 >
                   {period.label}
@@ -285,27 +311,28 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
 
           <motion.div
             variants={contentFadeIn}
-            className="rounded-xl border border-dark-150/50 bg-white p-4 sm:p-6 dark:border-dark-500 dark:bg-dark-700"
+            className="rounded-xl border-0 bg-meristem-grey-75 p-4 shadow-[1px_1px_7px_0px_#00000012,0px_10px_20px_0px_#0000000A] sm:p-6 dark:border dark:border-dark-500 dark:bg-dark-700 dark:shadow-[1px_1px_7px_0px_#00000012,0px_10px_20px_0px_#0000000A]"
           >
-            <h3 className="text-sm font-medium text-meristem-grey-700 sm:text-base dark:text-white">
+            <h3 className="text-sm font-medium text-meristem-grey-700 sm:text-base dark:text-dark-100">
               About {symbol}
             </h3>
-            <p className="mt-2 text-xs leading-relaxed text-meristem-grey-500 sm:mt-3 sm:text-sm dark:text-dark-200">
+            <p className="mt-2 text-xs leading-relaxed text-meristem-grey-400 sm:mt-3 sm:text-sm dark:text-dark-200">
               {stockDetails.about}
             </p>
           </motion.div>
 
           <motion.div
             variants={contentFadeIn}
-            className="rounded-xl border border-dark-150/50 bg-white p-4 sm:p-6 dark:border-dark-500 dark:bg-dark-700"
+            className="rounded-xl border border-meristem-grey-150 bg-white p-4 sm:p-6 dark:border-[#2C2C2C] dark:bg-dark-700"
+            style={{ boxShadow: CHART_BOX_SHADOW }}
           >
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-medium text-meristem-grey-700 sm:text-base dark:text-white">
+              <h3 className="text-sm font-medium text-meristem-grey-400 sm:text-base dark:text-dark-100">
                 Stats
               </h3>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button className="text-meristem-grey-400 transition-colors hover:text-meristem-grey-600 dark:text-dark-200 dark:hover:text-dark-100">
+                  <button className="text-[#00643C] transition-colors hover:text-[#004d2e] dark:text-[#289C6B] dark:hover:text-[#33b37d]">
                     <Info className="size-4" />
                   </button>
                 </TooltipTrigger>
@@ -394,7 +421,8 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
         <div className="hidden space-y-4 lg:block lg:space-y-6">
           <motion.div
             variants={contentFadeIn}
-            className="rounded-xl border border-dark-150/50 bg-white p-6 dark:border-dark-500 dark:bg-dark-700"
+            className="rounded-xl border border-meristem-grey-150 bg-white p-6 dark:border-dark-500 dark:bg-dark-700"
+            style={{ boxShadow: "0px 6px 12px 0px #0000000A" }}
           >
             <h3 className="text-base font-medium text-meristem-grey-700 dark:text-white">
               Quick Actions
@@ -408,28 +436,28 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
                 />
               ))}
             </div>
+          </motion.div>
 
-            <div className="mt-6 flex gap-3">
-              <Button
-                asChild
-                className="h-12 flex-1 rounded-lg bg-[var(--subsidiary-primary)] text-sm font-medium text-white hover:bg-[var(--subsidiary-primary-dark)]"
-              >
-                <Link href="/msbl/buy-stocks">
-                  <Plus className="mr-2 size-4" />
-                  Buy More
-                </Link>
-              </Button>
-              <Button
-                asChild
-                variant="outline"
-                className="h-12 flex-1 rounded-lg border-error text-sm font-medium text-error hover:bg-error/10 hover:text-error"
-              >
-                <Link href="/msbl/sell-stocks">
-                  <Minus className="mr-2 size-4" />
-                  Sell
-                </Link>
-              </Button>
-            </div>
+          <motion.div variants={contentFadeIn} className="flex gap-3">
+            <Button
+              asChild
+              className="h-12 flex-1 rounded-lg bg-[var(--subsidiary-primary)] text-sm font-medium text-white hover:bg-[var(--subsidiary-primary-dark)]"
+            >
+              <Link href="/msbl/buy-stocks">
+                <Plus className="mr-2 size-4" />
+                Buy More
+              </Link>
+            </Button>
+            <Button
+              asChild
+              variant="outline"
+              className="h-12 flex-1 rounded-lg border-error text-sm font-medium text-error hover:bg-error/10 hover:text-error"
+            >
+              <Link href="/msbl/sell-stocks">
+                <Minus className="mr-2 size-4" />
+                Sell
+              </Link>
+            </Button>
           </motion.div>
         </div>
       </div>
@@ -458,16 +486,16 @@ function QuickActionButton({
   label: string;
 }) {
   return (
-    <button className="flex w-full items-center justify-between rounded-lg border border-dark-150/50 bg-meristem-grey-75 p-3 transition-colors hover:bg-meristem-grey-150 sm:p-4 dark:border-dark-500 dark:bg-dark-650 dark:hover:bg-dark-500">
+    <button className="flex w-full items-center justify-between rounded-lg border border-meristem-grey-150 bg-white p-3 transition-colors hover:bg-meristem-grey-75 sm:p-4 dark:border-dark-500 dark:bg-dark-650 dark:hover:bg-dark-500">
       <div className="flex items-center gap-3">
         <div className="flex size-8 items-center justify-center rounded-lg bg-[var(--subsidiary-primary)]/10 sm:size-10">
           <Icon className="size-4 text-[var(--subsidiary-primary)] sm:size-5" />
         </div>
-        <span className="text-xs font-medium text-meristem-grey-700 sm:text-sm dark:text-white">
+        <span className="text-xs text-meristem-grey-500 sm:text-sm dark:text-dark-100">
           {label}
         </span>
       </div>
-      <ArrowUpRight className="size-4 text-meristem-grey-400 dark:text-dark-200" />
+      <ArrowUpRight className="size-4 text-meristem-grey-500 dark:text-dark-100" />
     </button>
   );
 }

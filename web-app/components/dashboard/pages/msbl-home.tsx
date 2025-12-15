@@ -20,7 +20,7 @@ import {
 
 const portfolioStocks: PortfolioStock[] = [
   {
-    symbol: "JAIZ",
+    symbol: "JAIZBANK",
     name: "Jaiz Bank Plc.",
     logo: "/images/jaiz-bank-logo.png",
     currentPrice: 45.09,
@@ -70,7 +70,7 @@ const portfolioStocks: PortfolioStock[] = [
     backgroundColor: "#D0F8B7",
   },
   {
-    symbol: "DANGOTE",
+    symbol: "DANGCEM",
     name: "Dangote Cement",
     logo: "/images/dangote-logo.png",
     currentPrice: 425.0,
