@@ -3,7 +3,7 @@
 # Stages: Build changed service → Deploy with rollback support
 # =====================================================
 
-name: Deployment of One_Meristem_App Frontend Web to Huawei Cloud
+name: Deployment of One Meristem App Frontend Web to Huawei Cloud
 
 on:
   push:
@@ -380,23 +380,6 @@ jobs:
               echo "Docker Compose already installed: \$(docker-compose --version 2>/dev/null || docker compose version)"
           fi
           
-          ##############################################
-          # 4. Install Docker Buildx if missing
-          ##############################################
-          if ! docker buildx version &> /dev/null; then
-              echo "Docker Buildx not found. Installing..."
-              curl -L "https://github.com/docker/buildx/releases/download/v0.10.0/buildx-v0.10.0.linux-amd64" -o buildx
-              chmod +x buildx
-              sudo mv buildx /usr/local/bin/docker-buildx
-          
-              # Register buildx plugin
-              mkdir -p ~/.docker/cli-plugins/
-              sudo ln -sf /usr/local/bin/docker-buildx ~/.docker/cli-plugins/docker-buildx
-              echo "Buildx installed."
-          else
-              echo "Buildx already installed: \$(docker buildx version)"
-          fi
-          
           # Ensure current user is in docker group
           if ! groups | grep -q docker; then
               echo "Adding current user to docker group..."
@@ -408,7 +391,6 @@ jobs:
           echo "Installed versions:"
           echo "  Docker: \$(docker --version)"
           echo "  Docker Compose: \$(docker-compose --version 2>/dev/null || docker compose version)"
-          echo "  Docker Buildx: \$(docker buildx version)"
           echo "=========================================="
           
           echo "Building changed microservices..."
@@ -469,7 +451,7 @@ jobs:
           echo "=========================================="
           
           #############################################################
-          # SECTION 7. Build Node.js App using Packeto Buildpacks
+          # SECTION 7. Build Node.js App using Docker File
           #############################################################
           echo "========== Building Web App with Dockerfile =========="
           
