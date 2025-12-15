@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { ChartDataByPeriod, PortfolioData, TimePeriod } from "./types";
 import {
@@ -126,7 +127,10 @@ export function PortfolioChart({
               ~₦{portfolioData.avgMonthlyGrowthAmount}
             </p>
           </div>
-          <div>
+          <Link
+            href={`/msbl/buy-stocks/${portfolioData.bestProfitStock.symbol}`}
+            className="transition-all hover:scale-[1.02]"
+          >
             <p className="text-[10px] text-meristem-grey-400 dark:text-dark-200 xxs:text-xs">
               Best Profit Stock
             </p>
@@ -153,7 +157,7 @@ export function PortfolioChart({
             <p className="text-[10px] text-meristem-grey-400 dark:text-dark-200 xxs:text-xs">
               {portfolioData.bestProfitStock.name}
             </p>
-          </div>
+          </Link>
         </div>
       </div>
 
