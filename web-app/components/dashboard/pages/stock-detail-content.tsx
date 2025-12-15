@@ -82,7 +82,7 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
 
   const stockDetails = useMemo(() => getStockDetails(symbol), [symbol]);
 
-  if (!stock || !stockDetails) {
+  if (!stockDetails) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <p className="text-meristem-grey-400 dark:text-dark-200">
@@ -92,8 +92,14 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
     );
   }
 
-  const isPositive = stock.changePercent > 0;
-  const changeAmount = (stock.price * Math.abs(stock.changePercent)) / 100;
+  const displayPrice = stock?.price ?? stockDetails.stats.closingPrice;
+  const displayChangePercent =
+    stock?.changePercent ?? stockDetails.stats.percentageChange;
+  const displayFullName = stock?.fullName ?? stockDetails.about.split(".")[0];
+  const displayLogo = stock?.logo ?? "/images/default-avatar.png";
+
+  const isPositive = displayChangePercent > 0;
+  const changeAmount = (displayPrice * Math.abs(displayChangePercent)) / 100;
   const chartData = stockDetails.chartData[selectedPeriod];
 
   return (
@@ -107,7 +113,7 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
         <PageBreadcrumb
           items={[
             { label: "Buy Stocks", href: "/msbl/buy-stocks" },
-            { label: stock.symbol },
+            { label: symbol },
           ]}
         />
       </motion.div>
@@ -122,8 +128,8 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
               <div className="flex items-center gap-3">
                 <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-meristem-grey-75 sm:size-14 dark:bg-dark-500">
                   <Image
-                    src={stock.logo}
-                    alt={stock.symbol}
+                    src={displayLogo}
+                    alt={symbol}
                     width={56}
                     height={56}
                     className="size-10 object-contain sm:size-12"
@@ -147,11 +153,11 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
 
             <div className="mt-3">
               <p className="text-sm text-meristem-grey-500 dark:text-dark-100">
-                {stock.fullName}
+                {displayFullName}
               </p>
               <p className="mt-1 text-2xl font-semibold text-meristem-grey-700 sm:text-3xl dark:text-white">
                 ₦
-                {stock.price.toLocaleString("en-NG", {
+                {displayPrice.toLocaleString("en-NG", {
                   minimumFractionDigits: 2,
                 })}
               </p>
@@ -164,7 +170,7 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
                 >
                   {isPositive ? "▲" : "▼"} +₦{changeAmount.toFixed(2)} (
                   {isPositive ? "+" : ""}
-                  {stock.changePercent.toFixed(2)}%)
+                  {displayChangePercent.toFixed(2)}%)
                 </span>
                 <span className="text-xs text-meristem-grey-400 dark:text-dark-200">
                   • Past week
@@ -282,7 +288,7 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
             className="rounded-xl border border-dark-150/50 bg-white p-4 sm:p-6 dark:border-dark-500 dark:bg-dark-700"
           >
             <h3 className="text-sm font-medium text-meristem-grey-700 sm:text-base dark:text-white">
-              About {stock.symbol}
+              About {symbol}
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-meristem-grey-500 sm:mt-3 sm:text-sm dark:text-dark-200">
               {stockDetails.about}
@@ -305,7 +311,7 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
                 </TooltipTrigger>
                 <TooltipContent className="max-w-[200px] bg-meristem-grey-700 text-white dark:bg-dark-500">
                   <p className="text-xs">
-                    Real-time trading statistics for {stock.symbol}
+                    Real-time trading statistics for {symbol}
                   </p>
                 </TooltipContent>
               </Tooltip>

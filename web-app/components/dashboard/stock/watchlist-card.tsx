@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { WatchlistItem } from "./types";
 import { Plus, TriangleIcon } from "lucide-react";
@@ -40,9 +41,10 @@ export function WatchlistCard({
         {items.map((item) => {
           const isPositive = item.changePercent >= 0;
           return (
-            <div
+            <Link
               key={item.symbol}
-              className="flex items-center justify-between rounded-xl bg-white p-3 transition-colors dark:bg-dark-550"
+              href={`/msbl/buy-stocks/${item.symbol}`}
+              className="flex items-center justify-between rounded-xl bg-white p-3 transition-all hover:scale-[1.02] dark:bg-dark-550"
             >
               <div className="flex items-center gap-3">
                 <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-meristem-grey-100 dark:bg-meristem-grey-800">
@@ -61,7 +63,7 @@ export function WatchlistCard({
                   )}
                 </div>
                 <div>
-                  <p className="font-semibold text-sm text-meristem-grey-700 dark:text-dark-100">
+                  <p className="text-sm font-semibold text-meristem-grey-700 dark:text-dark-100">
                     {item.symbol}
                   </p>
                   <p className="text-xs text-meristem-grey-400 dark:text-dark-200">
@@ -70,7 +72,7 @@ export function WatchlistCard({
                 </div>
               </div>
               <div className="text-right">
-                <p className="font-semibold text-sm text-meristem-grey-600 dark:text-dark-100">
+                <p className="text-sm font-semibold text-meristem-grey-600 dark:text-dark-100">
                   ₦
                   {item.price.toLocaleString("en-NG", {
                     minimumFractionDigits: 2,
@@ -89,7 +91,7 @@ export function WatchlistCard({
                   {Math.abs(item.changePercent).toFixed(2)}%
                 </div>
               </div>
-            </div>
+            </Link>
           );
         })}
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { PortfolioStock } from "./types";
 import { Area, AreaChart, ResponsiveContainer } from "recharts";
@@ -36,9 +37,10 @@ export function StockCard({ stock, className }: StockCardProps) {
     stock.sparklineData?.map((value, index) => ({ index, value })) || [];
 
   return (
-    <div
+    <Link
+      href={`/msbl/buy-stocks/${stock.symbol}`}
       className={cn(
-        "flex w-[220px] shrink-0 flex-col rounded-xl p-4",
+        "flex w-[220px] shrink-0 flex-col rounded-xl p-4 transition-all hover:scale-[1.02]",
         className
       )}
       style={{ backgroundColor: stock.backgroundColor || "#C7F6E6" }}
@@ -109,6 +111,6 @@ export function StockCard({ stock, className }: StockCardProps) {
           )}
         </div>
       </div>
-    </div>
+    </Link>
   );
 }

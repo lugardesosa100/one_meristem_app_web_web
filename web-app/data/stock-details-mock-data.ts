@@ -169,6 +169,13 @@ export const stockDetailsData: Record<string, StockDetailData> = {
     stats: generateStats(36.95),
     chartData: generateChartData(36.95),
   },
+  JAIZ: {
+    symbol: "JAIZ",
+    about:
+      "Jaiz Bank Plc is Nigeria's first fully-fledged non-interest bank. It operates under Islamic banking principles, offering Sharia-compliant financial products and services.",
+    stats: generateStats(36.95),
+    chartData: generateChartData(36.95),
+  },
   UNILEVER: {
     symbol: "UNILEVER",
     about:
@@ -220,6 +227,13 @@ export const stockDetailsData: Record<string, StockDetailData> = {
   },
   DANGCEM: {
     symbol: "DANGCEM",
+    about:
+      "Dangote Cement Plc is Africa's largest cement producer. It operates cement plants across Africa and is a subsidiary of the Dangote Group.",
+    stats: generateStats(425.0),
+    chartData: generateChartData(425.0),
+  },
+  DANGOTE: {
+    symbol: "DANGOTE",
     about:
       "Dangote Cement Plc is Africa's largest cement producer. It operates cement plants across Africa and is a subsidiary of the Dangote Group.",
     stats: generateStats(425.0),
@@ -599,5 +613,6 @@ export const stockDetailsData: Record<string, StockDetailData> = {
 };
 
 export function getStockDetails(symbol: string): StockDetailData | null {
-  return stockDetailsData[symbol] || null;
+  const upperSymbol = symbol.toUpperCase();
+  return stockDetailsData[upperSymbol] || null;
 }

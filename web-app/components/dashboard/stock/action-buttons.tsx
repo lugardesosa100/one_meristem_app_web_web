@@ -28,8 +28,8 @@ export function ActionButtons({
         className="flex-1 h-12 text-xs rounded-lg bg-[var(--subsidiary-primary)] text-white hover:bg-[var(--subsidiary-primary-dark)]"
       >
         <Link href={buyHref}>
-          <Plus className="size-5" />
-          Buy
+        <Plus className="size-5" />
+        Buy
         </Link>
       </Button>
       <Button
@@ -39,8 +39,8 @@ export function ActionButtons({
         className="flex-1 h-12 text-xs rounded-lg border-error text-error hover:bg-error/10 hover:text-error"
       >
         <Link href={sellHref}>
-          <Minus className="size-5" />
-          Sell
+        <Minus className="size-5" />
+        Sell
         </Link>
       </Button>
     </div>

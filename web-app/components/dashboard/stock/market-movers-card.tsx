@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { MarketMover } from "./types";
 import { TriangleIcon } from "lucide-react";
@@ -21,7 +22,10 @@ function MoverItem({
   const isGainer = type === "gainer";
 
   return (
-    <div className="flex h-[85px] w-[120px] shrink-0 flex-col items-center justify-center rounded-xl border border-meristem-grey-150 bg-white p-2 dark:border-dark-500 dark:bg-meristem-grey-900">
+    <Link
+      href={`/msbl/buy-stocks/${mover.symbol}`}
+      className="flex h-[85px] w-[120px] shrink-0 flex-col items-center justify-center rounded-xl border border-meristem-grey-150 bg-white p-2 transition-all hover:scale-[1.02] dark:border-dark-500 dark:bg-meristem-grey-900"
+    >
       <div
         className={cn(
           "flex items-center gap-1 text-sm font-medium",
@@ -58,7 +62,7 @@ function MoverItem({
           </p>
         </div>
       </div>
-    </div>
+    </Link>
   );
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Stock } from "./types";
 import { Area, AreaChart, ResponsiveContainer } from "recharts";
@@ -17,7 +18,10 @@ function FeaturedStockItem({ stock }: { stock: Stock }) {
     stock.sparklineData?.map((value, index) => ({ index, value })) || [];
 
   return (
-    <div className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-meristem-grey-150 bg-meristem-grey-350 p-3 transition-colors dark:border-dark-500 dark:bg-dark-700 xs:gap-2 xs:p-3 sm:p-4">
+    <Link
+      href={`/msbl/buy-stocks/${stock.symbol}`}
+      className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-meristem-grey-150 bg-meristem-grey-350 p-3 transition-all hover:scale-[1.02] dark:border-dark-500 dark:bg-dark-700 xs:gap-2 xs:p-3 sm:p-4"
+    >
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-center gap-2 xs:gap-2 sm:gap-3">
           <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full xs:size-10 sm:size-12">
@@ -99,7 +103,7 @@ function FeaturedStockItem({ stock }: { stock: Stock }) {
           </ResponsiveContainer>
         </div>
       )}
-    </div>
+    </Link>
   );
 }
 

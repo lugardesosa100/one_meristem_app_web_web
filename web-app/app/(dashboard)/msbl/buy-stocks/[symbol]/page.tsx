@@ -1,5 +1,8 @@
 import { StockDetailContent } from "@/components/dashboard/pages/stock-detail-content";
-import { stocksData } from "@/data/stocks-mock-data";
+import {
+  getStockDetails,
+  stockDetailsData,
+} from "@/data/stock-details-mock-data";
 import { notFound } from "next/navigation";
 
 interface StockDetailPageProps {
@@ -7,8 +10,8 @@ interface StockDetailPageProps {
 }
 
 export async function generateStaticParams() {
-  return stocksData.map((stock) => ({
-    symbol: stock.symbol,
+  return Object.keys(stockDetailsData).map((symbol) => ({
+    symbol,
   }));
 }
 
@@ -16,11 +19,13 @@ export default async function StockDetailPage({
   params,
 }: StockDetailPageProps) {
   const { symbol } = await params;
-  const stock = stocksData.find((s) => s.symbol === symbol.toUpperCase());
+  const upperSymbol = symbol.toUpperCase();
 
-  if (!stock) {
+  const stockDetails = getStockDetails(upperSymbol);
+
+  if (!stockDetails) {
     notFound();
   }
 
-  return <StockDetailContent symbol={symbol.toUpperCase()} />;
+  return <StockDetailContent symbol={upperSymbol} />;
 }
