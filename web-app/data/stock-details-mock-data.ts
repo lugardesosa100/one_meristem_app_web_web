@@ -30,82 +30,178 @@ export interface StockDetailData {
   chartData: Record<StockTimePeriod, StockChartDataPoint[]>;
 }
 
+const seededRandom = (seed: number): number => {
+  const x = Math.sin(seed) * 10000;
+  return x - Math.floor(x);
+};
+
 const generateChartData = (
   basePrice: number,
   volatility: number = 0.05
 ): Record<StockTimePeriod, StockChartDataPoint[]> => {
-  const randomVariation = (price: number, vol: number) =>
-    price * (1 + (Math.random() - 0.5) * vol);
+  let seedCounter = Math.round(basePrice * 100);
+  const deterministicVariation = (price: number, vol: number) => {
+    seedCounter++;
+    const rand = seededRandom(seedCounter);
+    return price * (1 + (rand - 0.5) * vol);
+  };
 
   return {
     "1D": [
       {
         date: "Mon, 15",
-        price: randomVariation(basePrice, volatility),
+        price: deterministicVariation(basePrice, volatility),
         time: "9:00 am",
       },
       {
         date: "Tue, 16",
-        price: randomVariation(basePrice, volatility),
+        price: deterministicVariation(basePrice, volatility),
         time: "10:00 am",
       },
       {
         date: "Wed, 17",
-        price: randomVariation(basePrice, volatility),
+        price: deterministicVariation(basePrice, volatility),
         time: "11:00 am",
       },
       {
         date: "Thu, 18",
-        price: randomVariation(basePrice, volatility),
+        price: deterministicVariation(basePrice, volatility),
         time: "12:00 pm",
       },
       { date: "Fri, 19", price: basePrice, time: "10:35 am" },
     ],
     "1W": [
-      { date: "Mon, 15", price: randomVariation(basePrice * 0.96, volatility) },
-      { date: "Tue, 16", price: randomVariation(basePrice * 0.97, volatility) },
-      { date: "Wed, 17", price: randomVariation(basePrice * 0.98, volatility) },
-      { date: "Thu, 18", price: randomVariation(basePrice * 0.99, volatility) },
+      {
+        date: "Mon, 15",
+        price: deterministicVariation(basePrice * 0.96, volatility),
+      },
+      {
+        date: "Tue, 16",
+        price: deterministicVariation(basePrice * 0.97, volatility),
+      },
+      {
+        date: "Wed, 17",
+        price: deterministicVariation(basePrice * 0.98, volatility),
+      },
+      {
+        date: "Thu, 18",
+        price: deterministicVariation(basePrice * 0.99, volatility),
+      },
       { date: "Fri, 19", price: basePrice },
     ],
     "1M": [
-      { date: "Week 1", price: randomVariation(basePrice * 0.92, volatility) },
-      { date: "Week 2", price: randomVariation(basePrice * 0.95, volatility) },
-      { date: "Week 3", price: randomVariation(basePrice * 0.97, volatility) },
+      {
+        date: "Week 1",
+        price: deterministicVariation(basePrice * 0.92, volatility),
+      },
+      {
+        date: "Week 2",
+        price: deterministicVariation(basePrice * 0.95, volatility),
+      },
+      {
+        date: "Week 3",
+        price: deterministicVariation(basePrice * 0.97, volatility),
+      },
       { date: "Week 4", price: basePrice },
     ],
     "6M": [
-      { date: "Jun", price: randomVariation(basePrice * 0.85, volatility) },
-      { date: "Jul", price: randomVariation(basePrice * 0.88, volatility) },
-      { date: "Aug", price: randomVariation(basePrice * 0.9, volatility) },
-      { date: "Sep", price: randomVariation(basePrice * 0.93, volatility) },
-      { date: "Oct", price: randomVariation(basePrice * 0.96, volatility) },
+      {
+        date: "Jun",
+        price: deterministicVariation(basePrice * 0.85, volatility),
+      },
+      {
+        date: "Jul",
+        price: deterministicVariation(basePrice * 0.88, volatility),
+      },
+      {
+        date: "Aug",
+        price: deterministicVariation(basePrice * 0.9, volatility),
+      },
+      {
+        date: "Sep",
+        price: deterministicVariation(basePrice * 0.93, volatility),
+      },
+      {
+        date: "Oct",
+        price: deterministicVariation(basePrice * 0.96, volatility),
+      },
       { date: "Nov", price: basePrice },
     ],
     "1Y": [
-      { date: "Dec '24", price: randomVariation(basePrice * 0.75, volatility) },
-      { date: "Feb '25", price: randomVariation(basePrice * 0.8, volatility) },
-      { date: "Apr '25", price: randomVariation(basePrice * 0.85, volatility) },
-      { date: "Jun '25", price: randomVariation(basePrice * 0.9, volatility) },
-      { date: "Aug '25", price: randomVariation(basePrice * 0.95, volatility) },
+      {
+        date: "Dec '24",
+        price: deterministicVariation(basePrice * 0.75, volatility),
+      },
+      {
+        date: "Feb '25",
+        price: deterministicVariation(basePrice * 0.8, volatility),
+      },
+      {
+        date: "Apr '25",
+        price: deterministicVariation(basePrice * 0.85, volatility),
+      },
+      {
+        date: "Jun '25",
+        price: deterministicVariation(basePrice * 0.9, volatility),
+      },
+      {
+        date: "Aug '25",
+        price: deterministicVariation(basePrice * 0.95, volatility),
+      },
       { date: "Nov '25", price: basePrice },
     ],
     "5Y": [
-      { date: "2020", price: randomVariation(basePrice * 0.5, volatility) },
-      { date: "2021", price: randomVariation(basePrice * 0.6, volatility) },
-      { date: "2022", price: randomVariation(basePrice * 0.7, volatility) },
-      { date: "2023", price: randomVariation(basePrice * 0.85, volatility) },
-      { date: "2024", price: randomVariation(basePrice * 0.95, volatility) },
+      {
+        date: "2020",
+        price: deterministicVariation(basePrice * 0.5, volatility),
+      },
+      {
+        date: "2021",
+        price: deterministicVariation(basePrice * 0.6, volatility),
+      },
+      {
+        date: "2022",
+        price: deterministicVariation(basePrice * 0.7, volatility),
+      },
+      {
+        date: "2023",
+        price: deterministicVariation(basePrice * 0.85, volatility),
+      },
+      {
+        date: "2024",
+        price: deterministicVariation(basePrice * 0.95, volatility),
+      },
       { date: "2025", price: basePrice },
     ],
     All: [
-      { date: "2018", price: randomVariation(basePrice * 0.35, volatility) },
-      { date: "2019", price: randomVariation(basePrice * 0.45, volatility) },
-      { date: "2020", price: randomVariation(basePrice * 0.5, volatility) },
-      { date: "2021", price: randomVariation(basePrice * 0.6, volatility) },
-      { date: "2022", price: randomVariation(basePrice * 0.7, volatility) },
-      { date: "2023", price: randomVariation(basePrice * 0.85, volatility) },
-      { date: "2024", price: randomVariation(basePrice * 0.95, volatility) },
+      {
+        date: "2018",
+        price: deterministicVariation(basePrice * 0.35, volatility),
+      },
+      {
+        date: "2019",
+        price: deterministicVariation(basePrice * 0.45, volatility),
+      },
+      {
+        date: "2020",
+        price: deterministicVariation(basePrice * 0.5, volatility),
+      },
+      {
+        date: "2021",
+        price: deterministicVariation(basePrice * 0.6, volatility),
+      },
+      {
+        date: "2022",
+        price: deterministicVariation(basePrice * 0.7, volatility),
+      },
+      {
+        date: "2023",
+        price: deterministicVariation(basePrice * 0.85, volatility),
+      },
+      {
+        date: "2024",
+        price: deterministicVariation(basePrice * 0.95, volatility),
+      },
       { date: "2025", price: basePrice },
     ],
   };
@@ -113,21 +209,26 @@ const generateChartData = (
 
 const generateStats = (basePrice: number): StockStats => {
   const variation = basePrice * 0.02;
+  let seed = Math.round(basePrice * 1000);
+  const nextRand = () => {
+    seed++;
+    return seededRandom(seed);
+  };
   return {
     bestBidPrice: +(basePrice - variation * 0.5).toFixed(2),
     bestOfferPrice: +(basePrice + variation * 0.5).toFixed(2),
-    bestBidQuantity: Math.floor(Math.random() * 500000) + 100000,
-    bestOfferQuantity: Math.floor(Math.random() * 100000) + 10000,
+    bestBidQuantity: Math.floor(nextRand() * 500000) + 100000,
+    bestOfferQuantity: Math.floor(nextRand() * 100000) + 10000,
     closingPrice: +basePrice.toFixed(2),
     highestPrice: +(basePrice + variation).toFixed(2),
-    bidDepth: Math.floor(Math.random() * 5000000) + 1000000,
+    bidDepth: Math.floor(nextRand() * 5000000) + 1000000,
     openingPrice: +(basePrice - variation * 0.3).toFixed(2),
-    quantityTraded: Math.floor(Math.random() * 2000) + 500,
-    priceChange: +(Math.random() * 2 - 0.5).toFixed(2),
-    percentageChange: +(Math.random() * 5).toFixed(2),
-    valueTraded: Math.floor(Math.random() * 300000000) + 100000000,
-    volumeTraded: Math.floor(Math.random() * 10000000) + 5000000,
-    offerDepth: Math.floor(Math.random() * 5000000) + 1000000,
+    quantityTraded: Math.floor(nextRand() * 2000) + 500,
+    priceChange: +(nextRand() * 2 - 0.5).toFixed(2),
+    percentageChange: +(nextRand() * 5).toFixed(2),
+    valueTraded: Math.floor(nextRand() * 300000000) + 100000000,
+    volumeTraded: Math.floor(nextRand() * 10000000) + 5000000,
+    offerDepth: Math.floor(nextRand() * 5000000) + 1000000,
   };
 };
 
