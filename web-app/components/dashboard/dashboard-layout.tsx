@@ -19,14 +19,14 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       <SidebarInset className="flex flex-col">
         <DashboardHeader />
         <motion.main
-          className="relative flex-1 overflow-auto bg-white p-4 dark:bg-[#0F0E13] lg:p-8"
+          className="relative flex-1 overflow-auto bg-white p-4 dark:bg-dark-800 lg:p-8"
           {...contentFadeIn}
         >
           {children}
         </motion.main>
 
         <button
-          className="fixed bottom-20 right-10 z-50 flex size-14 items-center justify-center rounded-full bg-meristem-green shadow-lg transition-all hover:scale-105 hover:shadow-xl dark:bg-[#009E5D]"
+          className="fixed bottom-20 right-10 z-50 flex size-14 items-center justify-center rounded-full bg-meristem-green shadow-lg transition-all hover:scale-105 hover:shadow-xl dark:bg-dark-green-200"
           aria-label="Open chat"
         >
           <MessageCircle className="size-6 text-white" />

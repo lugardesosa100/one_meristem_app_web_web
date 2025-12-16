@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { PortfolioStock } from "./types";
 import { Area, AreaChart, ResponsiveContainer } from "recharts";
@@ -36,9 +37,10 @@ export function StockCard({ stock, className }: StockCardProps) {
     stock.sparklineData?.map((value, index) => ({ index, value })) || [];
 
   return (
-    <div
+    <Link
+      href={`/msbl/buy-stocks/${stock.symbol}`}
       className={cn(
-        "flex w-[220px] shrink-0 flex-col rounded-xl p-4",
+        "flex w-[220px] shrink-0 flex-col rounded-xl p-4 transition-all hover:scale-[1.02]",
         className
       )}
       style={{ backgroundColor: stock.backgroundColor || "#C7F6E6" }}
@@ -46,7 +48,7 @@ export function StockCard({ stock, className }: StockCardProps) {
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-2">
           <StockLogo symbol={stock.symbol} logo={stock.logo} />
-          <span className="text-sm font-medium text-meristem-grey-800">
+          <span className="text-xs font-medium text-meristem-grey-600">
             {stock.name}
           </span>
         </div>
@@ -54,8 +56,8 @@ export function StockCard({ stock, className }: StockCardProps) {
 
       <div className="mt-4 flex items-end justify-between">
         <div>
-          <p className="text-xs text-meristem-grey-500">Current Value</p>
-          <p className="text-lg font-bold text-meristem-grey-900">
+          <p className="text-xs text-meristem-grey-300">Current Value</p>
+          <p className="text-lg font-medium text-meristem-grey-900">
             ₦
             {stock.currentValue.toLocaleString("en-NG", {
               minimumFractionDigits: 2,
@@ -109,6 +111,6 @@ export function StockCard({ stock, className }: StockCardProps) {
           )}
         </div>
       </div>
-    </div>
+    </Link>
   );
 }

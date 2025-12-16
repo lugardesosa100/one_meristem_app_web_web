@@ -153,7 +153,7 @@ export function SetPasswordForm() {
             <Field>
               <FieldLabel
                 htmlFor="password"
-                className="text-meristem-grey-400 dark:text-[#9E9E9E]"
+                className="text-meristem-grey-400 dark:text-dark-200"
               >
                 Create Password<span className="text-error">*</span>
               </FieldLabel>
@@ -173,7 +173,7 @@ export function SetPasswordForm() {
             <Field>
               <FieldLabel
                 htmlFor="confirmPassword"
-                className="text-meristem-grey-400 dark:text-[#9E9E9E]"
+                className="text-meristem-grey-400 dark:text-dark-200"
               >
                 Confirm Password<span className="text-error">*</span>
               </FieldLabel>
@@ -194,8 +194,8 @@ export function SetPasswordForm() {
               <motion.p
                 className={`text-sm font-medium transition-colors duration-300 ${
                   allRequirementsMet
-                    ? "text-[#00643C] dark:text-[#00643C]"
-                    : "text-[#FF0000] dark:text-[#F83B3B]"
+                    ? "text-meristem-green dark:text-meristem-green"
+                    : "text-error dark:text-dark-error-100"
                 }`}
               >
                 To make your account secure, it should
@@ -210,19 +210,19 @@ export function SetPasswordForm() {
                     <AnimatePresence mode="wait">
                       {requirement.met ? (
                         <motion.div key="checked" {...checkmarkSpring}>
-                          <CheckCircle2 className="size-4 mt-0.5 shrink-0 fill-[#00643C] dark:fill-[#00643C] text-white dark:text-white stroke-white dark:stroke-white stroke-2" />
+                          <CheckCircle2 className="size-4 mt-0.5 shrink-0 fill-meristem-green dark:fill-meristem-green text-white dark:text-white stroke-white dark:stroke-white stroke-2" />
                         </motion.div>
                       ) : (
                         <motion.div key="unchecked" {...circleExit}>
-                          <Circle className="size-4 mt-0.5 text-[#FF0000] dark:text-[#F83B3B] shrink-0" />
+                          <Circle className="size-4 mt-0.5 text-error dark:text-dark-error-100 shrink-0" />
                         </motion.div>
                       )}
                     </AnimatePresence>
                     <motion.span
                       className={`text-sm transition-colors duration-300 ${
                         requirement.met
-                          ? "text-[#00643C] dark:text-[#00643C]"
-                          : "text-[#FF0000] dark:text-[#F83B3B]"
+                          ? "text-meristem-green dark:text-meristem-green"
+                          : "text-error dark:text-dark-error-100"
                       }`}
                     >
                       {requirement.label}
@@ -236,7 +236,7 @@ export function SetPasswordForm() {
           <motion.div variants={staggerItem}>
             <Button
               type="submit"
-              className="mt-2 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 dark:bg-[#009E5D] dark:text-white dark:hover:bg-[#009E5D]/90 dark:disabled:bg-[#3E3E3E] disabled:opacity-100 h-12"
+              className="mt-2 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350 disabled:opacity-100 h-12"
               disabled={isPending || !allRequirementsMet}
             >
               {isPending ? (

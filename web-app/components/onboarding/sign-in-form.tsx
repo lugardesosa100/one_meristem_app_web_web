@@ -65,7 +65,7 @@ export function SignInForm() {
             <Field>
               <FieldLabel
                 htmlFor="email"
-                className="text-meristem-grey-400 dark:text-[#9E9E9E]"
+                className="text-meristem-grey-400 dark:text-dark-200"
               >
                 Email Address<span className="text-error">*</span>
               </FieldLabel>
@@ -86,7 +86,7 @@ export function SignInForm() {
             <Field>
               <FieldLabel
                 htmlFor="password"
-                className="text-meristem-grey-400 dark:text-[#9E9E9E]"
+                className="text-meristem-grey-400 dark:text-dark-200"
               >
                 Password<span className="text-error">*</span>
               </FieldLabel>
@@ -105,7 +105,7 @@ export function SignInForm() {
           <motion.div className="flex justify-end" variants={staggerItem}>
             <Link
               href="/forgot-password"
-              className="text-sm font-medium text-meristem-green hover:underline dark:text-[#009E5D]"
+              className="text-sm font-medium text-meristem-green hover:underline dark:text-dark-green-200"
             >
               Forgot Password?
             </Link>
@@ -114,7 +114,7 @@ export function SignInForm() {
           <motion.div variants={staggerItem}>
             <Button
               type="submit"
-              className="mt-2 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 dark:bg-[#009E5D] dark:text-white dark:hover:bg-[#009E5D]/90 dark:disabled:bg-[#3E3E3E] disabled:opacity-100 h-12"
+              className="mt-2 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350 disabled:opacity-100 h-12"
               disabled={isPending}
             >
               {isPending ? (

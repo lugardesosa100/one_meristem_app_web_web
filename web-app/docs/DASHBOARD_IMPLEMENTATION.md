@@ -89,16 +89,25 @@ interface SubsidiaryConfig {
 
 ### Color System
 
-Each subsidiary defines 6 colors:
+Each subsidiary defines a full color scale with legacy aliases for backward compatibility:
 
-| Property         | Usage                             |
-| ---------------- | --------------------------------- |
-| `primary`        | Main brand color                  |
-| `primaryDark`    | Darker shade for hover states     |
-| `accent`         | Light background for active items |
-| `accentDark`     | Dark mode accent background       |
-| `background`     | Light mode background             |
-| `backgroundDark` | Dark mode background              |
+| Property         | Usage                                 |
+| ---------------- | ------------------------------------- |
+| `primary`        | Main brand color (base)               |
+| `primaryDark`    | Darker primary (hover states)         |
+| `accent`         | Light accent (same as 50)             |
+| `accentDark`     | Dark accent (same as 500)             |
+| `50`             | Lightest shade (backgrounds, accents) |
+| `100`            | Very light shade                      |
+| `200`            | Light shade                           |
+| `300`            | Medium-light shade (hover states)     |
+| `400`            | Medium shade                          |
+| `500`            | Medium-dark shade                     |
+| `600`            | Dark shade                            |
+| `700`            | Darker shade                          |
+| `800`            | Darkest shade                         |
+| `background`     | Light mode background                 |
+| `backgroundDark` | Dark mode background                  |
 
 ### Navigation Items
 
@@ -238,18 +247,32 @@ Wraps dashboard pages and provides:
 The provider injects these CSS custom properties:
 
 ```css
---subsidiary-primary       /* Main brand color */
---subsidiary-primary-dark  /* Darker brand shade */
+--subsidiary-primary       /* Main brand color (base) */
+--subsidiary-primary-dark  /* Darker primary (hover states) */
 --subsidiary-accent        /* Light accent background */
 --subsidiary-accent-dark   /* Dark mode accent */
+--subsidiary-50            /* Lightest shade */
+--subsidiary-100           /* Very light shade */
+--subsidiary-200           /* Light shade */
+--subsidiary-300           /* Medium-light shade */
+--subsidiary-400           /* Medium shade */
+--subsidiary-500           /* Medium-dark shade */
+--subsidiary-600           /* Dark shade */
+--subsidiary-700           /* Darker shade */
+--subsidiary-800           /* Darkest shade */
 ```
 
 ### Using CSS Variables in Components
 
 ```tsx
 className = "bg-[var(--subsidiary-primary)]";
-className = "hover:bg-[var(--subsidiary-accent)]";
+className = "hover:bg-[var(--subsidiary-primary-dark)]";
+className = "bg-[var(--subsidiary-accent)]";
 className = "dark:bg-[var(--subsidiary-accent-dark)]/20";
+className = "bg-[var(--subsidiary-50)]";
+className = "hover:bg-[var(--subsidiary-300)]";
+className = "dark:bg-[var(--subsidiary-700)]";
+className = "text-[var(--subsidiary-600)]";
 ```
 
 ### Theme Toggle
@@ -357,9 +380,18 @@ newsubsidiary: {
   description: "Description of services",
   colors: {
     primary: "#hexcolor",
-    primaryDark: "#hexcolor",
-    accent: "#hexcolor",
-    accentDark: "#hexcolor",
+    primaryDark: "#darker-primary",
+    accent: "#lightest",
+    accentDark: "#mediumdark",
+    50: "#lightest",
+    100: "#verylight",
+    200: "#light",
+    300: "#mediumlight",
+    400: "#medium",
+    500: "#mediumdark",
+    600: "#dark",
+    700: "#darker",
+    800: "#darkest",
     background: "#ffffff",
     backgroundDark: "#0F0E13",
   },

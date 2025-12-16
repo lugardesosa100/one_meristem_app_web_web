@@ -58,3 +58,5 @@ export interface ChartDataPoint {
   date: string;
   value: number;
 }
+
+export type ChartDataByPeriod = Record<TimePeriod, ChartDataPoint[]>;
