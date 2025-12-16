@@ -50,6 +50,15 @@ export function SubsidiaryProvider({
             "--subsidiary-primary-dark": subsidiary.colors.primaryDark,
             "--subsidiary-accent": subsidiary.colors.accent,
             "--subsidiary-accent-dark": subsidiary.colors.accentDark,
+            "--subsidiary-50": subsidiary.colors[50],
+            "--subsidiary-100": subsidiary.colors[100],
+            "--subsidiary-200": subsidiary.colors[200],
+            "--subsidiary-300": subsidiary.colors[300],
+            "--subsidiary-400": subsidiary.colors[400],
+            "--subsidiary-500": subsidiary.colors[500],
+            "--subsidiary-600": subsidiary.colors[600],
+            "--subsidiary-700": subsidiary.colors[700],
+            "--subsidiary-800": subsidiary.colors[800],
           } as React.CSSProperties
         }
       >
@@ -58,4 +67,3 @@ export function SubsidiaryProvider({
     </SubsidiaryContext.Provider>
   );
 }
-

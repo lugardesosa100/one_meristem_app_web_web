@@ -72,7 +72,7 @@ export function AccountCreatedPageContent() {
             transition={{ duration: 0.6, delay: 0.2 }}
           >
             <motion.div
-              className="relative flex size-32 items-center justify-center rounded-full bg-meristem-grey-100 dark:bg-[#1B2521]"
+              className="relative flex size-32 items-center justify-center rounded-full bg-meristem-grey-100 dark:bg-dark-600"
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
               transition={{
@@ -82,7 +82,7 @@ export function AccountCreatedPageContent() {
                 delay: 0.3,
               }}
             >
-              <ThumbsUp className="size-16 fill-meristem-green text-meristem-green dark:fill-[#009E5D] dark:text-[#009E5D] stroke-meristem-green dark:stroke-[#009E5D]" />
+              <ThumbsUp className="size-16 fill-meristem-green text-meristem-green dark:fill-dark-green-200 dark:text-dark-green-200 stroke-meristem-green dark:stroke-dark-green-200" />
             </motion.div>
           </motion.div>
 
@@ -91,13 +91,13 @@ export function AccountCreatedPageContent() {
             variants={fadeIn}
             transition={{ duration: 0.5, delay: 0.5 }}
           >
-            <h1 className="text-2xl font-medium text-meristem-grey-500 dark:text-[#D4D4D4] 2xl:text-2xl">
+            <h1 className="text-2xl font-medium text-meristem-grey-500 dark:text-dark-100 2xl:text-2xl">
               Your account successfully created
             </h1>
 
             <Button
               onClick={() => router.push("/sign-in")}
-              className="w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 dark:bg-[#009E5D] dark:text-white dark:hover:bg-[#009E5D]/90 h-12"
+              className="w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 h-12"
             >
               Go to Login
             </Button>

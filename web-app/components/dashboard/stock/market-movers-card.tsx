@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { MarketMover } from "./types";
 import { TriangleIcon } from "lucide-react";
@@ -21,11 +22,14 @@ function MoverItem({
   const isGainer = type === "gainer";
 
   return (
-    <div className="flex h-[85px] w-[120px] shrink-0 flex-col items-center justify-center rounded-xl border border-meristem-grey-150 bg-white p-2 dark:border-[#2C2C2C] dark:bg-meristem-grey-900">
+    <Link
+      href={`/msbl/buy-stocks/${mover.symbol}`}
+      className="flex h-[85px] w-[120px] shrink-0 flex-col items-center justify-center rounded-xl border border-meristem-grey-150 bg-white p-2 transition-all hover:scale-[1.02] dark:border-dark-500 dark:bg-meristem-grey-900"
+    >
       <div
         className={cn(
-          "flex items-center gap-1 text-sm font-semibold",
-          isGainer ? "text-msbl-green" : "text-error"
+          "flex items-center gap-1 text-sm font-medium",
+          isGainer ? "text-msbl-green-300" : "text-error"
         )}
       >
         <TriangleIcon
@@ -49,14 +53,16 @@ function MoverItem({
             {mover.symbol.slice(0, 2)}
           </div>
         )}
-        <span className="text-sm font-medium text-meristem-grey-800 dark:text-white">
-          {mover.symbol}
-        </span>
+        <div className="flex flex-col">
+          <span className="text-sm text-meristem-grey-500 dark:text-dark-100">
+            {mover.symbol}
+          </span>
+          <p className="text-xs text-meristem-grey-500 dark:text-dark-100">
+            ₦{mover.price.toLocaleString("en-NG", { minimumFractionDigits: 2 })}
+          </p>
+        </div>
       </div>
-      <p className="mt-0.5 text-xs text-meristem-grey-400 dark:text-meristem-grey-500">
-        ₦{mover.price.toLocaleString("en-NG", { minimumFractionDigits: 2 })}
-      </p>
-    </div>
+    </Link>
   );
 }
 
@@ -67,7 +73,7 @@ export function MarketMoversCard({
 }: MarketMoversCardProps) {
   return (
     <div className={cn("space-y-4", className)}>
-      <h3 className="font-semibold text-meristem-grey-800 dark:text-white">
+      <h3 className="text-sm text-meristem-grey-500 dark:text-dark-200">
         Market Movers
       </h3>
 

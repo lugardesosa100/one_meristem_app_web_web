@@ -58,7 +58,7 @@ export function DashboardSidebar() {
   };
 
   return (
-    <Sidebar className="border-r border-meristem-grey-150 dark:border-[#484848]">
+    <Sidebar className="border-r border-meristem-grey-150 dark:border-dark-300">
       <SidebarHeader className="p-6">
         <Link
           href={`/${subsidiary.id}`}

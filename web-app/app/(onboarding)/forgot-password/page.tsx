@@ -6,7 +6,7 @@ export default function ForgotPasswordPage() {
     <OnboardingPageContent
       leftContent={
         <>
-          <p className="text-2xl font-medium text-meristem-grey-600 dark:text-[#F2F2F2] 2xl:text-5xl">
+          <p className="text-2xl font-medium text-meristem-grey-600 dark:text-dark-50 2xl:text-5xl">
             Forgot Password
           </p>
           <p className="text-sm text-meristem-grey-200 dark:text-meristem-grey-200 2xl:text-lg">
@@ -19,4 +19,3 @@ export default function ForgotPasswordPage() {
     />
   );
 }
-
