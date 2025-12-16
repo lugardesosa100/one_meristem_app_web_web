@@ -1,7 +1,7 @@
+import { ChatButton } from "@/components/chat-button";
 import { OnboardingFooter } from "@/components/onboarding/onboarding-footer";
 import { OnboardingLayoutClient } from "@/components/onboarding/onboarding-layout-client";
 import { ThemeToggle } from "@/components/onboarding/theme-toggle";
-import { MessageCircle } from "lucide-react";
 import { ReactNode } from "react";
 
 export default function OnboardingLayout({
@@ -23,12 +23,7 @@ export default function OnboardingLayout({
 
         <ThemeToggle />
 
-        <button
-          className="fixed bottom-20 right-10 z-50 flex size-14 items-center justify-center rounded-full bg-meristem-green shadow-lg transition-all hover:scale-105 hover:shadow-xl dark:bg-dark-green-200"
-          aria-label="Open chat"
-        >
-          <MessageCircle className="size-6 text-white" />
-        </button>
+        <ChatButton />
       </div>
 
       <OnboardingFooter />

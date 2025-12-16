@@ -26,12 +26,14 @@ This documentation covers the comprehensive authentication system implemented fo
 The system supports two distinct authentication phases:
 
 #### 1. Onboarding Phase
+
 - **Purpose**: For unauthenticated users (sign-up, forgot password)
 - **Token Type**: Client credentials token
 - **Lifetime**: 5 minutes (no refresh token)
 - **Auto-refresh**: Token is automatically renewed if user remains active
 
 #### 2. Authenticated Phase
+
 - **Purpose**: For authenticated users after sign-in
 - **Token Type**: User access token + refresh token
 - **Access Token Lifetime**: 5 minutes
@@ -61,14 +63,14 @@ The system supports two distinct authentication phases:
 
 ### Core Dependencies
 
-| Package | Version | Purpose |
-|---------|---------|---------|
-| `axios` | ^1.13.2 | HTTP client for API calls |
-| `@tanstack/react-query` | ^5.90.10 | Server state management |
-| `zustand` | ^5.0.8 | Client state management |
-| `js-cookie` | ^3.0.5 | Secure cookie management |
-| `react-idle-timer` | ^5.7.2 | User activity detection |
-| `sonner` | ^2.0.7 | Toast notifications |
+| Package                 | Version  | Purpose                   |
+| ----------------------- | -------- | ------------------------- |
+| `axios`                 | ^1.13.2  | HTTP client for API calls |
+| `@tanstack/react-query` | ^5.90.10 | Server state management   |
+| `zustand`               | ^5.0.8   | Client state management   |
+| `js-cookie`             | ^3.0.5   | Secure cookie management  |
+| `react-idle-timer`      | ^5.7.2   | User activity detection   |
+| `sonner`                | ^2.0.7   | Toast notifications       |
 
 ---
 
@@ -92,9 +94,7 @@ The authentication system is already integrated into the app providers:
 // app/providers.tsx
 <ThemeProvider>
   <ReactQueryProvider>
-    <AuthProvider>
-      {children}
-    </AuthProvider>
+    <AuthProvider>{children}</AuthProvider>
   </ReactQueryProvider>
 </ThemeProvider>
 ```
@@ -120,6 +120,7 @@ TokenManager.clearAllTokens(): void
 ```
 
 #### Features:
+
 - Automatic expiry calculation (30-second buffer for network latency)
 - Secure cookie configuration (SameSite, Secure in production)
 - Separate storage for onboarding and authenticated tokens
@@ -142,6 +143,7 @@ interface AuthState {
 ```
 
 #### Actions:
+
 - `setUser(user: User | null)` - Set current user
 - `setAuthenticated(isAuthenticated: boolean)` - Update auth status
 - `setOnboarding(isOnboarding: boolean)` - Track onboarding state
@@ -157,12 +159,14 @@ Configured Axios instance with interceptors for automatic token handling.
 #### Features:
 
 ##### Request Interceptor:
+
 - Automatically attaches Bearer token to all requests
 - Prioritizes authenticated token over onboarding token
 - Checks token expiry before sending
 - **Supports `skipAuth` flag** to skip auth headers for specific requests (e.g., OAuth2 token endpoints)
 
 ##### Response Interceptor:
+
 - Detects 401 errors
 - Automatically refreshes expired tokens
 - Queues failed requests during refresh
@@ -181,12 +185,13 @@ const response = await axiosInstance.post(
     headers: {
       "Content-Type": "application/x-www-form-urlencoded",
     },
-    skipAuth: true,  // ← Skip adding Authorization header
+    skipAuth: true, // ← Skip adding Authorization header
   }
 );
 ```
 
 **When to use `skipAuth: true`:**
+
 - `getOnboardingToken()` - Client credentials request
 - `signIn()` - Password grant request
 - `refreshToken()` - Refresh token request
@@ -202,7 +207,7 @@ export const handleApiError = (error: unknown): ApiError => {
   // - status: HTTP status code
   // - error: Error type
   // - error_description: Detailed error description
-}
+};
 ```
 
 ---
@@ -230,16 +235,18 @@ React hooks powered by React Query for easy component integration.
 #### Available Hooks:
 
 ##### `useSignIn()`
+
 ```typescript
 const { mutate, isPending, isError, error } = useSignIn();
 
 mutate({
   username: "user@example.com",
-  password: "Password@123"
+  password: "Password@123",
 });
 ```
 
 ##### `useSignUp()`
+
 ```typescript
 const { mutate, isPending } = useSignUp();
 
@@ -247,22 +254,24 @@ mutate({
   email: "user@example.com",
   firstName: "John",
   lastName: "Doe",
-  phoneNumber: "+2349098989876"
+  phoneNumber: "+2349098989876",
 });
 ```
 
 ##### `useSetPassword()`
+
 ```typescript
 const { mutate, isPending } = useSetPassword();
 
 mutate({
   email: tempEmail,
   password: "Password@123",
-  confirmPassword: "Password@123"
+  confirmPassword: "Password@123",
 });
 ```
 
 ##### `useAuth()`
+
 ```typescript
 const { user, isAuthenticated, logout, isTokenValid } = useAuth();
 ```
@@ -271,32 +280,65 @@ const { user, isAuthenticated, logout, isTokenValid } = useAuth();
 
 ### 6. Token Refresh Hook (`hooks/use-token-refresh.ts`)
 
-Background token refresh powered by react-idle-timer.
+Background token refresh powered by react-idle-timer with auto-logout functionality.
 
 #### Configuration:
 
 ```typescript
 useTokenRefresh({
   enabled: true,
-  idleTimeout: 1000 * 60 * 15,    // 15 minutes
-  refreshInterval: 1000 * 60 * 4   // 4 minutes
-})
+  idleTimeout: 1000 * 60 * 2, // 2 minutes - total idle time before logout
+  warningTimeout: 1000 * 60 * 1.5, // 1.5 minutes - when warning dialog appears
+  refreshInterval: 1000 * 60 * 4, // 4 minutes - token refresh interval
+});
 ```
 
 #### Behavior:
 
 1. **Active User**: Refreshes token every 4 minutes
-2. **Idle User**: Stops refresh after 15 minutes of inactivity
-3. **User Returns**: Immediately refreshes token when activity detected
-4. **Different Phases**:
-   - Onboarding: Requests new client credentials token
+2. **Idle Warning**: After 1 minute 30 seconds of inactivity, shows a countdown warning dialog
+3. **Countdown**: 30-second countdown with option to "Stay Logged In"
+4. **Auto Logout**: Automatically logs out user after 2 minutes of total inactivity
+5. **User Returns**: If user clicks "Stay Logged In" or interacts before countdown ends, session continues
+6. **Different Phases**:
+   - Onboarding: Requests new client credentials token (no auto-logout for onboarding)
    - Authenticated: Uses refresh token to get new access token
+
+#### Return Values:
+
+```typescript
+const {
+  refreshToken, // Function to manually refresh token
+  getRemainingTime, // Time remaining until idle (from react-idle-timer)
+  getLastActiveTime, // Last activity timestamp
+  showWarning, // Boolean - whether warning dialog should be shown
+  countdown, // Number - seconds remaining before logout
+  handleStayLoggedIn, // Function to reset idle timer and dismiss warning
+  performLogout, // Function to immediately logout
+} = useTokenRefresh();
+```
+
+---
+
+### 7. Idle Timeout Dialog (`components/providers/idle-timeout-dialog.tsx`)
+
+A modal dialog that appears when the user has been idle for 1 minute 30 seconds, warning them of imminent logout.
+
+#### Features:
+
+- **Visual Countdown**: Displays remaining seconds before logout
+- **Subsidiary Colors**: Uses CSS variables for theme-aware styling
+- **Two Actions**:
+  - "Stay Logged In" - Resets the idle timer and continues session
+  - "Logout Now" - Immediately logs the user out
+- **Dark Mode Support**: Fully supports light and dark themes
 
 ---
 
 ## API Endpoints
 
 ### Base URL
+
 ```
 https://onemeristemdev.meristemng.com/api/
 ```
@@ -308,6 +350,7 @@ https://onemeristemdev.meristemng.com/api/
 **Purpose**: Get client credentials token for onboarding operations
 
 **Request**:
+
 ```json
 {
   "grant_type": "client_credentials",
@@ -317,6 +360,7 @@ https://onemeristemdev.meristemng.com/api/
 ```
 
 **Response (200)**:
+
 ```json
 {
   "access_token": "eyJraWQiOiJ...",
@@ -326,6 +370,7 @@ https://onemeristemdev.meristemng.com/api/
 ```
 
 **Error (401)**:
+
 ```json
 {
   "error": "invalid_client"
@@ -341,6 +386,7 @@ https://onemeristemdev.meristemng.com/api/
 **Purpose**: Authenticate user and get access + refresh tokens
 
 **Request**:
+
 ```json
 {
   "grant_type": "password",
@@ -353,6 +399,7 @@ https://onemeristemdev.meristemng.com/api/
 ```
 
 **Response (200)**:
+
 ```json
 {
   "access_token": "eyJraWQiOiJ...",
@@ -363,6 +410,7 @@ https://onemeristemdev.meristemng.com/api/
 ```
 
 **Error (400)**:
+
 ```json
 {
   "error_description": "Invalid username",
@@ -371,6 +419,7 @@ https://onemeristemdev.meristemng.com/api/
 ```
 
 **Error (401)**:
+
 ```json
 {
   "path": "/api/users/error",
@@ -392,6 +441,7 @@ https://onemeristemdev.meristemng.com/api/
 **Authorization**: Requires onboarding token (automatically handled)
 
 **Request**:
+
 ```json
 {
   "email": "user@example.com",
@@ -402,6 +452,7 @@ https://onemeristemdev.meristemng.com/api/
 ```
 
 **Response (201)**:
+
 ```json
 {
   "timestamp": "2025-11-26 04:30:44",
@@ -419,6 +470,7 @@ https://onemeristemdev.meristemng.com/api/
 ```
 
 **Error (400)**:
+
 ```json
 {
   "date": "2025-11-26 04:31:09",
@@ -439,6 +491,7 @@ https://onemeristemdev.meristemng.com/api/
 **Authorization**: Requires onboarding token (automatically handled)
 
 **Request**:
+
 ```json
 {
   "email": "user@example.com",
@@ -448,6 +501,7 @@ https://onemeristemdev.meristemng.com/api/
 ```
 
 **Response (200)**:
+
 ```json
 {
   "timestamp": "2025-11-26 04:34:23",
@@ -461,6 +515,7 @@ https://onemeristemdev.meristemng.com/api/
 ```
 
 **Error (400)**:
+
 ```json
 {
   "date": "2025-11-26 04:35:09",
@@ -645,7 +700,9 @@ export function UserProfile() {
 
   return (
     <div>
-      <h2>Welcome, {user.firstName} {user.lastName}</h2>
+      <h2>
+        Welcome, {user.firstName} {user.lastName}
+      </h2>
       <p>Email: {user.email}</p>
       <p>Phone: {user.phoneNumber}</p>
       <button onClick={logout}>Logout</button>
@@ -674,18 +731,21 @@ Tokens are stored in secure HTTP cookies with the following configuration:
 ### Token Types
 
 #### 1. Onboarding Token
+
 - **Cookie Name**: `onboarding_token`
 - **Lifetime**: 5 minutes
 - **Purpose**: Accessing sign-up and password reset endpoints
 - **Auto-refresh**: Yes (if user remains active)
 
 #### 2. Access Token
+
 - **Cookie Name**: `access_token`
 - **Lifetime**: 5 minutes
 - **Purpose**: Accessing protected resources
 - **Auto-refresh**: Yes (using refresh token)
 
 #### 3. Refresh Token
+
 - **Cookie Name**: `refresh_token`
 - **Lifetime**: 7 days
 - **Purpose**: Obtaining new access tokens
@@ -729,7 +789,7 @@ TokenManager.setAuthTokens({ accessToken, ... });
 
 ```typescript
 // ❌ DON'T DO THIS
-import { authApi } from '@/lib/api/auth';
+import { authApi } from "@/lib/api/auth";
 authApi.signIn({ username, password });
 
 // ✅ DO THIS
@@ -782,7 +842,7 @@ import { cookies } from "next/headers";
 
 export default async function DashboardPage() {
   const accessToken = cookies().get("access_token");
-  
+
   if (!accessToken) {
     redirect("/sign-in");
   }
@@ -817,9 +877,10 @@ setPassword({
 ### Error Types
 
 #### 1. Network Errors
+
 ```typescript
 {
-  message: "No response from server. Please check your connection."
+  message: "No response from server. Please check your connection.";
 }
 ```
 
@@ -828,6 +889,7 @@ setPassword({
 ---
 
 #### 2. Validation Errors (400)
+
 ```typescript
 {
   message: "Email or Phone number already exists....",
@@ -841,6 +903,7 @@ setPassword({
 ---
 
 #### 3. Authentication Errors (401)
+
 ```typescript
 {
   message: "Full authentication is required to access this resource",
@@ -854,9 +917,10 @@ setPassword({
 ---
 
 #### 4. Token Refresh Errors
+
 ```typescript
 {
-  error: "invalid_token"
+  error: "invalid_token";
 }
 ```
 
@@ -881,6 +945,7 @@ Error Occurs → handleApiError() → Normalize Error → Toast Notification
 **Symptoms**: User logged out after page refresh
 
 **Solution**:
+
 1. Check cookie settings in browser DevTools
 2. Ensure `.env.local` is properly configured
 3. Verify `NEXT_PUBLIC_API_BASE_URL` is set
@@ -892,18 +957,20 @@ Error Occurs → handleApiError() → Normalize Error → Toast Notification
 **Symptoms**: User logged out after 5 minutes despite being active
 
 **Solution**:
+
 1. Check browser console for refresh errors
 2. Verify `AuthProvider` is properly wrapped in providers
 3. Check idle timer configuration
 4. Ensure refresh token exists in cookies
 
 **Debug**:
-```typescript
-import { TokenManager } from '@/lib/token-manager';
 
-console.log('Access Token:', TokenManager.getAccessToken());
-console.log('Refresh Token:', TokenManager.getRefreshToken());
-console.log('Is Expired:', TokenManager.isTokenExpired());
+```typescript
+import { TokenManager } from "@/lib/token-manager";
+
+console.log("Access Token:", TokenManager.getAccessToken());
+console.log("Refresh Token:", TokenManager.getRefreshToken());
+console.log("Is Expired:", TokenManager.isTokenExpired());
 ```
 
 ---
@@ -913,6 +980,7 @@ console.log('Is Expired:', TokenManager.isTokenExpired());
 **Symptoms**: Request blocked by CORS policy
 
 **Solution**:
+
 1. Verify API base URL is correct
 2. Check server CORS configuration
 3. Ensure credentials are included in requests (already configured)
@@ -924,11 +992,13 @@ console.log('Is Expired:', TokenManager.isTokenExpired());
 **Symptoms**: Token refresh called repeatedly
 
 **Solution**:
+
 1. Check if `isRefreshing` flag is properly managed
 2. Verify refresh token is valid
 3. Clear all cookies and re-authenticate
 
 **Fix**:
+
 ```typescript
 TokenManager.clearAllTokens();
 window.location.href = "/sign-in";
@@ -941,16 +1011,18 @@ window.location.href = "/sign-in";
 **Symptoms**: "Email not found" error during set password
 
 **Solution**:
+
 1. Verify `tempEmail` is stored after sign-up
 2. Check if user navigated away and lost state
 3. Ensure Zustand persist is working
 
 **Debug**:
+
 ```typescript
-import { useAuthStore } from '@/lib/auth-store';
+import { useAuthStore } from "@/lib/auth-store";
 
 const { tempEmail } = useAuthStore();
-console.log('Temp Email:', tempEmail);
+console.log("Temp Email:", tempEmail);
 ```
 
 ---
@@ -963,10 +1035,13 @@ console.log('Temp Email:', tempEmail);
 // components/providers/auth-provider.tsx
 useTokenRefresh({
   enabled: true,
-  idleTimeout: 1000 * 60 * 30,     // 30 minutes idle timeout
-  refreshInterval: 1000 * 60 * 3,   // Refresh every 3 minutes
+  idleTimeout: 1000 * 60 * 5, // 5 minutes total idle timeout
+  warningTimeout: 1000 * 60 * 4.5, // Warning appears at 4.5 minutes (30s before logout)
+  refreshInterval: 1000 * 60 * 3, // Refresh every 3 minutes
 });
 ```
+
+**Note**: The warning dialog will appear at `warningTimeout` and the user will be logged out at `idleTimeout`. The countdown duration is `idleTimeout - warningTimeout`.
 
 ---
 
@@ -989,18 +1064,18 @@ private static readonly COOKIE_OPTIONS = {
 ```typescript
 // lib/axios.ts
 axiosInstance.interceptors.request.use((config) => {
-  console.log('Request:', config.method?.toUpperCase(), config.url);
+  console.log("Request:", config.method?.toUpperCase(), config.url);
   // ... existing code
   return config;
 });
 
 axiosInstance.interceptors.response.use(
   (response) => {
-    console.log('Response:', response.status, response.config.url);
+    console.log("Response:", response.status, response.config.url);
     return response;
   },
   (error) => {
-    console.error('Error:', error.response?.status, error.config?.url);
+    console.error("Error:", error.response?.status, error.config?.url);
     // ... existing code
   }
 );
@@ -1011,22 +1086,26 @@ axiosInstance.interceptors.response.use(
 ## Security Considerations
 
 ### 1. Token Storage
+
 - ✅ Tokens stored in cookies (not localStorage)
 - ✅ `SameSite=strict` prevents CSRF
 - ✅ `Secure` flag in production (HTTPS only)
 - ✅ Automatic expiry
 
 ### 2. Token Refresh
+
 - ✅ Refresh queue prevents race conditions
 - ✅ Failed refresh clears all tokens
 - ✅ Automatic redirect on auth failure
 
 ### 3. Request Security
+
 - ✅ Automatic token injection
 - ✅ Token validation before sending
 - ✅ Error handling for invalid tokens
 
 ### 4. Client-Side Protection
+
 - ✅ Protected route patterns
 - ✅ Token expiry checking
 - ✅ Automatic logout on security events
@@ -1045,10 +1124,11 @@ web-app/
 │       └── auth.ts              # Auth API functions
 ├── hooks/
 │   ├── use-auth.ts              # Auth React Query hooks
-│   └── use-token-refresh.ts     # Token refresh hook
+│   └── use-token-refresh.ts     # Token refresh hook with auto-logout
 ├── components/
 │   └── providers/
-│       └── auth-provider.tsx    # Auth provider component
+│       ├── auth-provider.tsx    # Auth provider component
+│       └── idle-timeout-dialog.tsx  # Idle warning countdown dialog
 ├── app/
 │   └── providers.tsx            # Main providers wrapper
 └── .env.local                   # Environment variables (create this)
@@ -1058,15 +1138,15 @@ web-app/
 
 ## API Response Status Codes
 
-| Code | Meaning | Action |
-|------|---------|--------|
-| 200 | Success | Process response |
-| 201 | Created | Resource created successfully |
-| 400 | Bad Request | Display validation errors |
-| 401 | Unauthorized | Attempt token refresh or redirect |
-| 403 | Forbidden | Show access denied message |
-| 404 | Not Found | Show not found message |
-| 500 | Server Error | Show generic error, retry |
+| Code | Meaning      | Action                            |
+| ---- | ------------ | --------------------------------- |
+| 200  | Success      | Process response                  |
+| 201  | Created      | Resource created successfully     |
+| 400  | Bad Request  | Display validation errors         |
+| 401  | Unauthorized | Attempt token refresh or redirect |
+| 403  | Forbidden    | Show access denied message        |
+| 404  | Not Found    | Show not found message            |
+| 500  | Server Error | Show generic error, retry         |
 
 ---
 
@@ -1078,12 +1158,17 @@ web-app/
 - [ ] Sign in with valid credentials
 - [ ] Sign in with invalid credentials (error handling)
 - [ ] Token auto-refresh while active
-- [ ] Session expires after idle timeout
+- [ ] Idle warning dialog appears after 1.5 minutes of inactivity
+- [ ] Countdown timer works correctly in warning dialog
+- [ ] "Stay Logged In" button resets idle timer and dismisses dialog
+- [ ] "Logout Now" button immediately logs out user
+- [ ] Auto logout occurs after 2 minutes of total inactivity
 - [ ] Token persists after page refresh
 - [ ] Logout clears all tokens
 - [ ] Protected routes redirect to sign-in
 - [ ] Multiple failed requests queue during refresh
 - [ ] Refresh token failure redirects to sign-in
+- [ ] Warning dialog respects subsidiary colors
 
 ---
 
@@ -1094,10 +1179,13 @@ This authentication system provides:
 ✅ **Automatic token management** - No manual token handling required  
 ✅ **Secure storage** - Cookies with proper security flags  
 ✅ **Idle detection** - Auto-refresh only when user is active  
+✅ **Auto logout** - Automatically logs out inactive users after 2 minutes  
+✅ **Warning dialog** - 30-second countdown warning before logout  
+✅ **Subsidiary theming** - Warning dialog uses subsidiary-specific colors  
 ✅ **Error handling** - Comprehensive error handling with user feedback  
 ✅ **Type safety** - Full TypeScript support  
 ✅ **Best practices** - Industry-standard patterns and security  
-✅ **Developer experience** - Simple hooks-based API  
+✅ **Developer experience** - Simple hooks-based API
 
 ---
 
@@ -1115,7 +1203,17 @@ For issues or questions:
 
 ## Changelog
 
+### Version 1.1.0 (Auto-Logout Feature)
+
+- Added automatic logout after 2 minutes of inactivity
+- Added warning countdown dialog appearing 30 seconds before logout
+- Added "Stay Logged In" functionality to reset idle timer
+- Added "Logout Now" button for immediate logout
+- Warning dialog uses subsidiary-specific colors via CSS variables
+- Updated documentation with new features
+
 ### Version 1.0.0 (Initial Release)
+
 - Complete authentication system
 - Token management with auto-refresh
 - Idle timer integration
@@ -1125,6 +1223,5 @@ For issues or questions:
 
 ---
 
-**Last Updated**: November 26, 2025  
+**Last Updated**: December 16, 2025  
 **Author**: One Meristem Development Team
-
