@@ -8,15 +8,10 @@ import { Plus, TriangleIcon } from "lucide-react";
 
 interface WatchlistCardProps {
   items: WatchlistItem[];
-  onAddNew?: () => void;
   className?: string;
 }
 
-export function WatchlistCard({
-  items,
-  onAddNew,
-  className,
-}: WatchlistCardProps) {
+export function WatchlistCard({ items, className }: WatchlistCardProps) {
   return (
     <div
       className={cn(
@@ -25,16 +20,16 @@ export function WatchlistCard({
       )}
     >
       <div className="flex items-center justify-between">
-        <h3 className="text-meristem-grey-800 text-sm dark:text-white">
+        <h3 className="text-sm text-meristem-grey-800 dark:text-white">
           Watchlist
         </h3>
-        <button
-          onClick={onAddNew}
-          className="flex h-7 items-center gap-1 rounded-[16px] bg-msbl-green-100 px-3 text-[10px] text-meristem-grey-800 dark:bg-dark-green-100/15 dark:text-dark-100"
+        <Link
+          href="/msbl/buy-stocks"
+          className="flex h-7 items-center gap-1 rounded-[16px] bg-msbl-green-100 px-3 text-[10px] text-meristem-grey-800 transition-colors hover:bg-msbl-green-200 dark:bg-dark-green-100/15 dark:text-dark-100 dark:hover:bg-dark-green-100/25"
         >
           <Plus className="size-3" />
           Add New
-        </button>
+        </Link>
       </div>
 
       <div className="mt-4 space-y-3">
