@@ -235,6 +235,7 @@ export function SellSharesPanel({
       <ReviewSellOrderDialog
         isOpen={showReviewDialog}
         onClose={() => setShowReviewDialog(false)}
+        onOrderComplete={onClose}
         symbol={symbol}
         stockName={stockName}
         logo={logo}

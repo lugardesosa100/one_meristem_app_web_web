@@ -15,6 +15,7 @@ import { Separator } from "@/components/ui/separator";
 interface ReviewOrderDialogProps {
   isOpen: boolean;
   onClose: () => void;
+  onOrderComplete?: () => void;
   symbol: string;
   stockName: string;
   logo: string;
@@ -27,6 +28,7 @@ interface ReviewOrderDialogProps {
 export function ReviewOrderDialog({
   isOpen,
   onClose,
+  onOrderComplete,
   symbol,
   stockName,
   logo,
@@ -52,6 +54,7 @@ export function ReviewOrderDialog({
       }
     );
     onClose();
+    onOrderComplete?.();
   };
 
   return (
