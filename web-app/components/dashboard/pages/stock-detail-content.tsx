@@ -2,8 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Image from "next/image";
-import Link from "next/link";
-import { motion } from "motion/react";
+import { motion, AnimatePresence } from "motion/react";
 import {
   Star,
   ArrowUpRight,
@@ -30,6 +29,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { PageBreadcrumb } from "@/components/dashboard/stock/page-breadcrumb";
+import { BuySharesPanel } from "@/components/dashboard/stock/buy-shares-panel";
+import { SellSharesPanel } from "@/components/dashboard/stock/sell-shares-panel";
 import { stocksData, type StockListing } from "@/data/stocks-mock-data";
 import {
   getStockDetails,
@@ -84,9 +85,13 @@ interface StockDetailContentProps {
   symbol: string;
 }
 
+const MOCK_OWNED_SHARES = 1500;
+
 export function StockDetailContent({ symbol }: StockDetailContentProps) {
   const [selectedPeriod, setSelectedPeriod] = useState<StockTimePeriod>("1W");
   const [isFavorite, setIsFavorite] = useState(false);
+  const [showBuyPanel, setShowBuyPanel] = useState(false);
+  const [showSellPanel, setShowSellPanel] = useState(false);
 
   const stock = useMemo(
     () => stocksData.find((s) => s.symbol === symbol),
@@ -289,25 +294,71 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
 
           <motion.div variants={contentFadeIn} className="flex gap-3 lg:hidden">
             <Button
-              asChild
+              onClick={() => {
+                setShowBuyPanel(!showBuyPanel);
+                setShowSellPanel(false);
+              }}
               className="h-12 flex-1 rounded-lg bg-[var(--subsidiary-primary)] text-sm font-medium text-white hover:bg-[var(--subsidiary-primary-dark)]"
             >
-              <Link href="/msbl/buy-stocks">
-                <Plus className="mr-2 size-4" />
-                Buy More
-              </Link>
+              <Plus className="mr-2 size-4" />
+              Buy
             </Button>
             <Button
-              asChild
+              onClick={() => {
+                setShowSellPanel(!showSellPanel);
+                setShowBuyPanel(false);
+              }}
               variant="outline"
               className="h-12 flex-1 rounded-lg border-error text-sm font-medium text-error hover:bg-error/10 hover:text-error"
             >
-              <Link href="/msbl/sell-stocks">
-                <Minus className="mr-2 size-4" />
-                Sell
-              </Link>
+              <Minus className="mr-2 size-4" />
+              Sell
             </Button>
           </motion.div>
+
+          <AnimatePresence>
+            {showBuyPanel && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                className="lg:hidden"
+              >
+                <BuySharesPanel
+                  isOpen={showBuyPanel}
+                  onClose={() => setShowBuyPanel(false)}
+                  symbol={symbol}
+                  stockName={displayFullName}
+                  sharePrice={stockDetails.sharePrice}
+                  minShares={stockDetails.minShares}
+                  processingFee={stockDetails.processingFee}
+                  logo={displayLogo}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <AnimatePresence>
+            {showSellPanel && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                className="lg:hidden"
+              >
+                <SellSharesPanel
+                  isOpen={showSellPanel}
+                  onClose={() => setShowSellPanel(false)}
+                  symbol={symbol}
+                  stockName={displayFullName}
+                  sharePrice={stockDetails.sharePrice}
+                  ownedShares={MOCK_OWNED_SHARES}
+                  processingFee={stockDetails.processingFee}
+                  logo={displayLogo}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           <motion.div
             variants={contentFadeIn}
@@ -440,25 +491,71 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
 
           <motion.div variants={contentFadeIn} className="flex gap-3">
             <Button
-              asChild
+              onClick={() => {
+                setShowBuyPanel(!showBuyPanel);
+                setShowSellPanel(false);
+              }}
               className="h-12 flex-1 rounded-lg bg-[var(--subsidiary-primary)] text-sm font-medium text-white hover:bg-[var(--subsidiary-primary-dark)]"
             >
-              <Link href="/msbl/buy-stocks">
-                <Plus className="mr-2 size-4" />
-                Buy More
-              </Link>
+              <Plus className="mr-2 size-4" />
+              Buy
             </Button>
             <Button
-              asChild
+              onClick={() => {
+                setShowSellPanel(!showSellPanel);
+                setShowBuyPanel(false);
+              }}
               variant="outline"
               className="h-12 flex-1 rounded-lg border-error text-sm font-medium text-error hover:bg-error/10 hover:text-error"
             >
-              <Link href="/msbl/sell-stocks">
-                <Minus className="mr-2 size-4" />
-                Sell
-              </Link>
+              <Minus className="mr-2 size-4" />
+              Sell
             </Button>
           </motion.div>
+
+          <AnimatePresence>
+            {showBuyPanel && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.3 }}
+              >
+                <BuySharesPanel
+                  isOpen={showBuyPanel}
+                  onClose={() => setShowBuyPanel(false)}
+                  symbol={symbol}
+                  stockName={displayFullName}
+                  sharePrice={stockDetails.sharePrice}
+                  minShares={stockDetails.minShares}
+                  processingFee={stockDetails.processingFee}
+                  logo={displayLogo}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <AnimatePresence>
+            {showSellPanel && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.3 }}
+              >
+                <SellSharesPanel
+                  isOpen={showSellPanel}
+                  onClose={() => setShowSellPanel(false)}
+                  symbol={symbol}
+                  stockName={displayFullName}
+                  sharePrice={stockDetails.sharePrice}
+                  ownedShares={MOCK_OWNED_SHARES}
+                  processingFee={stockDetails.processingFee}
+                  logo={displayLogo}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
     </motion.div>

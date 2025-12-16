@@ -205,7 +205,7 @@ export function DashboardHeader() {
           <MeristemLogo />
         ) : (
           <div className="flex items-center gap-2">
-            <h1 className="text-lg font-medium text-meristem-grey-700 dark:text-white lg:text-xl">
+            <h1 className="text-lg font-medium text-meristem-grey-500 dark:text-dark-100 lg:text-xl">
               {greeting.text}, {firstName}
             </h1>
             <span className="text-xl" role="img" aria-label="greeting">
