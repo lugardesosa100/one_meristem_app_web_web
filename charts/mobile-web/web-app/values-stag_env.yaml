@@ -171,12 +171,18 @@ ingress:
             name: web-app
             port: 8084
 
+#Prometheus Config
+prometheus:
+  enabled: true
+  path: /metrics
+  port: 3000
+
 # Service configuration
 service:
   type: ClusterIP
   port: 8084
   targetPort: 3000
-  annotationsEnabled: true
+  annotationsEnabled: false
   annotations:
     prometheus.io/scrape: "true"
     prometheus.io/port: "3000"
