@@ -79,3 +79,58 @@ export const sectionFadeIn = {
     },
   }),
 };
+
+export const walletCardVariant = {
+  initial: { opacity: 0, y: 20, scale: 0.98 },
+  animate: (index: number) => ({
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: {
+      duration: 0.4,
+      delay: index * 0.1,
+      ease: [0.22, 1, 0.36, 1] as const,
+    },
+  }),
+  hover: {
+    y: -2,
+    transition: {
+      duration: 0.2,
+      ease: "easeOut" as const,
+    },
+  },
+};
+
+export const transactionRowVariant = {
+  initial: { opacity: 0, x: -10 },
+  animate: (index: number) => ({
+    opacity: 1,
+    x: 0,
+    transition: {
+      duration: 0.3,
+      delay: 0.2 + index * 0.05,
+      ease: [0.22, 1, 0.36, 1] as const,
+    },
+  }),
+};
+
+export const balanceReveal = {
+  hidden: { opacity: 0, filter: "blur(8px)" },
+  visible: {
+    opacity: 1,
+    filter: "blur(0px)",
+    transition: {
+      duration: 0.3,
+      ease: "easeOut" as const,
+    },
+  },
+};
+
+export const walletContainerStagger = {
+  initial: {},
+  animate: {
+    transition: {
+      staggerChildren: 0.1,
+    },
+  },
+};
