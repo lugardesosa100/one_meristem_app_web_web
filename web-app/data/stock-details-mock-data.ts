@@ -15,6 +15,29 @@ export interface StockStats {
   offerDepth: number;
 }
 
+export interface FinancialSection {
+  bestBidPrice: number;
+  bestOfferPrice: number;
+  bestBidQuantity: number;
+  bestOfferQuantity: number;
+  closingPrice: number;
+  highestPrice: number;
+  bidDepth: number;
+  openingPrice: number;
+  quantityTraded: number;
+  priceChange: number;
+  percentageChange: number;
+  valueTraded: number;
+  volumeTraded: number;
+  offerDepth: number;
+}
+
+export interface StockFinancials {
+  trades: FinancialSection;
+  bids: FinancialSection;
+  offers: FinancialSection;
+}
+
 export interface StockChartDataPoint {
   date: string;
   price: number;
@@ -31,6 +54,7 @@ export interface StockDetailData {
   sharePrice: number;
   minShares: number;
   processingFee: number;
+  financials: StockFinancials;
 }
 
 const seededRandom = (seed: number): number => {
@@ -235,6 +259,42 @@ const generateStats = (basePrice: number): StockStats => {
   };
 };
 
+const generateFinancialSection = (
+  basePrice: number,
+  seedOffset: number
+): FinancialSection => {
+  const variation = basePrice * 0.02;
+  let seed = Math.round(basePrice * 1000) + seedOffset;
+  const nextRand = () => {
+    seed++;
+    return seededRandom(seed);
+  };
+  return {
+    bestBidPrice: +(basePrice - variation * 0.5 + nextRand() * 0.1).toFixed(2),
+    bestOfferPrice: +(basePrice + variation * 0.5 + nextRand() * 0.1).toFixed(
+      2
+    ),
+    bestBidQuantity: Math.floor(nextRand() * 500000) + 100000,
+    bestOfferQuantity: Math.floor(nextRand() * 100000) + 10000,
+    closingPrice: +(basePrice + nextRand() * 0.05).toFixed(2),
+    highestPrice: +(basePrice + variation + nextRand() * 0.1).toFixed(2),
+    bidDepth: Math.floor(nextRand() * 5000000) + 1000000,
+    openingPrice: +(basePrice - variation * 0.3 + nextRand() * 0.05).toFixed(2),
+    quantityTraded: Math.floor(nextRand() * 2000) + 500,
+    priceChange: +(nextRand() * 2 - 0.5).toFixed(2),
+    percentageChange: +(nextRand() * 5).toFixed(2),
+    valueTraded: Math.floor(nextRand() * 300000000) + 100000000,
+    volumeTraded: Math.floor(nextRand() * 10000000) + 5000000,
+    offerDepth: Math.floor(nextRand() * 5000000) + 1000000,
+  };
+};
+
+const generateFinancials = (basePrice: number): StockFinancials => ({
+  trades: generateFinancialSection(basePrice, 0),
+  bids: generateFinancialSection(basePrice, 1000),
+  offers: generateFinancialSection(basePrice, 2000),
+});
+
 const generateStockData = (
   symbol: string,
   about: string,
@@ -248,34 +308,41 @@ const generateStockData = (
   sharePrice: basePrice,
   minShares,
   processingFee: 150,
+  financials: generateFinancials(basePrice),
 });
+
+const stanbicStats: StockStats = {
+  bestBidPrice: 28.55,
+  bestOfferPrice: 28.6,
+  bestBidQuantity: 304802,
+  bestOfferQuantity: 50199,
+  closingPrice: 28.6,
+  highestPrice: 28.95,
+  bidDepth: 4218790,
+  openingPrice: 27.7,
+  quantityTraded: 800,
+  priceChange: 0.9,
+  percentageChange: 3.25,
+  valueTraded: 230364911.1,
+  volumeTraded: 8102667,
+  offerDepth: 3643729,
+};
 
 export const stockDetailsData: Record<string, StockDetailData> = {
   STANBIC: {
     symbol: "STANBIC",
     about:
       "Stanbic IBTC Holdings PLC is a Nigerian financial services group and a member of the Standard Bank Group. Its operations span commercial banking, investment banking, asset management, pensions, and stockbroking.",
-    stats: {
-      ...generateStats(100.4),
-      bestBidPrice: 28.55,
-      bestOfferPrice: 28.6,
-      bestBidQuantity: 304802,
-      bestOfferQuantity: 50199,
-      closingPrice: 28.6,
-      highestPrice: 28.95,
-      bidDepth: 4218790,
-      openingPrice: 27.7,
-      quantityTraded: 800,
-      priceChange: 0.9,
-      percentageChange: 3.25,
-      valueTraded: 230364911.1,
-      volumeTraded: 8102667,
-      offerDepth: 3643729,
-    },
+    stats: stanbicStats,
     chartData: generateChartData(100.4),
     sharePrice: 100.4,
     minShares: 300,
     processingFee: 150,
+    financials: {
+      trades: { ...stanbicStats },
+      bids: { ...stanbicStats },
+      offers: { ...stanbicStats },
+    },
   },
   SEPLAT: generateStockData(
     "SEPLAT",

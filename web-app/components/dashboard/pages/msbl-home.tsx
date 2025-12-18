@@ -389,10 +389,7 @@ export function MSBLHomeContent() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.3 }}
           >
-            <WatchlistCard
-              items={watchlistItems}
-              onAddNew={() => console.log("Add to watchlist")}
-            />
+            <WatchlistCard items={watchlistItems} />
           </motion.div>
 
           <motion.div
@@ -425,10 +422,7 @@ export function MSBLHomeContent() {
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.4, delay: 0.2 }}
           >
-            <WatchlistCard
-              items={watchlistItems}
-              onAddNew={() => console.log("Add to watchlist")}
-            />
+            <WatchlistCard items={watchlistItems} />
           </motion.div>
 
           <motion.div

@@ -3,9 +3,9 @@
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { DashboardSidebar } from "./dashboard-sidebar";
 import { DashboardHeader } from "./dashboard-header";
+import { ChatButton } from "@/components/chat-button";
 import { motion } from "motion/react";
 import { contentFadeIn } from "./animation-variants";
-import { MessageCircle } from "lucide-react";
 import { ReactNode } from "react";
 
 interface DashboardLayoutProps {
@@ -25,12 +25,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           {children}
         </motion.main>
 
-        <button
-          className="fixed bottom-20 right-10 z-50 flex size-14 items-center justify-center rounded-full bg-meristem-green shadow-lg transition-all hover:scale-105 hover:shadow-xl dark:bg-dark-green-200"
-          aria-label="Open chat"
-        >
-          <MessageCircle className="size-6 text-white" />
-        </button>
+        <ChatButton />
       </SidebarInset>
     </SidebarProvider>
   );

@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Star,
@@ -61,9 +62,13 @@ const periodDisplayLabels: Record<StockTimePeriod, string> = {
   All: "All time",
 };
 
-const quickActions = [
+const getQuickActions = (symbol: string) => [
   { icon: ArrowLeftRight, label: "Set Price Alert" },
-  { icon: FileText, label: "Details of Financials" },
+  {
+    icon: FileText,
+    label: "Details of Financials",
+    href: `/msbl/buy-stocks/${symbol}/details-of-financials`,
+  },
   { icon: BarChart3, label: "Compare Stocks" },
   { icon: History, label: "Trade History" },
 ];
@@ -459,11 +464,12 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
             <h3 className="text-sm font-medium text-meristem-grey-700 sm:text-base dark:text-white">
               Quick Actions
             </h3>
-            {quickActions.map((action) => (
+            {getQuickActions(symbol).map((action) => (
               <QuickActionButton
                 key={action.label}
                 icon={action.icon}
                 label={action.label}
+                href={action.href}
               />
             ))}
           </motion.div>
@@ -479,11 +485,12 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
               Quick Actions
             </h3>
             <div className="mt-4 space-y-3">
-              {quickActions.map((action) => (
+              {getQuickActions(symbol).map((action) => (
                 <QuickActionButton
                   key={action.label}
                   icon={action.icon}
                   label={action.label}
+                  href={action.href}
                 />
               ))}
             </div>
@@ -578,12 +585,14 @@ function StatRow({ label, value }: { label: string; value: string }) {
 function QuickActionButton({
   icon: Icon,
   label,
+  href,
 }: {
   icon: React.ElementType;
   label: string;
+  href?: string;
 }) {
-  return (
-    <button className="flex w-full items-center justify-between rounded-lg border border-meristem-grey-150 bg-white p-3 transition-colors hover:bg-meristem-grey-75 sm:p-4 dark:border-dark-500 dark:bg-dark-650 dark:hover:bg-dark-500">
+  const content = (
+    <>
       <div className="flex items-center gap-3">
         <div className="flex size-8 items-center justify-center rounded-lg bg-[var(--subsidiary-primary)]/10 sm:size-10">
           <Icon className="size-4 text-[var(--subsidiary-primary)] sm:size-5" />
@@ -593,6 +602,19 @@ function QuickActionButton({
         </span>
       </div>
       <ArrowUpRight className="size-4 text-meristem-grey-500 dark:text-dark-100" />
-    </button>
+    </>
   );
+
+  const className =
+    "flex w-full items-center justify-between rounded-lg border border-meristem-grey-150 bg-white p-3 transition-colors hover:bg-meristem-grey-75 sm:p-4 dark:border-dark-500 dark:bg-dark-650 dark:hover:bg-dark-500";
+
+  if (href) {
+    return (
+      <Link href={href} className={className}>
+        {content}
+      </Link>
+    );
+  }
+
+  return <button className={className}>{content}</button>;
 }
