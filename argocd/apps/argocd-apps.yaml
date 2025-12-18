@@ -7,6 +7,11 @@ kind: Application
 metadata:
   name: ${WEB_APP_APP_NAME}
   namespace: ${ARGOCD_NAMESPACE}
+  annotations:
+    notifications.argoproj.io/subscribe.on-sync-succeeded.teams: channelName
+    notifications.argoproj.io/subscribe.on-out-of-sync.teams: channelName
+    notifications.argoproj.io/subscribe.on-healthy.teams: channelName
+    notifications.argoproj.io/subscribe.on-unhealthy.teams: channelName
 spec:
   project: ${ARGOCD_PROJECT}
   source:
