@@ -19,9 +19,10 @@ import * as z from "zod";
 import { AnimatedForm, AnimatedFormField } from "./animated-form";
 import { motion } from "motion/react";
 import { staggerItem } from "./animation-variants";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  useVerifySignUpOtp,
+  useSendSignUpOtp,
   useVerifyPasswordResetOtp,
   useSendPasswordResetOtp,
 } from "@/hooks/use-auth";
@@ -34,12 +35,27 @@ const otpSchema = z.object({
 
 type OtpFormValues = z.infer<typeof otpSchema>;
 
-export function PasswordResetOtpForm() {
+export function VerifyOtpForm() {
   const router = useRouter();
-  const { tempEmail } = useAuthStore();
-  const { mutate: verifyOtp, isPending } = useVerifyPasswordResetOtp();
-  const { mutate: resendOtp, isPending: isResending } =
-    useSendPasswordResetOtp();
+  const { tempEmail, passwordFlowType } = useAuthStore();
+
+  const isSignUpFlow = passwordFlowType === "signup";
+
+  const { mutate: verifySignUpOtp, isPending: isVerifyingSignUp } =
+    useVerifySignUpOtp();
+  const { mutate: resendSignUpOtp, isPending: isResendingSignUp } =
+    useSendSignUpOtp();
+  const {
+    mutate: verifyPasswordResetOtp,
+    isPending: isVerifyingPasswordReset,
+  } = useVerifyPasswordResetOtp();
+  const {
+    mutate: resendPasswordResetOtp,
+    isPending: isResendingPasswordReset,
+  } = useSendPasswordResetOtp();
+
+  const isPending = isVerifyingSignUp || isVerifyingPasswordReset;
+  const isResending = isResendingSignUp || isResendingPasswordReset;
 
   const {
     control,
@@ -56,23 +72,35 @@ export function PasswordResetOtpForm() {
   const otp = watch("otp") || "";
   const isOtpComplete = otp.length === 4;
 
+  const getRedirectPath = () => {
+    if (!tempEmail) {
+      return isSignUpFlow ? "/sign-up" : "/forgot-password";
+    }
+    return isSignUpFlow ? "/sign-up" : "/forgot-password";
+  };
+
   const onSubmit = (data: OtpFormValues) => {
     if (!tempEmail) {
-      toast.error(
-        "Email not found. Please start the password reset process again."
-      );
-      router.push("/forgot-password");
+      const errorMessage = isSignUpFlow
+        ? "Email not found. Please sign up again."
+        : "Email not found. Please start the password reset process again.";
+      toast.error(errorMessage);
+      router.push(getRedirectPath());
       return;
     }
 
-    verifyOtp(
+    const verifyFn = isSignUpFlow ? verifySignUpOtp : verifyPasswordResetOtp;
+
+    verifyFn(
       {
         otp: data.otp,
         recipient: tempEmail,
       },
       {
         onSuccess: () => {
-          router.push("/set-password");
+          setTimeout(() => {
+            router.push("/set-password");
+          }, 100);
         },
       }
     );
@@ -82,14 +110,16 @@ export function PasswordResetOtpForm() {
     e.preventDefault();
 
     if (!tempEmail) {
-      toast.error(
-        "Email not found. Please start the password reset process again."
-      );
-      router.push("/forgot-password");
+      const errorMessage = isSignUpFlow
+        ? "Email not found. Please sign up again."
+        : "Email not found. Please start the password reset process again.";
+      toast.error(errorMessage);
+      router.push(getRedirectPath());
       return;
     }
 
-    resendOtp({ recipient: tempEmail });
+    const resendFn = isSignUpFlow ? resendSignUpOtp : resendPasswordResetOtp;
+    resendFn({ recipient: tempEmail });
   };
 
   return (

@@ -1,5 +1,7 @@
 import {
   authApi,
+  BvnQueryPayload,
+  BvnQueryResponse,
   PasswordResetPayload,
   PasswordResetResponse,
   SendOtpPayload,
@@ -34,6 +36,20 @@ export const useSignIn = (): UseMutationResult<
       clearPasswordFlow();
       toast.success("Sign in successful");
     },
+    onError: (error) => {
+      const apiError = handleApiError(error);
+      toast.error(apiError.message);
+    },
+  });
+};
+
+export const useBvnQuery = (): UseMutationResult<
+  BvnQueryResponse,
+  ApiError,
+  BvnQueryPayload
+> => {
+  return useMutation<BvnQueryResponse, ApiError, BvnQueryPayload>({
+    mutationFn: authApi.queryBvn,
     onError: (error) => {
       const apiError = handleApiError(error);
       toast.error(apiError.message);
@@ -97,6 +113,40 @@ export const useResetPassword = (): UseMutationResult<
       setOnboarding(false);
       toast.success(data.data.message);
       // Note: clearPasswordFlow() is called by the component after navigation
+    },
+    onError: (error) => {
+      const apiError = handleApiError(error);
+      toast.error(apiError.message);
+    },
+  });
+};
+
+export const useSendSignUpOtp = (): UseMutationResult<
+  SendOtpResponse,
+  ApiError,
+  SendOtpPayload
+> => {
+  return useMutation<SendOtpResponse, ApiError, SendOtpPayload>({
+    mutationFn: authApi.sendSignUpOtp,
+    onSuccess: (data) => {
+      toast.success(data.message);
+    },
+    onError: (error) => {
+      const apiError = handleApiError(error);
+      toast.error(apiError.message);
+    },
+  });
+};
+
+export const useVerifySignUpOtp = (): UseMutationResult<
+  VerifyOtpResponse,
+  ApiError,
+  VerifyOtpPayload
+> => {
+  return useMutation<VerifyOtpResponse, ApiError, VerifyOtpPayload>({
+    mutationFn: authApi.verifySignUpOtp,
+    onSuccess: (data) => {
+      toast.success(data.data.message);
     },
     onError: (error) => {
       const apiError = handleApiError(error);

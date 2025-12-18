@@ -42,7 +42,9 @@ export function ForgotPasswordForm() {
       { recipient: data.email },
       {
         onSuccess: () => {
-          router.push("/password-reset-otp");
+          setTimeout(() => {
+            router.push("/verify-otp");
+          }, 100);
         },
       }
     );

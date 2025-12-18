@@ -6,6 +6,7 @@ const PUBLIC_ROUTES = [
   "/sign-up",
   "/forgot-password",
   "/password-reset-otp",
+  "/verify-otp",
   "/set-password",
   "/account-created",
 ];

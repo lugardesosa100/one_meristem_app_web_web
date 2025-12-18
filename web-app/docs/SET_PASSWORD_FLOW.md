@@ -9,16 +9,24 @@ The set password page is a shared component used by both the **Sign-Up** flow an
 ## Two Flows, One Page
 
 ### 1. Sign-Up Flow → Set Password
+
 ```
-/sign-up → Create Account → /set-password → Set Initial Password → /sign-in
+/sign-up → Enter BVN → Populate Data → Create Account → Send Email OTP → /verify-otp → Verify Email → /set-password → Set Initial Password → /sign-in
 ```
-**API**: `PUT /users/base/set-password`
+
+**OTP API**: `POST /users/notification/otp` (otpType: 1)
+**Verify API**: `PUT /users/notification/otp/verify` (otpType: 1)
+**Set Password API**: `PUT /users/base/set-password`
 
 ### 2. Forgot Password Flow → Reset Password
+
 ```
-/forgot-password → Send OTP → /password-reset-otp → Verify OTP → /set-password → Reset Password → /sign-in
+/forgot-password → Send OTP → /verify-otp → Verify OTP → /set-password → Reset Password → /sign-in
 ```
-**API**: `PUT /users/base/password-reset`
+
+**OTP API**: `POST /users/notification/otp` (otpType: 2)
+**Verify API**: `PUT /users/notification/otp/verify` (otpType: 2)
+**Reset Password API**: `PUT /users/base/password-reset`
 
 ---
 
@@ -39,23 +47,27 @@ interface AuthState {
 ### Flow Type Assignment
 
 #### Sign-Up Flow
+
 When user successfully signs up:
+
 ```typescript
 // In useSignUp hook
 onSuccess: (data) => {
   setTempEmail(data.data.email);
-  setPasswordFlowType("signup");  // ← Mark as signup flow
-}
+  setPasswordFlowType("signup"); // ← Mark as signup flow
+};
 ```
 
 #### Forgot Password Flow
+
 When user requests password reset OTP:
+
 ```typescript
 // In useSendPasswordResetOtp hook
 onSuccess: (data) => {
   setTempEmail(data.data.recipient);
-  setPasswordFlowType("forgot-password");  // ← Mark as forgot password flow
-}
+  setPasswordFlowType("forgot-password"); // ← Mark as forgot password flow
+};
 ```
 
 ---
@@ -67,6 +79,7 @@ onSuccess: (data) => {
 **Endpoint**: `PUT /users/base/set-password`
 
 **Request**:
+
 ```json
 {
   "email": "user@example.com",
@@ -76,6 +89,7 @@ onSuccess: (data) => {
 ```
 
 **Response (200)**:
+
 ```json
 {
   "timestamp": "2025-11-26 04:34:23",
@@ -95,6 +109,7 @@ onSuccess: (data) => {
 **Endpoint**: `PUT /users/base/password-reset`
 
 **Request**:
+
 ```json
 {
   "recipient": "user@example.com",
@@ -104,6 +119,7 @@ onSuccess: (data) => {
 ```
 
 **Response (200)**:
+
 ```json
 {
   "timestamp": "2025-06-24 15:24:37",
@@ -117,6 +133,7 @@ onSuccess: (data) => {
 ```
 
 **Error (400)**:
+
 ```json
 {
   "date": "2025-11-26 04:31:09",
@@ -135,8 +152,10 @@ onSuccess: (data) => {
 ```typescript
 export function SetPasswordForm() {
   const { tempEmail, passwordFlowType } = useAuthStore();
-  const { mutate: setPassword, isPending: isSettingPassword } = useSetPassword();
-  const { mutate: resetPassword, isPending: isResettingPassword } = useResetPassword();
+  const { mutate: setPassword, isPending: isSettingPassword } =
+    useSetPassword();
+  const { mutate: resetPassword, isPending: isResettingPassword } =
+    useResetPassword();
 
   const isForgotPasswordFlow = passwordFlowType === "forgot-password";
 
@@ -166,18 +185,19 @@ export function SetPasswordForm() {
 
 The page displays different content based on the flow:
 
-| Property | Sign-Up Flow | Forgot Password Flow |
-|----------|--------------|---------------------|
-| **Heading** | "Set Your Password" | "Reset Your Password" |
-| **Subheading** | "Secure your account with a strong password" | "Create a new password for your account" |
-| **Button Text** | "Create Your Password" | "Reset Password" |
-| **Loading Text** | "Setting Password..." | "Resetting Password..." |
+| Property         | Sign-Up Flow                                 | Forgot Password Flow                     |
+| ---------------- | -------------------------------------------- | ---------------------------------------- |
+| **Heading**      | "Set Your Password"                          | "Reset Your Password"                    |
+| **Subheading**   | "Secure your account with a strong password" | "Create a new password for your account" |
+| **Button Text**  | "Create Your Password"                       | "Reset Password"                         |
+| **Loading Text** | "Setting Password..."                        | "Resetting Password..."                  |
 
 ---
 
 ## Hooks
 
 ### `useSetPassword()` - Sign-Up Flow
+
 ```typescript
 const { mutate: setPassword, isPending } = useSetPassword();
 
@@ -189,6 +209,7 @@ setPassword({
 ```
 
 ### `useResetPassword()` - Forgot Password Flow
+
 ```typescript
 const { mutate: resetPassword, isPending } = useResetPassword();
 
@@ -207,13 +228,15 @@ After successful password set/reset:
 
 ```typescript
 // Both hooks call clearPasswordFlow()
-clearPasswordFlow: () => set({ 
-  tempEmail: null, 
-  passwordFlowType: null 
-})
+clearPasswordFlow: () =>
+  set({
+    tempEmail: null,
+    passwordFlowType: null,
+  });
 ```
 
 This ensures:
+
 - ✅ Email is cleared
 - ✅ Flow type is reset
 - ✅ User can't accidentally reuse the page
@@ -242,26 +265,34 @@ If someone navigates directly to `/set-password` without going through the prope
 ### Test Sign-Up Flow
 
 1. Go to `/sign-up`
-2. Create account
-3. **Verify**: Navigate to `/set-password`
-4. **Verify**: Heading says "Set Your Password"
-5. **Verify**: Button says "Create Your Password"
-6. Set password
-7. **Verify**: API call to `PUT /users/base/set-password`
-8. **Verify**: Navigate to `/sign-in`
+2. Enter BVN (11 digits) → User data populated
+3. Complete form and submit
+4. **Verify**: Account created
+5. **Verify**: OTP sent to email
+6. **Verify**: Navigate to `/verify-otp`
+7. **Verify**: Heading says "Verify Your Email"
+8. Enter OTP
+9. **Verify**: Navigate to `/set-password`
+10. **Verify**: Heading says "Set Your Password"
+11. **Verify**: Button says "Create Your Password"
+12. Set password
+13. **Verify**: API call to `PUT /users/base/set-password`
+14. **Verify**: Navigate to `/sign-in`
 
 ### Test Forgot Password Flow
 
 1. Go to `/forgot-password`
 2. Enter email
 3. Receive OTP
-4. Enter OTP on `/password-reset-otp`
-5. **Verify**: Navigate to `/set-password`
-6. **Verify**: Heading says "Reset Your Password"
-7. **Verify**: Button says "Reset Password"
-8. Reset password
-9. **Verify**: API call to `PUT /users/base/password-reset`
-10. **Verify**: Navigate to `/sign-in`
+4. **Verify**: Navigate to `/verify-otp`
+5. **Verify**: Heading says "Password Reset"
+6. Enter OTP
+7. **Verify**: Navigate to `/set-password`
+8. **Verify**: Heading says "Reset Your Password"
+9. **Verify**: Button says "Reset Password"
+10. Reset password
+11. **Verify**: API call to `PUT /users/base/password-reset`
+12. **Verify**: Navigate to `/sign-in`
 
 ### Test Direct Navigation
 
@@ -273,24 +304,27 @@ If someone navigates directly to `/set-password` without going through the prope
 
 ## Flow Comparison
 
-| Aspect | Sign-Up Flow | Forgot Password Flow |
-|--------|--------------|---------------------|
-| **Entry Point** | `/sign-up` | `/forgot-password` |
-| **Prerequisite** | Create account | Verify OTP |
-| **Flow Type** | `"signup"` | `"forgot-password"` |
+| Aspect           | Sign-Up Flow               | Forgot Password Flow         |
+| ---------------- | -------------------------- | ---------------------------- |
+| **Entry Point**  | `/sign-up`                 | `/forgot-password`           |
+| **Prerequisite** | Create account             | Verify OTP                   |
+| **Flow Type**    | `"signup"`                 | `"forgot-password"`          |
 | **API Endpoint** | `/users/base/set-password` | `/users/base/password-reset` |
-| **Email Field** | `email` | `recipient` |
-| **Purpose** | Initial password creation | Password recovery |
+| **Email Field**  | `email`                    | `recipient`                  |
+| **Purpose**      | Initial password creation  | Password recovery            |
 
 ---
 
 ## Files Modified
 
 ### New Files
+
 - `docs/SET_PASSWORD_FLOW.md` - This documentation
 
 ### Modified Files
+
 1. **`lib/auth-store.ts`**
+
    - Added `PasswordFlowType` type
    - Added `passwordFlowType` state
    - Added `setPasswordFlowType()` action
@@ -299,17 +333,20 @@ If someone navigates directly to `/set-password` without going through the prope
    - Updated persistence to include flow type
 
 2. **`lib/api/auth.ts`**
+
    - Added `PasswordResetPayload` interface
    - Added `PasswordResetResponse` interface
    - Added `resetPassword()` API function
 
 3. **`hooks/use-auth.ts`**
+
    - Updated `useSignUp()` to set flow type to `"signup"`
    - Updated `useSendPasswordResetOtp()` to set flow type to `"forgot-password"`
    - Updated `useSetPassword()` to use `clearPasswordFlow()`
    - Added `useResetPassword()` hook
 
 4. **`components/onboarding/set-password-form.tsx`**
+
    - Added flow detection
    - Conditional API call based on flow
    - Dynamic button text
@@ -332,10 +369,9 @@ The set password implementation provides:
 ✅ **Route protection** against direct access  
 ✅ **Clean state management** with automatic cleanup  
 ✅ **Type safety** with TypeScript  
-✅ **Zero code duplication**  
+✅ **Zero code duplication**
 
 ---
 
-**Last Updated**: November 26, 2025  
+**Last Updated**: December 18, 2025  
 **Status**: Production Ready ✅
-
