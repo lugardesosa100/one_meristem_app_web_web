@@ -296,6 +296,12 @@ export function WalletStatementDialog({
                       <PopoverContent
                         className="w-auto rounded-xl border-meristem-grey-150 p-0 dark:border-dark-300 dark:bg-dark-500"
                         align="start"
+                        style={
+                          {
+                            "--color-primary": subsidiary.colors.primary,
+                            "--color-primary-foreground": "#ffffff",
+                          } as React.CSSProperties
+                        }
                       >
                         <Calendar
                           mode="single"
@@ -310,7 +316,6 @@ export function WalletStatementDialog({
                                 )
                               )
                           }
-                          className="**:data-[selected-single=true]:bg-(--subsidiary-primary)! **:data-[selected-single=true]:text-white!"
                           initialFocus
                         />
                       </PopoverContent>
@@ -362,6 +367,12 @@ export function WalletStatementDialog({
                       <PopoverContent
                         className="w-auto rounded-xl border-meristem-grey-150 p-0 dark:border-dark-300 dark:bg-dark-500"
                         align="start"
+                        style={
+                          {
+                            "--color-primary": subsidiary.colors.primary,
+                            "--color-primary-foreground": "#ffffff",
+                          } as React.CSSProperties
+                        }
                       >
                         <Calendar
                           mode="single"
@@ -371,7 +382,6 @@ export function WalletStatementDialog({
                             date > new Date() ||
                             (startDate && date <= startDate)
                           }
-                          className="**:data-[selected-single=true]:bg-(--subsidiary-primary)! **:data-[selected-single=true]:text-white!"
                           initialFocus
                         />
                       </PopoverContent>
