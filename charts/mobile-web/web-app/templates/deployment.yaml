@@ -19,6 +19,12 @@ spec:
     metadata:
       labels:
         app: {{ include "web-app.name" . }}
+      {{- if .Values.prometheus.enabled }}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: {{ .Values.prometheus.path | quote }}
+        prometheus.io/port: {{ .Values.prometheus.port | quote }}
+      {{- end }}
     spec:
       serviceAccountName: {{ .Values.global.serviceAccountName | default "app-spc-sa" }}
       {{- if .Values.affinity }}
