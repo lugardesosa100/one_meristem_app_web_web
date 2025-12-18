@@ -155,7 +155,7 @@ ingress:
     kubernetes.io/elb.keepalive_timeout: "300"
     kubernetes.io/elb.health-check-flag: "on" # Enable ELB health checks for backend pods
     kubernetes.io/elb.health-check-option: |
-      {"protocol":"HTTP","port":"8084","uri":"/actuator/health","interval":5,"timeout":10,"rise":2,"fall":2}  
+      {"protocol":"HTTP","port":"8084","uri":"/","interval":5,"timeout":10,"rise":2,"fall":2}  
     kubernetes.io/elb.backend-protocol: "HTTP"  
     kubernetes.io/elb.backend-port: "8084"
   tls:
@@ -180,7 +180,7 @@ service:
   annotations:
     prometheus.io/scrape: "true"
     prometheus.io/port: "3000"
-    prometheus.io/path: "/actuator/prometheus"
+    prometheus.io/path: "/"
     #kubernetes.io/elb.class: performance
     #kubernetes.io/elb.protocol-port: "http:8082"
     #kubernetes.io/elb.lb-algorithm: ROUND_ROBIN
