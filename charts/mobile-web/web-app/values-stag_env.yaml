@@ -27,11 +27,11 @@ secretProviderClass:
 
 resources:
   limits:
-    cpu: "1"
-    memory: "800Mi"
-  requests:
-    cpu: "0.5"
+    cpu: "0.3"
     memory: "400Mi"
+  requests:
+    cpu: "0.2"
+    memory: "200Mi"
 
 strategy:
   type: RollingUpdate
