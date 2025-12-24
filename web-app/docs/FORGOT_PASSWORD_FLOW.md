@@ -21,13 +21,13 @@ Step 1: Forgot Password (/forgot-password)
    ↓
    User enters email
    ↓
-   POST /users/notification/otp (with onboarding token)
+   POST /users/notification/otp (with onboarding token, otpType: 2)
    ↓
    Email stored in tempEmail (Zustand)
    ↓
-   Navigate to /password-reset-otp
+   Navigate to /verify-otp
 
-Step 2: Verify OTP (/password-reset-otp)
+Step 2: Verify OTP (/verify-otp)
    ↓
    Display email from tempEmail
    ↓
@@ -213,8 +213,9 @@ const { mutate: setPassword, isPending } = useSetPassword();
 ### Components
 
 1. **`forgot-password-form.tsx`** - Collects email and sends OTP
-2. **`password-reset-otp-form.tsx`** - Collects and verifies 4-digit OTP
-3. **`set-password-form.tsx`** - Collects new password (shared with sign-up flow)
+2. **`verify-otp-page-content.tsx`** - Unified OTP page content (shared with sign-up flow)
+3. **`verify-otp-form.tsx`** - Collects and verifies 4-digit OTP (shared with sign-up flow)
+4. **`set-password-form.tsx`** - Collects new password (shared with sign-up flow)
 
 ---
 
@@ -234,7 +235,7 @@ export function ForgotPasswordForm() {
       { recipient: data.email },
       {
         onSuccess: () => {
-          router.push("/password-reset-otp");
+          router.push("/verify-otp");
         },
       }
     );
@@ -501,5 +502,5 @@ The forgot password flow is fully integrated with:
 
 ---
 
-**Last Updated**: November 26, 2025  
+**Last Updated**: December 18, 2025  
 **Status**: Production Ready ✅

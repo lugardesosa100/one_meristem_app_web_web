@@ -1,11 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { motion } from "motion/react";
-import { Button } from "@/components/ui/button";
 import { WalletCard } from "./wallet-card";
 import { TransactionHistory, Transaction } from "./transaction-history";
+import { WalletStatementDialog } from "./wallet-statement-dialog";
 import { walletContainerStagger } from "../animation-variants";
-import { useSubsidiary } from "@/components/providers/subsidiary-provider";
 
 const mockTransactions: Transaction[] = [
   {
@@ -69,7 +69,7 @@ export function WalletPageContent({
   walletData = { ngn: 98300.04, usd: 3610 },
   transactions = mockTransactions,
 }: WalletPageContentProps) {
-  useSubsidiary();
+  const [isStatementDialogOpen, setIsStatementDialogOpen] = useState(false);
 
   const handleAddFunds = (currency: "NGN" | "USD") => {
     console.log(`Add funds to ${currency} wallet`);
@@ -77,10 +77,6 @@ export function WalletPageContent({
 
   const handleWithdraw = (currency: "NGN" | "USD") => {
     console.log(`Withdraw from ${currency} wallet`);
-  };
-
-  const handleWalletStatement = () => {
-    console.log("View wallet statement");
   };
 
   const handleSeeMore = () => {
@@ -101,16 +97,15 @@ export function WalletPageContent({
           transition={{ duration: 0.3 }}
           className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"
         >
-          <h1 className="text-xl font-semibold text-meristem-grey-900 dark:text-white lg:text-2xl">
+          <h1 className="text-xl font-medium text-meristem-grey-500 dark:text-dark-100">
             Wallets
           </h1>
-          <Button
-            onClick={handleWalletStatement}
-            variant="outline"
-            className="hidden h-11 w-fit rounded-full border-(--subsidiary-primary) px-8 text-(--subsidiary-primary) hover:bg-(--subsidiary-accent) dark:border-(--subsidiary-primary) dark:text-(--subsidiary-primary) dark:hover:bg-(--subsidiary-primary)/10 lg:flex"
+          <button
+            onClick={() => setIsStatementDialogOpen(true)}
+            className="hidden h-11 w-[220px] items-center justify-center rounded-lg bg-(--subsidiary-accent) text-sm font-medium text-meristem-grey-400 transition-colors hover:opacity-90 dark:bg-dark-550 dark:text-dark-green-100 lg:flex"
           >
             Wallet Statement
-          </Button>
+          </button>
         </motion.div>
 
         <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
@@ -136,13 +131,12 @@ export function WalletPageContent({
           transition={{ duration: 0.3, delay: 0.2 }}
           className="lg:hidden"
         >
-          <Button
-            onClick={handleWalletStatement}
-            variant="outline"
-            className="h-12 w-full rounded-full border-meristem-grey-200 bg-meristem-grey-75 text-(--subsidiary-primary) hover:bg-meristem-grey-150 dark:border-dark-300 dark:bg-dark-500 dark:text-(--subsidiary-primary) dark:hover:bg-dark-400 sm:w-auto sm:px-8"
+          <button
+            onClick={() => setIsStatementDialogOpen(true)}
+            className="flex h-12 w-full items-center justify-center rounded-lg bg-(--subsidiary-accent) text-sm font-medium text-meristem-grey-400 transition-colors hover:opacity-90 dark:bg-dark-550 dark:text-dark-green-100 sm:w-[220px]"
           >
             Wallet Statement
-          </Button>
+          </button>
         </motion.div>
 
         <TransactionHistory
@@ -150,6 +144,12 @@ export function WalletPageContent({
           onSeeMore={handleSeeMore}
         />
       </motion.div>
+
+      <WalletStatementDialog
+        open={isStatementDialogOpen}
+        onOpenChange={setIsStatementDialogOpen}
+        walletBalances={walletData}
+      />
     </div>
   );
 }
