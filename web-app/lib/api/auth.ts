@@ -123,6 +123,21 @@ export interface VerifyOtpResponse {
   };
 }
 
+export interface UpdateEmailPayload {
+  oldEmail: string;
+  newEmail: string;
+}
+
+export interface UpdateEmailResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    message: string;
+    success: boolean;
+  };
+}
+
 export const authApi = {
   async queryBvn(payload: BvnQueryPayload): Promise<BvnQueryResponse> {
     const hasToken = TokenManager.getOnboardingToken();
@@ -359,6 +374,20 @@ export const authApi = {
       expiresIn: response.data.expires_in,
       tokenType: response.data.token_type,
     });
+
+    return response.data;
+  },
+
+  async updateEmail(payload: UpdateEmailPayload): Promise<UpdateEmailResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.put<UpdateEmailResponse>(
+      "users/base/update-email",
+      payload
+    );
 
     return response.data;
   },

@@ -12,6 +12,8 @@ import {
   SignInTokenResponse,
   SignUpPayload,
   SignUpResponse,
+  UpdateEmailPayload,
+  UpdateEmailResponse,
   VerifyOtpPayload,
   VerifyOtpResponse,
 } from "@/lib/api/auth";
@@ -185,6 +187,26 @@ export const useVerifyPasswordResetOtp = (): UseMutationResult<
   return useMutation<VerifyOtpResponse, ApiError, VerifyOtpPayload>({
     mutationFn: authApi.verifyPasswordResetOtp,
     onSuccess: (data) => {
+      toast.success(data.data.message);
+    },
+    onError: (error) => {
+      const apiError = handleApiError(error);
+      toast.error(apiError.message);
+    },
+  });
+};
+
+export const useUpdateEmail = (): UseMutationResult<
+  UpdateEmailResponse,
+  ApiError,
+  UpdateEmailPayload
+> => {
+  const { setTempEmail } = useAuthStore();
+
+  return useMutation<UpdateEmailResponse, ApiError, UpdateEmailPayload>({
+    mutationFn: authApi.updateEmail,
+    onSuccess: (data, variables) => {
+      setTempEmail(variables.newEmail);
       toast.success(data.data.message);
     },
     onError: (error) => {
