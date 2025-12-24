@@ -1,6 +1,26 @@
 import { axiosInstance } from "../axios";
 import { TokenManager } from "../token-manager";
 
+export interface BvnQueryPayload {
+  bvn: string;
+  idType: "BVN";
+  country: "NG";
+}
+
+export interface BvnQueryResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    firstName: string;
+    lastName: string;
+    phoneNumber: string;
+    email: string;
+    emailVerified: boolean;
+    passwordSet: boolean;
+  };
+}
+
 export interface OnboardingTokenResponse {
   access_token: string;
   token_type: string;
@@ -15,6 +35,7 @@ export interface SignInTokenResponse {
 }
 
 export interface SignUpPayload {
+  bvn: string;
   email: string;
   firstName: string;
   lastName: string;
@@ -102,7 +123,40 @@ export interface VerifyOtpResponse {
   };
 }
 
+export interface UpdateEmailPayload {
+  oldEmail: string;
+  newEmail: string;
+}
+
+export interface UpdateEmailResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    message: string;
+    success: boolean;
+  };
+}
+
 export const authApi = {
+  async queryBvn(payload: BvnQueryPayload): Promise<BvnQueryResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.post<BvnQueryResponse>(
+      "users/onboard/bvn-query",
+      {
+        bvn: "00000000000",
+        idType: payload.idType,
+        country: payload.country,
+      }
+    );
+
+    return response.data;
+  },
+
   async getOnboardingToken(): Promise<OnboardingTokenResponse> {
     const params = new URLSearchParams({
       grant_type: "client_credentials",
@@ -205,6 +259,46 @@ export const authApi = {
     return response.data;
   },
 
+  async sendSignUpOtp(payload: SendOtpPayload): Promise<SendOtpResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.post<SendOtpResponse>(
+      "users/notification/otp",
+      {
+        otpType: 1,
+        recipient: payload.recipient,
+        messageMedium: 1,
+      }
+    );
+
+    return response.data;
+  },
+
+  async verifySignUpOtp(payload: VerifyOtpPayload): Promise<VerifyOtpResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.post<VerifyOtpResponse>(
+      "users/notification/otp/verify",
+      {
+        otp: parseInt(payload.otp, 10),
+        otpType: 1,
+        recipient: payload.recipient,
+      }
+    );
+
+    if (response.data.data.status === false) {
+      throw new Error(response.data.data.message);
+    }
+
+    return response.data;
+  },
+
   async sendPasswordResetOtp(
     payload: SendOtpPayload
   ): Promise<SendOtpResponse> {
@@ -280,6 +374,20 @@ export const authApi = {
       expiresIn: response.data.expires_in,
       tokenType: response.data.token_type,
     });
+
+    return response.data;
+  },
+
+  async updateEmail(payload: UpdateEmailPayload): Promise<UpdateEmailResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.put<UpdateEmailResponse>(
+      "users/base/update-email",
+      payload
+    );
 
     return response.data;
   },

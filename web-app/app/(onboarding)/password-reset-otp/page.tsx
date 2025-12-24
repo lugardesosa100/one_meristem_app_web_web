@@ -1,5 +1,5 @@
-import { PasswordResetOtpPageContent } from "@/components/onboarding/password-reset-otp-page-content";
+import { redirect } from "next/navigation";
 
 export default function PasswordResetOtpPage() {
-  return <PasswordResetOtpPageContent />;
+  redirect("/verify-otp");
 }

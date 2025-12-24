@@ -134,3 +134,38 @@ export const walletContainerStagger = {
     },
   },
 };
+
+export const dialogContentVariant = {
+  initial: { opacity: 0, scale: 0.95, y: 10 },
+  animate: {
+    opacity: 1,
+    scale: 1,
+    y: 0,
+    transition: {
+      duration: 0.25,
+      ease: [0.22, 1, 0.36, 1] as const,
+    },
+  },
+  exit: {
+    opacity: 0,
+    scale: 0.95,
+    y: 10,
+    transition: {
+      duration: 0.2,
+      ease: [0.22, 1, 0.36, 1] as const,
+    },
+  },
+};
+
+export const dialogFormFieldVariant = {
+  initial: { opacity: 0, y: 10 },
+  animate: (index: number) => ({
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.3,
+      delay: 0.1 + index * 0.08,
+      ease: [0.22, 1, 0.36, 1] as const,
+    },
+  }),
+};

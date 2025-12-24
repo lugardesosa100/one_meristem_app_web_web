@@ -52,6 +52,7 @@ export interface SignInTokenResponse {
 }
 
 export interface SignUpPayload {
+  bvn: string;
   email: string;
   firstName: string;
   lastName: string;
@@ -99,4 +100,31 @@ export interface ApiError {
   error?: string;
   error_description?: string;
   errors?: unknown[];
+}
+
+export interface BvnQueryPayload {
+  bvn: string;
+  idType: "BVN";
+  country: "NG";
+}
+
+export interface BvnQueryResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    firstName: string;
+    lastName: string;
+    phoneNumber: string;
+    email: string;
+    emailVerified: boolean;
+    passwordSet: boolean;
+  };
+}
+
+export interface BvnQueryErrorResponse {
+  date: string;
+  message: string;
+  description: string;
+  errors: string[];
 }

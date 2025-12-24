@@ -47,13 +47,16 @@ The system supports two distinct authentication phases:
 │                         User Journey                             │
 └─────────────────────────────────────────────────────────────────┘
 
-1. Onboarding Flow:
-   Sign Up → Get Onboarding Token → Create Account → Set Password → Sign In
+1. Sign Up Flow:
+   Enter BVN → Query BVN → Populate User Data → Create Account → Send OTP → Verify Email OTP → Set Password → Sign In
 
-2. Sign In Flow:
+2. Forgot Password Flow:
+   Enter Email → Send OTP → Verify OTP → Reset Password → Sign In
+
+3. Sign In Flow:
    Sign In → Get Access Token + Refresh Token → Access Protected Resources
 
-3. Token Refresh Flow:
+4. Token Refresh Flow:
    User Active → Token Expires → Auto Refresh (Background) → Continue Session
 ```
 
@@ -220,9 +223,15 @@ Centralized API functions for all authentication endpoints.
 
 ```typescript
 authApi.getOnboardingToken(): Promise<OnboardingTokenResponse>
+authApi.queryBvn(payload: BvnQueryPayload): Promise<BvnQueryResponse>
 authApi.signIn(payload: SignInPayload): Promise<SignInTokenResponse>
 authApi.signUp(payload: SignUpPayload): Promise<SignUpResponse>
+authApi.sendSignUpOtp(payload: SendOtpPayload): Promise<SendOtpResponse>
+authApi.verifySignUpOtp(payload: VerifyOtpPayload): Promise<VerifyOtpResponse>
+authApi.sendPasswordResetOtp(payload: SendOtpPayload): Promise<SendOtpResponse>
+authApi.verifyPasswordResetOtp(payload: VerifyOtpPayload): Promise<VerifyOtpResponse>
 authApi.setPassword(payload: SetPasswordPayload): Promise<SetPasswordResponse>
+authApi.resetPassword(payload: PasswordResetPayload): Promise<PasswordResetResponse>
 authApi.refreshToken(): Promise<SignInTokenResponse>
 ```
 
@@ -245,12 +254,27 @@ mutate({
 });
 ```
 
+##### `useBvnQuery()`
+
+```typescript
+const { mutate, isPending, data } = useBvnQuery();
+
+mutate({
+  bvn: "12345678901",
+  idType: "BVN",
+  country: "NG",
+});
+
+// Response data includes: firstName, lastName, email, phoneNumber
+```
+
 ##### `useSignUp()`
 
 ```typescript
 const { mutate, isPending } = useSignUp();
 
 mutate({
+  bvn: "12345678901",
   email: "user@example.com",
   firstName: "John",
   lastName: "Doe",
@@ -432,11 +456,11 @@ https://onemeristemdev.meristemng.com/api/
 
 ---
 
-### 3. Sign Up
+### 3. BVN Query (Pre-Sign Up)
 
-**Endpoint**: `POST /users/base`
+**Endpoint**: `POST /users/onboard/bvn-query`
 
-**Purpose**: Create new user account
+**Purpose**: Query user information using BVN before sign-up
 
 **Authorization**: Requires onboarding token (automatically handled)
 
@@ -444,6 +468,56 @@ https://onemeristemdev.meristemng.com/api/
 
 ```json
 {
+  "bvn": "00000000000",
+  "idType": "BVN",
+  "country": "NG"
+}
+```
+
+**Response (200)**:
+
+```json
+{
+  "timestamp": "2025-12-18 10:13:58",
+  "status": "200 OK",
+  "message": "Successful",
+  "data": {
+    "firstName": "Joe",
+    "lastName": "Leo",
+    "phoneNumber": "0123456789",
+    "email": "Joe@smileidentity.com",
+    "emailVerified": false,
+    "passwordSet": false
+  }
+}
+```
+
+**Error (400)**:
+
+```json
+{
+  "date": "2025-12-18 10:14:32",
+  "message": "Method Argument Not Valid...",
+  "description": "uri=/api/users/onboard/bvn-query",
+  "errors": ["bvn: Pass a valid bvn"]
+}
+```
+
+---
+
+### 4. Sign Up
+
+**Endpoint**: `POST /users/base`
+
+**Purpose**: Create new user account (after BVN verification)
+
+**Authorization**: Requires onboarding token (automatically handled)
+
+**Request**:
+
+```json
+{
+  "bvn": "12345678901",
   "email": "user@example.com",
   "firstName": "John",
   "lastName": "Doe",
@@ -482,7 +556,7 @@ https://onemeristemdev.meristemng.com/api/
 
 ---
 
-### 4. Set Password
+### 5. Set Password
 
 **Endpoint**: `PUT /users/base/set-password`
 
@@ -529,22 +603,41 @@ https://onemeristemdev.meristemng.com/api/
 
 ## Usage Examples
 
-### Example 1: Sign Up Flow
+### Example 1: Sign Up Flow with BVN Verification
 
 ```typescript
 "use client";
 
-import { useSignUp } from "@/hooks/use-auth";
-import { useAuthStore } from "@/lib/auth-store";
+import { useBvnQuery, useSignUp } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
 
 export function SignUpForm() {
   const router = useRouter();
-  const { mutate: signUp, isPending } = useSignUp();
+  const { mutate: queryBvn, isPending: isBvnLoading } = useBvnQuery();
+  const { mutate: signUp, isPending: isSignUpLoading } = useSignUp();
+  const [bvnVerified, setBvnVerified] = useState(false);
+  const [userData, setUserData] = useState(null);
+
+  // Auto-query BVN when 11 digits entered
+  const handleBvnChange = (bvn: string) => {
+    if (bvn.length === 11) {
+      queryBvn(
+        { bvn, idType: "BVN", country: "NG" },
+        {
+          onSuccess: (data) => {
+            setUserData(data.data);
+            setBvnVerified(true);
+          },
+        }
+      );
+    }
+  };
 
   const handleSubmit = (data: SignUpFormData) => {
     signUp(
       {
+        bvn: data.bvn,
         email: data.email,
         firstName: data.firstName,
         lastName: data.lastName,
@@ -560,9 +653,11 @@ export function SignUpForm() {
 
   return (
     <form onSubmit={handleSubmit}>
-      {/* Form fields */}
-      <button type="submit" disabled={isPending}>
-        {isPending ? "Creating account..." : "Sign Up"}
+      {/* BVN field - triggers auto-query at 11 digits */}
+      {/* First Name, Last Name - readonly after BVN verification */}
+      {/* Email, Phone Number - editable */}
+      <button type="submit" disabled={isSignUpLoading || !bvnVerified}>
+        {isSignUpLoading ? "Creating account..." : "Sign Up"}
       </button>
     </form>
   );
@@ -1152,7 +1247,12 @@ web-app/
 
 ## Testing Checklist
 
-- [ ] Sign up with valid data
+- [ ] Enter BVN on sign-up page (11 digits)
+- [ ] BVN auto-queries when 11th digit entered
+- [ ] User data populated after BVN verification
+- [ ] First Name and Last Name fields are read-only
+- [ ] Email and Phone Number fields are editable
+- [ ] Sign up with valid data after BVN verification
 - [ ] Sign up with existing email (error handling)
 - [ ] Set password after sign up
 - [ ] Sign in with valid credentials
@@ -1203,6 +1303,28 @@ For issues or questions:
 
 ## Changelog
 
+### Version 1.3.0 (Email OTP Verification)
+
+- Sign-up flow now requires email OTP verification before setting password
+- Added unified `/verify-otp` page for both sign-up and forgot-password flows
+- Added `authApi.sendSignUpOtp()` and `authApi.verifySignUpOtp()` API functions (otpType: 1)
+- Added `useSendSignUpOtp()` and `useVerifySignUpOtp()` React Query hooks
+- OTP verification page dynamically adjusts UI based on flow type
+- Old `/password-reset-otp` route now redirects to `/verify-otp`
+- Updated documentation
+
+### Version 1.2.0 (BVN-Based Sign Up)
+
+- Added BVN query endpoint integration (`users/onboard/bvn-query`)
+- Sign-up form now requires BVN verification first
+- Auto-query triggers when user enters 11 BVN digits
+- User data (firstName, lastName, email, phoneNumber) populated from BVN query
+- First Name and Last Name fields are read-only after BVN verification
+- Email and Phone Number remain editable
+- Added `useBvnQuery()` React Query hook
+- Added `authApi.queryBvn()` API function
+- Updated documentation
+
 ### Version 1.1.0 (Auto-Logout Feature)
 
 - Added automatic logout after 2 minutes of inactivity
@@ -1223,5 +1345,5 @@ For issues or questions:
 
 ---
 
-**Last Updated**: December 16, 2025  
+**Last Updated**: December 18, 2025  
 **Author**: One Meristem Development Team
