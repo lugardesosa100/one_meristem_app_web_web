@@ -113,7 +113,11 @@ Pull Request
 Key Benefits
 
 GitOps-driven frontend deployments
+
 Consistent and repeatable staging releases
+
 Secure image build and promotion process
+
 Clear audit trail from code change to deployment
+
 Reliable integration testing with mobile backend services
