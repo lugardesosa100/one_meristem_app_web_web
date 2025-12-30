@@ -68,7 +68,7 @@ Ensures images were previously scanned and approved
 
 ---
 
-Continuous Deployment (CD)
+# Continuous Deployment (CD)
 
 ### Workflow
 ```
@@ -81,7 +81,7 @@ Pushes to the prod_env branch
 
 Manual approval enforced via repository or environment protection rules
 
-CD Responsibilities
+## CD Responsibilities
 
 This workflow manages controlled deployment of the One-Meristem Web Application to production.
 
@@ -114,7 +114,7 @@ Operators manually review and trigger synchronization
 Rollbacks are performed by reverting Git commits and re-syncing
 
 
-End-to-End Flow Summary
+### End-to-End Flow Summary
 
 Staging-Approved Image
 
@@ -125,7 +125,7 @@ Staging-Approved Image
    → Production Kubernetes Cluster
 
 
-Production Safeguards
+### Production Safeguards
 
 Manual Argo CD synchronization
 
@@ -138,7 +138,7 @@ Full audit trail via Git history
 Controlled rollback using Git revert
 
 
-Key Benefits
+### Key Benefits
 
 High deployment confidence
 
