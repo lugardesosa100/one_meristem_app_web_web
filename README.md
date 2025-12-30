@@ -37,31 +37,43 @@ Pull requests targeting the staging branch
 1. Change Detection
 
 Detects changes in frontend services or components
+
 Ensures only modified services are processed
 
 2. Code Testing & Quality Gates
 
 For each changed component, the pipeline performs:
+
 Lint checks
+
 Security audits
+
 Static code analysis (e.g., SpotBugs where applicable)
+
 Other configured validations
+
 Generated reports are uploaded as workflow artifacts for visibility and traceability.
 
 3. Build Stage
 
 Builds Docker images using the application Dockerfile
+
 Uses standardized build scripts for consistency
+
 Produces versioned container images
 
 4. Image Security Scan
+   
 Scans built images for vulnerabilities
+
 Ensures only compliant images proceed to deployment
 
-5. Image Tagging & Push
+6. Image Tagging & Push
 
 Tags validated images
+
 Pushes images to Huawei SWR
+
 Images become available for deployment via Argo CD
 
 ---
@@ -89,17 +101,25 @@ Identifies which frontend services have updated container images
 2. Helm & Argo CD Values Substitution
 
 Substitutes environment-specific variables
+
 Updates Helm values (e.g., image tags, ingress configuration)
+
 Applies changes only to affected services
 
 3. Source-of-Truth Update
 
 Commits updated Helm and Argo CD values back to the Git repository
+
 Git remains the single source of truth for deployments
+
 Deployment with Argo CD
+
 Argo CD continuously monitors the Git repository
+
 Updates to Helm and Argo CD values trigger reconciliation
+
 Applications are deployed declaratively to the staging Kubernetes cluster
+
 Auto-sync behavior follows staging policies
 
 End-to-End Flow Summary
