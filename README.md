@@ -68,7 +68,7 @@ Images become available for deployment via Argo CD
 
 # Continuous Deployment (CD)
 
-Workflow
+### Workflow
 ```
 .github/workflows/STAG_CD_Push.yml
 ```
@@ -76,7 +76,8 @@ Workflow
 Trigger
 Pushes to the stag_env branch
 
-CD Responsibilities
+## CD Responsibilities
+
 This workflow automates the continuous deployment process for the One-Meristem Web Application to the staging environment.
 
 It performs the following actions:
