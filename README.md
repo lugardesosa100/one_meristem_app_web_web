@@ -115,7 +115,9 @@ Rollbacks are performed by reverting Git commits and re-syncing
 
 
 End-to-End Flow Summary
+
 Staging-Approved Image
+
    → Production CI Validation
    → CD (Update Helm & Argo CD Values)
    → Git Repository (Source of Truth)
