@@ -113,6 +113,7 @@ Operators manually review and trigger synchronization
 
 Rollbacks are performed by reverting Git commits and re-syncing
 
+
 End-to-End Flow Summary
 Staging-Approved Image
    → Production CI Validation
@@ -120,6 +121,7 @@ Staging-Approved Image
    → Git Repository (Source of Truth)
    → Manual Argo CD Sync
    → Production Kubernetes Cluster
+
 
 Production Safeguards
 
@@ -132,6 +134,7 @@ Immutable container images
 Full audit trail via Git history
 
 Controlled rollback using Git revert
+
 
 Key Benefits
 
