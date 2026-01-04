@@ -1,14 +1,9 @@
+import { LearnPageContent } from "@/components/dashboard/learn";
+
 export default function LearnPage() {
   return (
-    <div className="min-h-full rounded-2xl bg-white p-8 dark:bg-dark-800">
-      <div className="flex flex-col items-center justify-center py-20">
-        <h1 className="text-2xl font-semibold text-meristem-grey-700 dark:text-white">
-          Learn
-        </h1>
-        <p className="mt-2 text-meristem-grey-500 dark:text-meristem-grey-400">
-          Coming soon
-        </p>
-      </div>
+    <div className="min-h-full rounded-2xl bg-white p-4 sm:p-6 lg:p-8 dark:bg-dark-800">
+      <LearnPageContent />
     </div>
   );
 }
