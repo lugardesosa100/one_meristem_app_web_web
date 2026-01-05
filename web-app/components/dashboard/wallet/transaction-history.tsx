@@ -38,7 +38,7 @@ const statusConfig: Record<
   successful: {
     label: "Successful",
     className:
-      "bg-msbl-green-50 text-msbl-green dark:bg-msbl-green/20 dark:text-msbl-green-200",
+      "bg-(--subsidiary-50) text-(--subsidiary-primary) dark:bg-(--subsidiary-primary)/20 dark:text-(--subsidiary-200)",
   },
   failed: {
     label: "Failed",
@@ -118,7 +118,7 @@ export function TransactionHistoryDesktop({
                 initial="initial"
                 animate="animate"
                 custom={index}
-                className="border-meristem-grey-150 transition-colors hover:bg-meristem-grey-50 dark:border-dark-300 dark:hover:bg-dark-400"
+                className="border-meristem-grey-150 transition-colors hover:bg-(--subsidiary-50) dark:border-dark-300 dark:hover:bg-(--subsidiary-primary)/10"
               >
                 <TableCell className="px-6 py-5">
                   <div className="flex flex-col">
@@ -133,7 +133,14 @@ export function TransactionHistoryDesktop({
                 <TableCell className="px-6 py-5 text-meristem-grey-700 dark:text-meristem-grey-200">
                   {transaction.description}
                 </TableCell>
-                <TableCell className="px-6 py-5 text-center font-medium text-error dark:text-dark-error-100">
+                <TableCell
+                  className={`px-6 py-5 text-center font-medium ${
+                    transaction.type === "funding"
+                      ? "text-(--subsidiary-primary)"
+                      : "text-error dark:text-dark-error-100"
+                  }`}
+                >
+                  {transaction.type === "funding" ? "+" : "-"}
                   {currencySymbols[transaction.currency]}
                   {new Intl.NumberFormat("en-US", {
                     minimumFractionDigits: 2,
@@ -203,7 +210,14 @@ export function TransactionHistoryMobile({
             <div className="flex flex-col items-end gap-2">
               <StatusBadge status={transaction.status} />
               <div className="flex items-center gap-1">
-                <span className="font-medium text-meristem-grey-900 dark:text-white">
+                <span
+                  className={`font-medium ${
+                    transaction.type === "funding"
+                      ? "text-(--subsidiary-primary)"
+                      : "text-error dark:text-dark-error-100"
+                  }`}
+                >
+                  {transaction.type === "funding" ? "+" : "-"}
                   {currencySymbols[transaction.currency]}
                   {new Intl.NumberFormat("en-US", {
                     minimumFractionDigits: 2,
@@ -211,7 +225,7 @@ export function TransactionHistoryMobile({
                   }).format(transaction.amount)}
                 </span>
                 {transaction.type === "funding" ? (
-                  <ArrowDownLeft className="size-4 text-msbl-green" />
+                  <ArrowDownLeft className="size-4 text-(--subsidiary-primary)" />
                 ) : (
                   <ArrowUpRight className="size-4 text-error" />
                 )}
