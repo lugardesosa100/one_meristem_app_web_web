@@ -32,6 +32,8 @@ import {
 import { PageBreadcrumb } from "@/components/dashboard/stock/page-breadcrumb";
 import { BuySharesPanel } from "@/components/dashboard/stock/buy-shares-panel";
 import { SellSharesPanel } from "@/components/dashboard/stock/sell-shares-panel";
+import { SetPriceAlertDialog } from "@/components/dashboard/stock/set-price-alert-dialog";
+import { CompareStocksDialog } from "@/components/dashboard/stock/compare-stocks-dialog";
 import { stocksData, type StockListing } from "@/data/stocks-mock-data";
 import {
   getStockDetails,
@@ -63,14 +65,15 @@ const periodDisplayLabels: Record<StockTimePeriod, string> = {
 };
 
 const getQuickActions = (symbol: string) => [
-  { icon: ArrowLeftRight, label: "Set Price Alert" },
+  { id: "price-alert", icon: ArrowLeftRight, label: "Set Price Alert" },
   {
+    id: "financials",
     icon: FileText,
     label: "Details of Financials",
     href: `/msbl/buy-stocks/${symbol}/details-of-financials`,
   },
-  { icon: BarChart3, label: "Compare Stocks" },
-  { icon: History, label: "Trade History" },
+  { id: "compare", icon: BarChart3, label: "Compare Stocks" },
+  { id: "history", icon: History, label: "Trade History", href: "/msbl/trade-history" },
 ];
 
 const CHART_BOX_SHADOW =
@@ -97,6 +100,8 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
   const [isFavorite, setIsFavorite] = useState(false);
   const [showBuyPanel, setShowBuyPanel] = useState(false);
   const [showSellPanel, setShowSellPanel] = useState(false);
+  const [showPriceAlertDialog, setShowPriceAlertDialog] = useState(false);
+  const [showCompareStocksDialog, setShowCompareStocksDialog] = useState(false);
 
   const stock = useMemo(
     () => stocksData.find((s) => s.symbol === symbol),
@@ -466,10 +471,17 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
             </h3>
             {getQuickActions(symbol).map((action) => (
               <QuickActionButton
-                key={action.label}
+                key={action.id}
                 icon={action.icon}
                 label={action.label}
                 href={action.href}
+                onClick={
+                  action.id === "price-alert"
+                    ? () => setShowPriceAlertDialog(true)
+                    : action.id === "compare"
+                    ? () => setShowCompareStocksDialog(true)
+                    : undefined
+                }
               />
             ))}
           </motion.div>
@@ -487,10 +499,17 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
             <div className="mt-4 space-y-3">
               {getQuickActions(symbol).map((action) => (
                 <QuickActionButton
-                  key={action.label}
+                  key={action.id}
                   icon={action.icon}
                   label={action.label}
                   href={action.href}
+                  onClick={
+                    action.id === "price-alert"
+                      ? () => setShowPriceAlertDialog(true)
+                      : action.id === "compare"
+                      ? () => setShowCompareStocksDialog(true)
+                      : undefined
+                  }
                 />
               ))}
             </div>
@@ -565,6 +584,18 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
           </AnimatePresence>
         </div>
       </div>
+
+      <SetPriceAlertDialog
+        open={showPriceAlertDialog}
+        onOpenChange={setShowPriceAlertDialog}
+        symbol={symbol}
+      />
+
+      <CompareStocksDialog
+        open={showCompareStocksDialog}
+        onOpenChange={setShowCompareStocksDialog}
+        initialSymbol={symbol}
+      />
     </motion.div>
   );
 }
@@ -586,10 +617,12 @@ function QuickActionButton({
   icon: Icon,
   label,
   href,
+  onClick,
 }: {
   icon: React.ElementType;
   label: string;
   href?: string;
+  onClick?: () => void;
 }) {
   const content = (
     <>
@@ -616,5 +649,9 @@ function QuickActionButton({
     );
   }
 
-  return <button className={className}>{content}</button>;
+  return (
+    <button className={className} onClick={onClick}>
+      {content}
+    </button>
+  );
 }
