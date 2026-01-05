@@ -33,6 +33,7 @@ import { PageBreadcrumb } from "@/components/dashboard/stock/page-breadcrumb";
 import { BuySharesPanel } from "@/components/dashboard/stock/buy-shares-panel";
 import { SellSharesPanel } from "@/components/dashboard/stock/sell-shares-panel";
 import { SetPriceAlertDialog } from "@/components/dashboard/stock/set-price-alert-dialog";
+import { CompareStocksDialog } from "@/components/dashboard/stock/compare-stocks-dialog";
 import { stocksData, type StockListing } from "@/data/stocks-mock-data";
 import {
   getStockDetails,
@@ -100,6 +101,7 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
   const [showBuyPanel, setShowBuyPanel] = useState(false);
   const [showSellPanel, setShowSellPanel] = useState(false);
   const [showPriceAlertDialog, setShowPriceAlertDialog] = useState(false);
+  const [showCompareStocksDialog, setShowCompareStocksDialog] = useState(false);
 
   const stock = useMemo(
     () => stocksData.find((s) => s.symbol === symbol),
@@ -476,6 +478,8 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
                 onClick={
                   action.id === "price-alert"
                     ? () => setShowPriceAlertDialog(true)
+                    : action.id === "compare"
+                    ? () => setShowCompareStocksDialog(true)
                     : undefined
                 }
               />
@@ -502,6 +506,8 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
                   onClick={
                     action.id === "price-alert"
                       ? () => setShowPriceAlertDialog(true)
+                      : action.id === "compare"
+                      ? () => setShowCompareStocksDialog(true)
                       : undefined
                   }
                 />
@@ -583,6 +589,12 @@ export function StockDetailContent({ symbol }: StockDetailContentProps) {
         open={showPriceAlertDialog}
         onOpenChange={setShowPriceAlertDialog}
         symbol={symbol}
+      />
+
+      <CompareStocksDialog
+        open={showCompareStocksDialog}
+        onOpenChange={setShowCompareStocksDialog}
+        initialSymbol={symbol}
       />
     </motion.div>
   );
