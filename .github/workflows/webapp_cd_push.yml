@@ -242,13 +242,13 @@ jobs:
           
 
           # ============================================================
-          # SECTION 2: Fetch and safely merge latest changes from dev_env
+          # SECTION 2: SAFE ONE-WAY SYNC FROM GITHUB (NO MIRRORING)
           # ============================================================
           
           # Fetch the latest changes from origin
           echo "Fetching latest changes from origin/dev_env..."
           git fetch origin dev_env
-
+          
           # Check if we're on dev_env branch
           CURRENT_BRANCH=$(git branch --show-current)
           if [ "$CURRENT_BRANCH" != "dev_env" ]; then
@@ -257,7 +257,7 @@ jobs:
           fi
           echo "On dev_env branch."
           echo "================================================"
-
+          
           # --- DEBUG: SHOW COMMITS DIFFERENCE ---
           echo "Checking for differences with remote..."
           LOCAL_COMMIT=$(git rev-parse HEAD)
@@ -265,38 +265,46 @@ jobs:
           
           echo "Local commit:  $LOCAL_COMMIT"
           echo "Remote commit: $REMOTE_COMMIT"
+          
           if [ "$LOCAL_COMMIT" != "$REMOTE_COMMIT" ]; then
-            echo "Differences detected between local and remote branch."
+            echo "Differences detected — syncing server to match GitHub."
           else
             echo "Local branch already matches remote."
           fi
           echo "================================================"
-
-          # Protect ALL local files
-          echo "Stashing any local modifications..."
-          git stash push -m "auto-stash-before-rebase" || echo "Nothing to stash."
           
-          echo "Pulling (with rebase) from origin/dev_env..."
-          if ! git pull --rebase origin dev_env; then
-            echo "Pull failed — restoring stash and aborting rebase."
-            git rebase --abort || true
-            git stash pop || echo "Nothing to restore."
-          else
-            echo "Pull successful — restoring stash."
-            git stash pop || echo "No stash to pop."
+          # HARD RESET tracked files to GitHub (ONE-WAY, SAFE)
+          echo "Resetting tracked files to match origin/dev_env..."
+          git reset --hard origin/dev_env
+          
+          if [ $? -ne 0 ]; then
+            echo "ERROR: git reset failed. Aborting deployment."
+            exit 1
           fi
+          echo "Reset completed successfully."
           echo "================================================"
-
-          # Show final commit state
+          
+          # CLEAN untracked files (gitignored files are PROTECTED)
+          echo "Cleaning untracked files (gitignored files are protected)..."
+          git clean -fd
+          
+          if [ $? -ne 0 ]; then
+            echo "ERROR: git clean failed. Aborting deployment."
+            exit 1
+          fi
+          echo "Workspace cleanup completed."
+          echo "================================================"
+          
+          # Final repository state check
           echo "================================================"
           echo "Final repository state check..."
           echo "Branch: $(git branch --show-current)"
-          echo "Latest commit:"
+          echo "Latest commits:"
           git log --oneline -n 3
           echo "================================================"
           
           echo "================================================"
-          echo "Repository updated successfully!"
+          echo "Repository updated successfully (GitHub → Server only)"
           echo ""
           echo "Latest commit:"
           git log --oneline -n 1
