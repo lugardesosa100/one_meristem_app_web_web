@@ -31,9 +31,9 @@ services:
     networks:
       - web-network
     environment:
-      - DEFAULT_EMAIL=esosamumen@meristemng.com
-      - ACME_CA_URI=https://acme.zerossl.com/v2/DV90
-      - NGINX_PROXY_CONTAINER=nginx
+      DEFAULT_EMAIL: "esosamumen@meristemng.com"
+      ACME_CA_URI: "https://acme.zerossl.com/v2/DV90"
+      NGINX_PROXY_CONTAINER: "nginx"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./certs:/etc/nginx/certs
@@ -53,13 +53,13 @@ services:
     networks:
       - web-network
     environment:
-      - PORT=3000
-      - NODE_ENV=production
-      - NEXT_PUBLIC_API_BASE_URL=https://onemeristemdev.meristemng.com/api/
-      - VIRTUAL_HOST=onemeristemwebdev.meristemng.com
-      - VIRTUAL_PORT=3000
-      - LETSENCRYPT_HOST=onemeristemwebdev.meristemng.com
-      - LETSENCRYPT_EMAIL=esosamumen@meristemng.com 
+      PORT: "3000"
+      NODE_ENV: "production"
+      NEXT_PUBLIC_API_BASE_URL: "https://onemeristemdev.meristemng.com/api/"
+      VIRTUAL_HOST: "onemeristemwebdev.meristemng.com"
+      VIRTUAL_PORT: "3000"
+      LETSENCRYPT_HOST: "onemeristemwebdev.meristemng.com"
+      LETSENCRYPT_EMAIL: "esosamumen@meristemng.com"
 
 # ======================
 # NETWORK
