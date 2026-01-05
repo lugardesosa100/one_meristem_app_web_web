@@ -9,3 +9,5 @@ export * from "./market-movers-card";
 export * from "./recent-news-card";
 export * from "./stock-listing-card";
 export * from "./page-breadcrumb";
+export * from "./set-price-alert-dialog";
+export * from "./compare-stocks-dialog";
