@@ -1,5 +1,5 @@
 #############################################################
-# Docker File for building the One Meristem Web App Image.
+# Docker File for building the One Meristem Web App Image
 #############################################################
 
 # Stage 1: Dependencies
