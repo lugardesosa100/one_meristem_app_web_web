@@ -73,7 +73,7 @@ const getQuickActions = (symbol: string) => [
     href: `/msbl/buy-stocks/${symbol}/details-of-financials`,
   },
   { id: "compare", icon: BarChart3, label: "Compare Stocks" },
-  { id: "history", icon: History, label: "Trade History" },
+  { id: "history", icon: History, label: "Trade History", href: "/msbl/trade-history" },
 ];
 
 const CHART_BOX_SHADOW =
