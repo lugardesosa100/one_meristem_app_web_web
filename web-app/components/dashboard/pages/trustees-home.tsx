@@ -1,196 +1,518 @@
 "use client";
 
+import { useState } from "react";
 import { motion } from "motion/react";
-import { useSubsidiary } from "@/components/providers/subsidiary-provider";
+import { useTheme } from "next-themes";
+import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
+import { Eye, EyeOff, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
-  Shield,
-  FileText,
-  Users,
-  AlertCircle,
-  CheckCircle2,
-  Clock,
-} from "lucide-react";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  contentFadeIn,
+  staggerChildren,
+  transactionRowVariant,
+} from "@/components/dashboard/animation-variants";
+import { format } from "date-fns";
 
-const estateData = {
-  totalAssets: "₦150,000,000.00",
-  trusts: 3,
-  beneficiaries: 8,
-};
+const assetData = [
+  { name: "Pension", value: 38.6, color: "#5091cd" },
+  { name: "Real Estate", value: 22.5, color: "#28b67a" },
+  { name: "Private Equities", value: 30.8, color: "#e87a5d" },
+  { name: "Cash", value: 8.1, color: "#9253a1" },
+];
 
-const trustOverview = [
+const totalAssetValue = 150000000;
+
+const beneficiaries = [
   {
-    name: "Family Trust",
-    status: "Active",
-    value: "₦80,000,000.00",
-    beneficiaries: 4,
+    id: "1",
+    name: "Bianca N.",
+    initial: "B",
+    color: "#fbb255",
+    bgLight: "#FFF6E6",
+    bgDark: "#523A0E",
+    borderLight: "rgba(255, 165, 0, 0.3)",
+    borderDark: "rgba(255, 165, 0, 0.7)",
   },
   {
-    name: "Education Trust",
-    status: "Active",
-    value: "₦45,000,000.00",
-    beneficiaries: 2,
+    id: "2",
+    name: "Tobias N.",
+    initial: "T",
+    color: "#28b67a",
+    bgLight: "#EAF8F2",
+    bgDark: "#093623",
+    borderLight: "rgba(40, 182, 122, 0.3)",
+    borderDark: "rgba(40, 182, 122, 0.7)",
   },
   {
-    name: "Charitable Trust",
-    status: "Pending",
-    value: "₦25,000,000.00",
-    beneficiaries: 2,
+    id: "3",
+    name: "Favour S.",
+    initial: "F",
+    color: "#e87a5d",
+    bgLight: "#FFE6E6",
+    bgDark: "#4F2D2D",
+    borderLight: "rgba(255, 0, 0, 0.3)",
+    borderDark: "rgba(255, 0, 0, 0.7)",
+  },
+  {
+    id: "4",
+    name: "Favour S.",
+    initial: "F",
+    color: "#9253a1",
+    bgLight: "#F4EEF6",
+    bgDark: "#3D2847",
+    borderLight: "rgba(146, 83, 161, 0.3)",
+    borderDark: "rgba(146, 83, 161, 0.7)",
   },
 ];
 
+type ActivityStatus = "success" | "failed" | "pending";
+
+interface Activity {
+  id: string;
+  date: Date;
+  description: string;
+  status: ActivityStatus;
+}
+
+const recentActivities: Activity[] = [
+  {
+    id: "1",
+    date: new Date("2025-04-22T03:24:00"),
+    description: "Real estate asset revalued",
+    status: "success",
+  },
+  {
+    id: "2",
+    date: new Date("2025-04-19T18:49:00"),
+    description: "Trustee switch request submitted",
+    status: "failed",
+  },
+  {
+    id: "3",
+    date: new Date("2025-04-22T03:24:00"),
+    description: "₦500,000 added to Living Trust",
+    status: "pending",
+  },
+  {
+    id: "4",
+    date: new Date("2025-04-19T18:49:00"),
+    description: "Will uploaded for Testamentary Trust",
+    status: "failed",
+  },
+];
+
+const statusConfig: Record<
+  ActivityStatus,
+  { label: string; className: string }
+> = {
+  success: {
+    label: "Success",
+    className:
+      "bg-msbl-green-50 text-msbl-green border-msbl-green/20 dark:bg-msbl-green/20 dark:text-msbl-green-100",
+  },
+  failed: {
+    label: "Failed",
+    className:
+      "bg-error-50 text-error border-error/20 dark:bg-error/20 dark:text-error-200",
+  },
+  pending: {
+    label: "Pending",
+    className:
+      "bg-warning-50 text-warning border-warning/20 dark:bg-warning/20 dark:text-warning-200",
+  },
+};
+
+function StatusBadge({ status }: { status: ActivityStatus }) {
+  const config = statusConfig[status];
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${config.className}`}
+    >
+      <span className="size-1.5 rounded-full bg-current" />
+      {config.label}
+    </span>
+  );
+}
+
 export function TrusteesHomeContent() {
-  const { subsidiary } = useSubsidiary();
+  const [isBalanceVisible, setIsBalanceVisible] = useState(false);
+  const [currency, setCurrency] = useState("naira");
+
+  const formatBalance = (amount: number) => {
+    return new Intl.NumberFormat("en-NG", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  };
+
+  const maskedBalance = "••••••";
 
   return (
-    <div className="space-y-6">
-      <motion.div
-        className="rounded-2xl bg-gradient-to-r from-[var(--subsidiary-primary)] to-[var(--subsidiary-primary-dark)] p-6 text-white shadow-lg lg:p-8"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-      >
-        <p className="text-sm font-medium opacity-90">Total Estate Value</p>
-        <h2 className="mt-2 text-3xl font-bold lg:text-4xl">
-          {estateData.totalAssets}
-        </h2>
-        <div className="mt-3 flex flex-wrap items-center gap-6">
-          <div className="flex items-center gap-2">
-            <Shield className="size-5 opacity-75" />
-            <span>{estateData.trusts} Active Trusts</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Users className="size-5 opacity-75" />
-            <span>{estateData.beneficiaries} Beneficiaries</span>
-          </div>
-        </div>
-      </motion.div>
+    <motion.div
+      className="space-y-6"
+      initial="initial"
+      animate="animate"
+      variants={staggerChildren}
+    >
+      <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
+        <motion.div variants={contentFadeIn} className="space-y-4">
+          <h2 className="text-lg font-medium text-meristem-grey-700 dark:text-white">
+            Overview
+          </h2>
+          <OverviewCard
+            isBalanceVisible={isBalanceVisible}
+            setIsBalanceVisible={setIsBalanceVisible}
+            currency={currency}
+            setCurrency={setCurrency}
+            balance={totalAssetValue}
+            formatBalance={formatBalance}
+            maskedBalance={maskedBalance}
+          />
+        </motion.div>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        {[
-          { label: "Documents", value: "12", icon: FileText },
-          { label: "Pending Actions", value: "2", icon: AlertCircle },
-          { label: "Completed Tasks", value: "28", icon: CheckCircle2 },
-        ].map((stat, index) => {
-          const Icon = stat.icon;
-          return (
-            <motion.div
-              key={stat.label}
-              className="rounded-xl bg-white p-5 shadow-sm dark:bg-meristem-grey-900"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.1 * (index + 1) }}
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-sm text-meristem-grey-500 dark:text-meristem-grey-400">
-                    {stat.label}
-                  </p>
-                  <h3 className="mt-1 text-2xl font-bold text-meristem-grey-800 dark:text-white">
-                    {stat.value}
-                  </h3>
-                </div>
-                <div
-                  className="rounded-lg p-2"
-                  style={{ backgroundColor: "var(--subsidiary-accent)" }}
-                >
-                  <Icon
-                    className="size-5"
-                    style={{ color: "var(--subsidiary-primary)" }}
-                  />
-                </div>
-              </div>
-            </motion.div>
-          );
-        })}
+        <motion.div variants={contentFadeIn} className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-lg font-medium text-meristem-grey-700 dark:text-white">
+              Recent Activities 🚀
+            </h2>
+            <button className="text-sm font-medium text-meristem-grey-500 transition-colors hover:text-meristem-grey-700 dark:text-meristem-grey-400 dark:hover:text-white">
+              View All
+            </button>
+          </div>
+          <RecentActivitiesTable activities={recentActivities} />
+        </motion.div>
       </div>
 
-      <motion.div
-        className="rounded-xl bg-white p-6 shadow-sm dark:bg-meristem-grey-900"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.2 }}
-      >
-        <h3 className="font-semibold text-meristem-grey-800 dark:text-white">
-          Your Trusts
-        </h3>
-        <div className="mt-4 space-y-4">
-          {trustOverview.map((trust, index) => (
-            <motion.div
-              key={trust.name}
-              className="flex flex-col gap-3 rounded-lg border border-meristem-grey-100 p-4 dark:border-meristem-grey-800 sm:flex-row sm:items-center sm:justify-between"
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.3, delay: 0.1 * (index + 1) }}
-            >
-              <div className="flex items-center gap-4">
-                <div
-                  className="rounded-lg p-2.5"
-                  style={{ backgroundColor: "var(--subsidiary-accent)" }}
-                >
-                  <Shield
-                    className="size-5"
-                    style={{ color: "var(--subsidiary-primary)" }}
-                  />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <p className="font-medium text-meristem-grey-800 dark:text-white">
-                      {trust.name}
-                    </p>
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${
-                        trust.status === "Active"
-                          ? "bg-msbl-green-50 text-msbl-green dark:bg-msbl-green/20"
-                          : "bg-warning-50 text-warning dark:bg-warning/20"
-                      }`}
-                    >
-                      {trust.status === "Active" ? (
-                        <CheckCircle2 className="size-3" />
-                      ) : (
-                        <Clock className="size-3" />
-                      )}
-                      {trust.status}
-                    </span>
-                  </div>
-                  <p className="text-sm text-meristem-grey-500 dark:text-meristem-grey-400">
-                    {trust.beneficiaries} beneficiaries
-                  </p>
-                </div>
-              </div>
-              <p
-                className="text-lg font-semibold"
-                style={{ color: "var(--subsidiary-primary)" }}
-              >
-                {trust.value}
-              </p>
-            </motion.div>
-          ))}
-        </div>
+      <motion.div variants={contentFadeIn} className="space-y-4">
+        <h2 className="text-lg font-medium text-meristem-grey-700 dark:text-white">
+          Beneficiaries
+        </h2>
+        <BeneficiariesCard beneficiaries={beneficiaries} />
       </motion.div>
 
-      <motion.div
-        className="rounded-xl bg-white p-6 shadow-sm dark:bg-meristem-grey-900"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.3 }}
-      >
-        <h3 className="font-semibold text-meristem-grey-800 dark:text-white">
-          Quick Actions
-        </h3>
-        <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {["Create Trust", "Add Beneficiary", "Upload Document", "Request Statement"].map(
-            (action) => (
-              <button
-                key={action}
-                className="rounded-lg border border-meristem-grey-200 px-4 py-3 text-sm font-medium text-meristem-grey-700 transition-all hover:border-[var(--subsidiary-primary)] hover:text-[var(--subsidiary-primary)] dark:border-meristem-grey-700 dark:text-meristem-grey-300 dark:hover:border-[var(--subsidiary-primary)]"
-              >
-                {action}
-              </button>
-            )
-          )}
-        </div>
+      <motion.div variants={contentFadeIn} className="lg:hidden">
+        <RecentActivitiesList activities={recentActivities} />
       </motion.div>
+    </motion.div>
+  );
+}
+
+interface OverviewCardProps {
+  isBalanceVisible: boolean;
+  setIsBalanceVisible: (visible: boolean) => void;
+  currency: string;
+  setCurrency: (currency: string) => void;
+  balance: number;
+  formatBalance: (amount: number) => string;
+  maskedBalance: string;
+}
+
+function OverviewCard({
+  isBalanceVisible,
+  setIsBalanceVisible,
+  currency,
+  setCurrency,
+  balance,
+  formatBalance,
+  maskedBalance,
+}: OverviewCardProps) {
+  return (
+    <div className="relative overflow-hidden rounded-2xl bg-[#EEF4FA] shadow-sm dark:bg-[#3B5E8F]">
+      <div
+        className="absolute inset-0 opacity-30 dark:opacity-20"
+        style={{
+          backgroundImage: `url('/images/trustee-portfolio-backgound-image.svg')`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
+      />
+      <div className="relative p-5 lg:p-6">
+        {/* Header Row: Currency selector + Add Assets button */}
+        <div className="flex items-start justify-between">
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-meristem-grey-600 dark:text-white/90">
+              Total Asset Value in
+            </span>
+            <Select value={currency} onValueChange={setCurrency}>
+              <SelectTrigger className="h-auto w-auto gap-1 border-0 bg-transparent p-0 text-sm font-medium text-mtl-blue shadow-none hover:bg-transparent focus:ring-0 dark:text-white">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="naira">Naira</SelectItem>
+                <SelectItem value="usd">USD</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        {/* Balance Row */}
+        <div className="mt-3 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <span className="text-2xl font-semibold text-meristem-grey-700 dark:text-white lg:text-3xl">
+              ₦
+            </span>
+            {isBalanceVisible ? (
+              <span className="text-2xl font-semibold text-meristem-grey-700 dark:text-white lg:text-3xl">
+                {formatBalance(balance)}
+              </span>
+            ) : (
+              <span className="flex items-center gap-1 text-2xl text-meristem-grey-700 dark:text-white lg:text-3xl">
+                {maskedBalance.split("").map((_, idx) => (
+                  <span
+                    key={idx}
+                    className="inline-block size-2.5 rounded-full bg-meristem-grey-700 dark:bg-white"
+                  />
+                ))}
+              </span>
+            )}
+            <button
+              onClick={() => setIsBalanceVisible(!isBalanceVisible)}
+              className="ml-1 text-meristem-grey-400 transition-colors hover:text-meristem-grey-600 dark:text-white/70 dark:hover:text-white"
+              aria-label={isBalanceVisible ? "Hide balance" : "Show balance"}
+            >
+              {isBalanceVisible ? (
+                <Eye className="size-5" />
+              ) : (
+                <EyeOff className="size-5" />
+              )}
+            </button>
+          </div>
+
+          {/* Add Assets button - adjacent to balance */}
+          <Button
+            variant="outline"
+            className="h-10 gap-2 rounded-lg border-0 bg-white px-4 text-sm font-medium text-mtl-blue shadow-sm hover:bg-meristem-grey-75 dark:bg-white dark:text-mtl-blue dark:hover:bg-meristem-grey-100"
+          >
+            <Plus className="size-4" />
+            Add Assets
+          </Button>
+        </div>
+
+        {/* Chart and Legend Row */}
+        <div className="mt-5 flex items-center gap-6 lg:mt-6">
+          <div className="relative size-[140px] shrink-0 lg:size-[160px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={assetData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius="60%"
+                  outerRadius="100%"
+                  paddingAngle={3}
+                  dataKey="value"
+                  stroke="none"
+                  cornerRadius={8}
+                >
+                  {assetData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+
+          {/* Legend on the right */}
+          <div className="flex flex-1 flex-col justify-center space-y-2.5">
+            {assetData.map((item) => (
+              <div
+                key={item.name}
+                className="flex items-center justify-between text-sm"
+              >
+                <div className="flex items-center gap-2">
+                  <span
+                    className="size-2.5 rounded-full"
+                    style={{ backgroundColor: item.color }}
+                  />
+                  <span className="text-meristem-grey-600 dark:text-white/90">
+                    {item.name}
+                  </span>
+                </div>
+                <span className="font-medium text-meristem-grey-700 dark:text-white">
+                  {item.value}%
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
 
+interface BeneficiariesCardProps {
+  beneficiaries: typeof beneficiaries;
+}
+
+function BeneficiariesCard({ beneficiaries }: BeneficiariesCardProps) {
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
+
+  return (
+    <div className="rounded-2xl bg-[#FBFBFB] p-5 shadow-sm dark:bg-dark-700 lg:p-6">
+      <div className="flex items-start gap-4 overflow-x-auto lg:gap-6">
+        <button className="flex shrink-0 flex-col items-center gap-2">
+          <div className="flex size-14 items-center justify-center rounded-full border-2 border-dashed border-meristem-grey-300 text-meristem-grey-400 transition-colors hover:border-meristem-grey-400 hover:text-meristem-grey-600 dark:border-meristem-grey-600 dark:text-meristem-grey-500 dark:hover:border-meristem-grey-400 dark:hover:text-meristem-grey-300 lg:size-16">
+            <Plus className="size-5" />
+          </div>
+          <span className="text-xs text-meristem-grey-500 dark:text-meristem-grey-400">
+            Add
+          </span>
+        </button>
+
+        {beneficiaries.map((beneficiary) => (
+          <BeneficiaryAvatar
+            key={beneficiary.id}
+            beneficiary={beneficiary}
+            isDark={isDark}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+interface BeneficiaryAvatarProps {
+  beneficiary: (typeof beneficiaries)[number];
+  isDark: boolean;
+}
+
+function BeneficiaryAvatar({ beneficiary, isDark }: BeneficiaryAvatarProps) {
+  const backgroundColor = isDark ? beneficiary.bgDark : beneficiary.bgLight;
+  const borderColor = isDark ? beneficiary.borderDark : beneficiary.borderLight;
+
+  return (
+    <div className="flex shrink-0 flex-col items-center gap-2">
+      <div
+        className="flex size-14 items-center justify-center rounded-full border-2 text-lg font-semibold lg:size-16"
+        style={{
+          backgroundColor,
+          borderColor,
+          color: beneficiary.color,
+        }}
+      >
+        {beneficiary.initial}
+      </div>
+      <span className="max-w-[60px] truncate text-xs text-meristem-grey-600 dark:text-meristem-grey-300 lg:max-w-[70px]">
+        {beneficiary.name}
+      </span>
+    </div>
+  );
+}
+
+interface RecentActivitiesTableProps {
+  activities: Activity[];
+}
+
+function RecentActivitiesTable({ activities }: RecentActivitiesTableProps) {
+  return (
+    <div className="hidden overflow-hidden rounded-2xl border border-meristem-grey-150 bg-white dark:border-dark-300 dark:bg-meristem-grey-900 lg:block">
+      <Table>
+        <TableHeader>
+          <TableRow className="border-meristem-grey-150 bg-[#EEF4FA] hover:bg-[#EEF4FA] dark:border-dark-300 dark:bg-dark-450 dark:hover:bg-dark-450">
+            <TableHead className="px-5 py-3 text-sm font-medium text-meristem-grey-600 dark:text-meristem-grey-300">
+              Date
+            </TableHead>
+            <TableHead className="px-5 py-3 text-center text-sm font-medium text-meristem-grey-600 dark:text-meristem-grey-300">
+              Description
+            </TableHead>
+            <TableHead className="px-5 py-3 text-right text-sm font-medium text-meristem-grey-600 dark:text-meristem-grey-300">
+              Status
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {activities.map((activity, index) => (
+            <motion.tr
+              key={activity.id}
+              variants={transactionRowVariant}
+              initial="initial"
+              animate="animate"
+              custom={index}
+              className="border-meristem-grey-150 transition-colors hover:bg-mtl-blue-50 dark:border-dark-300 dark:hover:bg-mtl-blue-800/30"
+            >
+              <TableCell className="px-5 py-4">
+                <div className="flex flex-col">
+                  <span className="text-sm font-medium text-meristem-grey-700 dark:text-white">
+                    {format(activity.date, "MMM d, yyyy")}
+                  </span>
+                  <span className="text-xs text-meristem-grey-400 dark:text-meristem-grey-500">
+                    {format(activity.date, "h:mm a")}
+                  </span>
+                </div>
+              </TableCell>
+              <TableCell className="px-5 py-4 text-center text-sm text-meristem-grey-600 dark:text-meristem-grey-200">
+                {activity.description}
+              </TableCell>
+              <TableCell className="px-5 py-4 text-right">
+                <StatusBadge status={activity.status} />
+              </TableCell>
+            </motion.tr>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+
+interface RecentActivitiesListProps {
+  activities: Activity[];
+}
+
+function RecentActivitiesList({ activities }: RecentActivitiesListProps) {
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="flex items-center gap-2 text-lg font-medium text-meristem-grey-700 dark:text-white">
+          Recent Activities 🚀
+        </h2>
+        <button className="text-sm font-medium text-meristem-grey-500 transition-colors hover:text-meristem-grey-700 dark:text-meristem-grey-400 dark:hover:text-white">
+          View All
+        </button>
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-meristem-grey-150 bg-white dark:border-dark-300 dark:bg-meristem-grey-900">
+        {activities.map((activity, index) => (
+          <motion.div
+            key={activity.id}
+            variants={transactionRowVariant}
+            initial="initial"
+            animate="animate"
+            custom={index}
+            className={`flex items-center justify-between px-4 py-4 ${
+              index !== activities.length - 1
+                ? "border-b border-meristem-grey-150 dark:border-dark-300"
+                : ""
+            }`}
+          >
+            <div className="flex flex-col gap-1">
+              <span className="text-sm font-medium text-meristem-grey-700 dark:text-white">
+                {activity.description}
+              </span>
+              <span className="text-xs text-meristem-grey-400 dark:text-meristem-grey-500">
+                {format(activity.date, "MMM d, yyyy")} |{" "}
+                {format(activity.date, "h:mm a")}
+              </span>
+            </div>
+            <StatusBadge status={activity.status} />
+          </motion.div>
+        ))}
+      </div>
+    </div>
+  );
+}

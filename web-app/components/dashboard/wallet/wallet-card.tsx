@@ -55,11 +55,11 @@ export function WalletCard({
       animate="animate"
       whileHover="hover"
       custom={index}
-      className="rounded-2xl border border-meristem-grey-150 bg-white p-5 dark:border-dark-300 dark:bg-dark-500 lg:p-6"
+      className="rounded-2xl border border-meristem-grey-150 bg-meristem-grey-350 p-5 dark:border-dark-300 dark:bg-dark-700 lg:p-6"
     >
       <div className="flex items-center gap-2">
         <span className="text-2xl">{config.flag}</span>
-        <span className="text-sm text-meristem-grey-500 dark:text-meristem-grey-300">
+        <span className="text-sm text-meristem-grey-300 dark:text-meristem-grey-100">
           {config.code} - {config.label}
         </span>
       </div>
@@ -73,7 +73,7 @@ export function WalletCard({
               initial="hidden"
               animate="visible"
               exit="hidden"
-              className="text-3xl font-semibold text-meristem-grey-900 dark:text-white lg:text-4xl"
+              className="text-3xl font-semibold text-meristem-grey-400 dark:text-dark-100 lg:text-4xl"
             >
               {config.symbol} {formatBalance(balance)}
             </motion.span>
@@ -84,7 +84,7 @@ export function WalletCard({
               initial="hidden"
               animate="visible"
               exit="hidden"
-              className="text-3xl font-semibold text-meristem-grey-900 dark:text-white lg:text-4xl"
+              className="text-3xl font-semibold text-meristem-grey-400 dark:text-dark-100 lg:text-4xl"
             >
               {config.symbol} {maskedBalance}
             </motion.span>
@@ -106,7 +106,7 @@ export function WalletCard({
       <div className="mt-5 flex gap-3">
         <Button
           onClick={onAddFunds}
-          className="h-11 flex-1 gap-2 rounded-lg bg-(--subsidiary-primary) text-white hover:bg-(--subsidiary-primary)/90 lg:flex-none lg:px-6"
+          className="h-11 flex-1 gap-2 rounded-lg bg-(--subsidiary-primary) text-meristem-grey-350 text-sm  font-medium hover:bg-(--subsidiary-primary)/90 lg:flex-none lg:px-6"
         >
           <ArrowDownLeft className="size-4" />
           Add Funds
@@ -114,7 +114,7 @@ export function WalletCard({
         <Button
           onClick={onWithdraw}
           variant="outline"
-          className="h-11 flex-1 gap-2 rounded-lg border-meristem-grey-200 bg-transparent text-meristem-grey-700 hover:bg-meristem-grey-75 dark:border-dark-300 dark:text-white dark:hover:bg-dark-400 lg:flex-none lg:px-6"
+          className="h-11 flex-1 gap-2 rounded-lg border-meristem-grey-200 bg-transparent text-meristem-grey-300 text-sm font-medium hover:bg-meristem-grey-75 dark:border-dark-200 dark:text-dark-100 dark:hover:bg-dark-400 lg:flex-none lg:px-6"
         >
           <ArrowUpRight className="size-4" />
           Withdraw
