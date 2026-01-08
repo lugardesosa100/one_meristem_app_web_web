@@ -170,21 +170,32 @@ export function TrusteesHomeContent() {
       variants={staggerChildren}
     >
       <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-        <motion.div variants={contentFadeIn} className="space-y-4">
-          <h2 className="text-lg font-medium text-meristem-grey-700 dark:text-white">
-            Overview
-          </h2>
-          <OverviewCard
-            isBalanceVisible={isBalanceVisible}
-            setIsBalanceVisible={setIsBalanceVisible}
-            currency={currency}
-            setCurrency={setCurrency}
-            balance={totalAssetValue}
-            formatBalance={formatBalance}
-            maskedBalance={maskedBalance}
-          />
-        </motion.div>
+        {/* Left Column: Overview + Beneficiaries */}
+        <div className="space-y-6">
+          <motion.div variants={contentFadeIn} className="space-y-4">
+            <h2 className="text-lg font-medium text-meristem-grey-700 dark:text-white">
+              Overview
+            </h2>
+            <OverviewCard
+              isBalanceVisible={isBalanceVisible}
+              setIsBalanceVisible={setIsBalanceVisible}
+              currency={currency}
+              setCurrency={setCurrency}
+              balance={totalAssetValue}
+              formatBalance={formatBalance}
+              maskedBalance={maskedBalance}
+            />
+          </motion.div>
 
+          <motion.div variants={contentFadeIn} className="space-y-4">
+            <h2 className="text-lg font-medium text-meristem-grey-700 dark:text-white">
+              Beneficiaries
+            </h2>
+            <BeneficiariesCard beneficiaries={beneficiaries} />
+          </motion.div>
+        </div>
+
+        {/* Right Column: Recent Activities */}
         <motion.div variants={contentFadeIn} className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-lg font-medium text-meristem-grey-700 dark:text-white">
@@ -197,13 +208,6 @@ export function TrusteesHomeContent() {
           <RecentActivitiesTable activities={recentActivities} />
         </motion.div>
       </div>
-
-      <motion.div variants={contentFadeIn} className="space-y-4">
-        <h2 className="text-lg font-medium text-meristem-grey-700 dark:text-white">
-          Beneficiaries
-        </h2>
-        <BeneficiariesCard beneficiaries={beneficiaries} />
-      </motion.div>
 
       <motion.div variants={contentFadeIn} className="lg:hidden">
         <RecentActivitiesList activities={recentActivities} />
