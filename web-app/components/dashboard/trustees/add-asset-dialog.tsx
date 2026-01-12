@@ -424,8 +424,8 @@ export function AddAssetDialog({ open, onOpenChange }: AddAssetDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] w-full max-w-[calc(100%-2rem)] overflow-y-auto rounded-2xl p-0 lg:max-w-[900px]">
-        <DialogHeader className="sticky top-0 z-10 bg-white px-6 pt-6 dark:bg-meristem-grey-900">
+      <DialogContent className="max-h-[90vh] w-full max-w-[calc(100%-2rem)] overflow-y-auto rounded-2xl p-0 dark:bg-dark-700 lg:max-w-[900px]">
+        <DialogHeader className="sticky top-0 z-10 bg-white px-6 pt-6 dark:bg-dark-700">
           <DialogTitle className="text-xl font-semibold text-meristem-grey-800 dark:text-white">
             Add New Assets
           </DialogTitle>
