@@ -68,7 +68,7 @@ spec:
     algorithm: {{ .Values.certificate.privateKey.algorithm | default "RSA" }}
     encoding: PKCS1
     size: {{ .Values.certificate.privateKey.size | default 2048 }}
-    rotationPolicy: Always  # Rotate key with each renewal
+    rotationPolicy: {{ .Values.certificate.privateKey.rotationPolicy | default "false" }}
   
   # Certificate subject
   subject:
