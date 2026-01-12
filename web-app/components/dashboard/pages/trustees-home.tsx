@@ -1,18 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { motion } from "motion/react";
 import { useTheme } from "next-themes";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { Eye, EyeOff, Plus } from "lucide-react";
+import { format } from "date-fns";
+
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -26,16 +21,15 @@ import {
   staggerChildren,
   transactionRowVariant,
 } from "@/components/dashboard/animation-variants";
-import { format } from "date-fns";
 
-const assetData = [
-  { name: "Pension", value: 38.6, color: "#5091cd" },
-  { name: "Real Estate", value: 22.5, color: "#28b67a" },
-  { name: "Private Equities", value: 30.8, color: "#e87a5d" },
-  { name: "Cash", value: 8.1, color: "#9253a1" },
-];
-
-const totalAssetValue = 150000000;
+const emptySubscribe = () => () => {};
+import {
+  currencies,
+  assetDataByCurrency,
+  AddAssetDialog,
+  CurrencySelect,
+  type CurrencyCode,
+} from "@/components/dashboard/trustees";
 
 const beneficiaries = [
   {
@@ -151,7 +145,11 @@ function StatusBadge({ status }: { status: ActivityStatus }) {
 
 export function TrusteesHomeContent() {
   const [isBalanceVisible, setIsBalanceVisible] = useState(false);
-  const [currency, setCurrency] = useState("naira");
+  const [currency, setCurrency] = useState<CurrencyCode>("NGN");
+  const [isAddAssetDialogOpen, setIsAddAssetDialogOpen] = useState(false);
+
+  const currentCurrencyData = assetDataByCurrency[currency];
+  const currentCurrency = currencies.find((c) => c.code === currency);
 
   const formatBalance = (amount: number) => {
     return new Intl.NumberFormat("en-NG", {
@@ -163,67 +161,79 @@ export function TrusteesHomeContent() {
   const maskedBalance = "••••••";
 
   return (
-    <motion.div
-      className="space-y-6"
-      initial="initial"
-      animate="animate"
-      variants={staggerChildren}
-    >
-      <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-        {/* Left Column: Overview + Beneficiaries */}
-        <div className="space-y-6">
-          <motion.div variants={contentFadeIn} className="space-y-4">
-            <h2 className="text-lg font-medium text-meristem-grey-700 dark:text-white">
-              Overview
-            </h2>
-            <OverviewCard
-              isBalanceVisible={isBalanceVisible}
-              setIsBalanceVisible={setIsBalanceVisible}
-              currency={currency}
-              setCurrency={setCurrency}
-              balance={totalAssetValue}
-              formatBalance={formatBalance}
-              maskedBalance={maskedBalance}
-            />
-          </motion.div>
+    <>
+      <motion.div
+        className="space-y-6"
+        initial="initial"
+        animate="animate"
+        variants={staggerChildren}
+      >
+        <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
+          <div className="space-y-6">
+            <motion.div variants={contentFadeIn} className="space-y-4">
+              <h2 className="text-lg font-medium text-meristem-grey-700 dark:text-white">
+                Overview
+              </h2>
+              <OverviewCard
+                isBalanceVisible={isBalanceVisible}
+                setIsBalanceVisible={setIsBalanceVisible}
+                currency={currency}
+                setCurrency={setCurrency}
+                currentCurrencyData={currentCurrencyData}
+                currentCurrencySymbol={currentCurrency?.symbol || "₦"}
+                formatBalance={formatBalance}
+                maskedBalance={maskedBalance}
+                onAddAsset={() => setIsAddAssetDialogOpen(true)}
+              />
+            </motion.div>
 
-          <motion.div variants={contentFadeIn} className="space-y-4">
-            <h2 className="text-lg font-medium text-meristem-grey-700 dark:text-white">
-              Beneficiaries
-            </h2>
-            <BeneficiariesCard beneficiaries={beneficiaries} />
+            <motion.div variants={contentFadeIn} className="space-y-4">
+              <h2 className="text-lg font-medium text-meristem-grey-700 dark:text-white">
+                Beneficiaries
+              </h2>
+              <BeneficiariesCard beneficiaries={beneficiaries} />
+            </motion.div>
+          </div>
+
+          <motion.div
+            variants={contentFadeIn}
+            className="hidden space-y-4 lg:block"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-lg font-medium text-meristem-grey-700 dark:text-white">
+                Recent Activities 🚀
+              </h2>
+              <button className="text-sm font-medium text-meristem-grey-500 transition-colors hover:text-meristem-grey-700 dark:text-meristem-grey-400 dark:hover:text-white">
+                View All
+              </button>
+            </div>
+            <RecentActivitiesTable activities={recentActivities} />
           </motion.div>
         </div>
 
-        {/* Right Column: Recent Activities */}
-        <motion.div variants={contentFadeIn} className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-lg font-medium text-meristem-grey-700 dark:text-white">
-              Recent Activities 🚀
-            </h2>
-            <button className="text-sm font-medium text-meristem-grey-500 transition-colors hover:text-meristem-grey-700 dark:text-meristem-grey-400 dark:hover:text-white">
-              View All
-            </button>
-          </div>
-          <RecentActivitiesTable activities={recentActivities} />
+        <motion.div variants={contentFadeIn} className="lg:hidden">
+          <RecentActivitiesList activities={recentActivities} />
         </motion.div>
-      </div>
-
-      <motion.div variants={contentFadeIn} className="lg:hidden">
-        <RecentActivitiesList activities={recentActivities} />
       </motion.div>
-    </motion.div>
+
+      <AddAssetDialog
+        open={isAddAssetDialogOpen}
+        onOpenChange={setIsAddAssetDialogOpen}
+      />
+    </>
   );
 }
 
 interface OverviewCardProps {
   isBalanceVisible: boolean;
   setIsBalanceVisible: (visible: boolean) => void;
-  currency: string;
-  setCurrency: (currency: string) => void;
-  balance: number;
+  currency: CurrencyCode;
+  setCurrency: (currency: CurrencyCode) => void;
+  currentCurrencyData: typeof assetDataByCurrency.NGN;
+  currentCurrencySymbol: string;
   formatBalance: (amount: number) => string;
   maskedBalance: string;
+  onAddAsset: () => void;
 }
 
 function OverviewCard({
@@ -231,14 +241,16 @@ function OverviewCard({
   setIsBalanceVisible,
   currency,
   setCurrency,
-  balance,
+  currentCurrencyData,
+  currentCurrencySymbol,
   formatBalance,
   maskedBalance,
+  onAddAsset,
 }: OverviewCardProps) {
   return (
     <div className="relative overflow-hidden rounded-2xl bg-[#EEF4FA] shadow-sm dark:bg-[#3B5E8F]">
       <div
-        className="absolute inset-0 opacity-30 dark:opacity-20"
+        className="absolute inset-0 opacity-70 dark:opacity-20"
         style={{
           backgroundImage: `url('/images/trustee-portfolio-backgound-image.svg')`,
           backgroundSize: "cover",
@@ -246,33 +258,27 @@ function OverviewCard({
         }}
       />
       <div className="relative p-5 lg:p-6">
-        {/* Header Row: Currency selector + Add Assets button */}
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-2">
             <span className="text-sm text-meristem-grey-600 dark:text-white/90">
               Total Asset Value in
             </span>
-            <Select value={currency} onValueChange={setCurrency}>
-              <SelectTrigger className="h-auto w-auto gap-1 border-0 bg-transparent p-0 text-sm font-medium text-mtl-blue shadow-none hover:bg-transparent focus:ring-0 dark:text-white">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="naira">Naira</SelectItem>
-                <SelectItem value="usd">USD</SelectItem>
-              </SelectContent>
-            </Select>
+            <CurrencySelect
+              value={currency}
+              onChange={setCurrency}
+              className="text-mtl-blue dark:text-white"
+            />
           </div>
         </div>
 
-        {/* Balance Row */}
         <div className="mt-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <span className="text-2xl font-semibold text-meristem-grey-700 dark:text-white lg:text-3xl">
-              ₦
+              {currentCurrencySymbol}
             </span>
             {isBalanceVisible ? (
               <span className="text-2xl font-semibold text-meristem-grey-700 dark:text-white lg:text-3xl">
-                {formatBalance(balance)}
+                {formatBalance(currentCurrencyData.totalValue)}
               </span>
             ) : (
               <span className="flex items-center gap-1 text-2xl text-meristem-grey-700 dark:text-white lg:text-3xl">
@@ -297,23 +303,22 @@ function OverviewCard({
             </button>
           </div>
 
-          {/* Add Assets button - adjacent to balance */}
           <Button
             variant="outline"
-            className="h-10 gap-2 rounded-lg border-0 bg-white px-4 text-sm font-medium text-mtl-blue shadow-sm hover:bg-meristem-grey-75 dark:bg-white dark:text-mtl-blue dark:hover:bg-meristem-grey-100"
+            onClick={onAddAsset}
+            className="h-10 gap-2 rounded-lg border-0 bg-white px-4 text-sm font-medium text-mtl-blue shadow-sm hover:bg-mtl-blue-50 hover:text-mtl-blue-400 dark:bg-white dark:text-mtl-blue dark:hover:bg-mtl-blue-50 dark:hover:text-mtl-blue-400"
           >
             <Plus className="size-4" />
             Add Assets
           </Button>
         </div>
 
-        {/* Chart and Legend Row */}
         <div className="mt-5 flex items-center gap-6 lg:mt-6">
           <div className="relative size-[140px] shrink-0 lg:size-[160px]">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
-                  data={assetData}
+                  data={currentCurrencyData.allocation}
                   cx="50%"
                   cy="50%"
                   innerRadius="60%"
@@ -323,7 +328,7 @@ function OverviewCard({
                   stroke="none"
                   cornerRadius={8}
                 >
-                  {assetData.map((entry, index) => (
+                  {currentCurrencyData.allocation.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.color} />
                   ))}
                 </Pie>
@@ -331,23 +336,17 @@ function OverviewCard({
             </ResponsiveContainer>
           </div>
 
-          {/* Legend on the right */}
-          <div className="flex flex-1 flex-col justify-center space-y-2.5">
-            {assetData.map((item) => (
-              <div
-                key={item.name}
-                className="flex items-center justify-between text-sm"
-              >
-                <div className="flex items-center gap-2">
-                  <span
-                    className="size-2.5 rounded-full"
-                    style={{ backgroundColor: item.color }}
-                  />
-                  <span className="text-meristem-grey-600 dark:text-white/90">
-                    {item.name}
-                  </span>
-                </div>
-                <span className="font-medium text-meristem-grey-700 dark:text-white">
+          <div className="flex flex-1 flex-col items-end justify-center space-y-3">
+            {currentCurrencyData.allocation.map((item) => (
+              <div key={item.name} className="flex items-center gap-3 text-sm">
+                <span
+                  className="size-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: item.color }}
+                />
+                <span className="min-w-[120px] text-meristem-grey-600 dark:text-white/90">
+                  {item.name}
+                </span>
+                <span className="min-w-[50px] text-right font-medium text-meristem-grey-600 dark:text-white">
                   {item.value}%
                 </span>
               </div>
@@ -365,10 +364,15 @@ interface BeneficiariesCardProps {
 
 function BeneficiariesCard({ beneficiaries }: BeneficiariesCardProps) {
   const { resolvedTheme } = useTheme();
-  const isDark = resolvedTheme === "dark";
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+  const isDark = mounted && resolvedTheme === "dark";
 
   return (
-    <div className="rounded-2xl bg-[#FBFBFB] p-5 shadow-sm dark:bg-dark-700 lg:p-6">
+    <div className="rounded-2xl border border-meristem-grey-150 bg-[#FBFBFB] p-5 dark:border-dark-400 dark:bg-dark-700 lg:p-6">
       <div className="flex items-start gap-4 overflow-x-auto lg:gap-6">
         <button className="flex shrink-0 flex-col items-center gap-2">
           <div className="flex size-14 items-center justify-center rounded-full border-2 border-dashed border-meristem-grey-300 text-meristem-grey-400 transition-colors hover:border-meristem-grey-400 hover:text-meristem-grey-600 dark:border-meristem-grey-600 dark:text-meristem-grey-500 dark:hover:border-meristem-grey-400 dark:hover:text-meristem-grey-300 lg:size-16">
@@ -425,7 +429,7 @@ interface RecentActivitiesTableProps {
 
 function RecentActivitiesTable({ activities }: RecentActivitiesTableProps) {
   return (
-    <div className="hidden overflow-hidden rounded-2xl border border-meristem-grey-150 bg-white dark:border-dark-300 dark:bg-meristem-grey-900 lg:block">
+    <div className="overflow-hidden rounded-2xl border border-meristem-grey-150 bg-white dark:border-dark-300 dark:bg-meristem-grey-900">
       <Table>
         <TableHeader>
           <TableRow className="border-meristem-grey-150 bg-[#EEF4FA] hover:bg-[#EEF4FA] dark:border-dark-300 dark:bg-dark-450 dark:hover:bg-dark-450">
