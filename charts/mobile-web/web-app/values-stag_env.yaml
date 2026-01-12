@@ -139,12 +139,13 @@ certificate:
   
   # Certificate duration and renewal
   duration: 2160h    # 90 days
-  renewBefore: 720h  # Renew 30 days before expiry
+  renewBefore: 1080h  # Renew 45 days before expiry
   
   # Private key configuration
   privateKey:
     algorithm: RSA
     size: 2048
+    rotationPolicy: Never
   
   # Organization name
   organization: "Meristem Securities Limited"
