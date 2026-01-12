@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
+import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import {
   FileText,
@@ -96,6 +97,7 @@ const mockActivePlans: ActivePlan[] = [
 ];
 
 export function EstateToolsContent() {
+  const router = useRouter();
   const [activePlans] = useState<ActivePlan[]>(mockActivePlans);
   const { resolvedTheme } = useTheme();
   const mounted = useSyncExternalStore(
@@ -106,8 +108,11 @@ export function EstateToolsContent() {
   const isDark = mounted && resolvedTheme === "dark";
 
   const handleToolClick = (toolId: EstateToolType) => {
-    console.log("Tool clicked:", toolId);
     // Navigate to tool creation/management page
+    if (toolId === "simple_will") {
+      router.push("/trustees/estate-tools/simple-will");
+    }
+    // Add other tool navigation here
   };
 
   return (
