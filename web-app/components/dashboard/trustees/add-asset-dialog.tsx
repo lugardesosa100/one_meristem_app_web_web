@@ -55,15 +55,18 @@ export function AddAssetDialog({ open, onOpenChange }: AddAssetDialogProps) {
 
   const schema = getSchemaForCategory(selectedCategory, alternateAssetType);
 
+  type FormData = Record<string, unknown>;
+
   const {
     control,
     handleSubmit,
     reset,
     watch,
     formState: { errors, isSubmitting },
-  } = useForm({
-    resolver: zodResolver(schema),
-    defaultValues: {},
+  } = useForm<FormData>({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    resolver: zodResolver(schema as any) as any,
+    defaultValues: {} as FormData,
   });
 
   const updateFormFields = useCallback(() => {
@@ -76,7 +79,7 @@ export function AddAssetDialog({ open, onOpenChange }: AddAssetDialogProps) {
 
   useEffect(() => {
     updateFormFields();
-    reset({});
+    reset({} as FormData);
   }, [selectedCategory, alternateAssetType, reset, updateFormFields]);
 
   const handleCategoryChange = (value: AssetCategory) => {
@@ -89,25 +92,28 @@ export function AddAssetDialog({ open, onOpenChange }: AddAssetDialogProps) {
     setAlternateAssetType(value);
   };
 
-  const watchedAssetType = watch("assetType");
+  const watchedAssetType = watch("assetType") as string | undefined;
   useEffect(() => {
     if (
       selectedCategory === "alternate_assets" &&
       watchedAssetType &&
+      typeof watchedAssetType === "string" &&
       watchedAssetType !== alternateAssetType
     ) {
       setAlternateAssetType(watchedAssetType);
     }
   }, [watchedAssetType, selectedCategory, alternateAssetType]);
 
-  const onSubmit = async (data: Record<string, unknown>) => {
+  const onSubmit = async (data: FormData) => {
     try {
       console.log("Form submitted:", { category: selectedCategory, data });
       toast.success("Asset added successfully!", {
-        description: `Your ${assetCategories.find((c) => c.id === selectedCategory)?.label} asset has been added.`,
+        description: `Your ${
+          assetCategories.find((c) => c.id === selectedCategory)?.label
+        } asset has been added.`,
       });
       onOpenChange(false);
-      reset({});
+      reset({} as FormData);
       setSelectedFile(null);
     } catch {
       toast.error("Failed to add asset", {
@@ -117,14 +123,19 @@ export function AddAssetDialog({ open, onOpenChange }: AddAssetDialogProps) {
   };
 
   const handleClear = () => {
-    reset({});
+    reset({} as FormData);
     setSelectedFile(null);
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const validTypes = ["image/jpeg", "image/png", "image/svg+xml", "application/pdf"];
+      const validTypes = [
+        "image/jpeg",
+        "image/png",
+        "image/svg+xml",
+        "application/pdf",
+      ];
       const maxSize = 5 * 1024 * 1024;
       if (!validTypes.includes(file.type)) {
         toast.error("Invalid file type", {
@@ -156,11 +167,11 @@ export function AddAssetDialog({ open, onOpenChange }: AddAssetDialogProps) {
             <Controller
               name={field.name}
               control={control}
-              defaultValue=""
+              defaultValue={"" as unknown as FormData[typeof field.name]}
               render={({ field: controllerField }) => (
                 <Input
                   {...controllerField}
-                  value={controllerField.value ?? ""}
+                  value={(controllerField.value as string) ?? ""}
                   type={field.type}
                   placeholder={field.placeholder}
                   maxLength={field.maxLength}
@@ -188,11 +199,11 @@ export function AddAssetDialog({ open, onOpenChange }: AddAssetDialogProps) {
             <Controller
               name={field.name}
               control={control}
-              defaultValue=""
+              defaultValue={"" as unknown as FormData[typeof field.name]}
               render={({ field: controllerField }) => (
                 <Input
                   {...controllerField}
-                  value={controllerField.value ?? ""}
+                  value={(controllerField.value as string) ?? ""}
                   placeholder={field.placeholder}
                   maxLength={field.maxLength}
                   className={cn(
@@ -219,10 +230,10 @@ export function AddAssetDialog({ open, onOpenChange }: AddAssetDialogProps) {
             <Controller
               name={field.name}
               control={control}
-              defaultValue=""
+              defaultValue={"" as unknown as FormData[typeof field.name]}
               render={({ field: controllerField }) => (
                 <Select
-                  value={controllerField.value ?? ""}
+                  value={(controllerField.value as string) ?? ""}
                   onValueChange={(value) => {
                     controllerField.onChange(value);
                     if (
@@ -268,10 +279,19 @@ export function AddAssetDialog({ open, onOpenChange }: AddAssetDialogProps) {
             <Controller
               name={field.name}
               control={control}
-              defaultValue={{ currency: "NGN", amount: "" }}
+              defaultValue={
+                {
+                  currency: "NGN",
+                  amount: "",
+                } as unknown as FormData[typeof field.name]
+              }
               render={({ field: controllerField }) => (
                 <CurrencyInput
-                  value={controllerField.value}
+                  value={
+                    controllerField.value as
+                      | { currency: string; amount: string }
+                      | undefined
+                  }
                   onChange={controllerField.onChange}
                   onBlur={controllerField.onBlur}
                   placeholder={field.placeholder}
@@ -298,35 +318,40 @@ export function AddAssetDialog({ open, onOpenChange }: AddAssetDialogProps) {
             <Controller
               name={field.name}
               control={control}
-              render={({ field: controllerField }) => (
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className={cn(
-                        "h-12 w-full justify-start border border-meristem-grey-150 bg-meristem-grey-350 text-left font-normal dark:border-dark-300 dark:bg-dark-650",
-                        !controllerField.value && "text-muted-foreground",
-                        fieldError && "border-destructive"
-                      )}
-                    >
-                      <CalendarIcon className="mr-2 size-4" />
-                      {controllerField.value ? (
-                        format(controllerField.value, "PPP")
-                      ) : (
-                        <span>{field.placeholder}</span>
-                      )}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                      mode="single"
-                      selected={controllerField.value}
-                      onSelect={controllerField.onChange}
-                      initialFocus
-                    />
-                  </PopoverContent>
-                </Popover>
-              )}
+              render={({ field: controllerField }) => {
+                const dateValue = controllerField.value as string | undefined;
+                return (
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "h-12 w-full justify-start border border-meristem-grey-150 bg-meristem-grey-350 text-left font-normal dark:border-dark-300 dark:bg-dark-650",
+                          !dateValue && "text-muted-foreground",
+                          fieldError && "border-destructive"
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 size-4" />
+                        {dateValue ? (
+                          format(new Date(dateValue), "PPP")
+                        ) : (
+                          <span>{field.placeholder}</span>
+                        )}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={dateValue ? new Date(dateValue) : undefined}
+                        onSelect={(date) =>
+                          controllerField.onChange(date?.toISOString())
+                        }
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                );
+              }}
             />
             {fieldError && (
               <p className="text-xs text-destructive">
