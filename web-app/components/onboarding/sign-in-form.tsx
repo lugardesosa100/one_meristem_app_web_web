@@ -51,7 +51,8 @@ export function SignInForm() {
       },
       {
         onSuccess: () => {
-          router.push("/msbl");
+          // router.push("/msbl");
+          router.push("/trustees");
         },
       }
     );

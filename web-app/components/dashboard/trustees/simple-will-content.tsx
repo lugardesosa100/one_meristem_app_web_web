@@ -40,7 +40,7 @@ export function SimpleWillContent() {
               <ShieldCheck className="size-4 sm:size-5" />
             </Link>
             <ChevronRight className="size-3.5 text-meristem-grey-300 sm:size-4 dark:text-meristem-purple-50" />
-            <span className="text-xs font-medium text-mtl-blue-400 sm:text-sm">
+            <span className="text-xs font-medium text-mtl-blue-400 dark:text-[#81BAEE] sm:text-sm">
               Create a Simple Will
             </span>
           </nav>
@@ -57,7 +57,7 @@ export function SimpleWillContent() {
 
         {/* Stepper Section */}
         <div
-          className="rounded-2xl bg-white p-6 dark:bg-dark-700 sm:p-8"
+          className="rounded-2xl bg-white p-6 dark:bg-dark-550 sm:p-8"
           style={{
             boxShadow: "0px 0px 4px 0px #00000026",
           }}
