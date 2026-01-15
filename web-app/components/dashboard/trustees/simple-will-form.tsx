@@ -13,10 +13,10 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Lock } from "lucide-react";
+import { Lock, Plus } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { PhoneInput } from "./phone-input";
 import {
   SimpleWillFormProvider as ContextProvider,
@@ -53,7 +53,7 @@ const MOCK_USER_DATA = {
   emailAddress: "johndoe@meristemng.com",
   phoneNumber: {
     countryCode: "NG",
-    number: "905462739",
+    number: "9054627390",
   },
 };
 
@@ -82,7 +82,11 @@ export function SimpleWillFormContent({
     beneficiary: {
       assetCategory: initialData?.beneficiary?.assetCategory || "",
       property: initialData?.beneficiary?.property || "",
-      beneficiaryDetails: initialData?.beneficiary?.beneficiaryDetails || "",
+      beneficiaryDetails:
+        Array.isArray(initialData?.beneficiary?.beneficiaryDetails) &&
+        initialData.beneficiary.beneficiaryDetails.length > 0
+          ? initialData.beneficiary.beneficiaryDetails
+          : [""],
     },
     willExecutor: {
       executorName: initialData?.willExecutor?.executorName || "",
@@ -176,7 +180,7 @@ export function SimpleWillFormContent({
           <Button
             type="button"
             onClick={handleNext}
-            className="bg-mtl-blue-400 text-white hover:bg-mtl-blue-500"
+            className="bg-mtl-blue-300 text-white hover:bg-mtl-blue-400 dark:bg-mtl-blue dark:hover:bg-mtl-blue-300"
           >
             Save & Continue
           </Button>
@@ -184,7 +188,7 @@ export function SimpleWillFormContent({
           <Button
             type="submit"
             form="executor-form"
-            className="bg-mtl-blue-400 text-white hover:bg-mtl-blue-500"
+            className="bg-mtl-blue-300 text-white hover:bg-mtl-blue-400 dark:bg-mtl-blue dark:hover:bg-mtl-blue-300"
           >
             Submit
           </Button>
@@ -214,8 +218,13 @@ function PersonalInformationStep({
 }) {
   const {
     register,
+    control,
+    watch,
     formState: { errors },
   } = form;
+
+  const titleValue = watch("title");
+  const maritalStatusValue = watch("maritalStatus");
 
   return (
     <motion.div
@@ -230,18 +239,18 @@ function PersonalInformationStep({
         Your details
       </h2>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className="space-y-2">
+      <div className="mt-8 grid gap-5 lg:grid-cols-2">
+        <div className="space-y-2 lg:col-span-2">
           <Label className="text-sm font-medium text-meristem-grey-600 dark:text-meristem-grey-300">
             Title
           </Label>
           <Select
-            value={formData.title}
+            value={titleValue || ""}
             onValueChange={(value) => form.setValue("title", value)}
           >
             <SelectTrigger
               className={cn(
-                "h-12 border border-meristem-grey-150 bg-meristem-grey-350 dark:border-dark-300 dark:bg-dark-650",
+                "!h-12 border border-meristem-grey-150 bg-meristem-grey-350 dark:border-dark-300 dark:bg-dark-650",
                 errors.title && "border-destructive"
               )}
             >
@@ -262,12 +271,12 @@ function PersonalInformationStep({
 
         <div className="space-y-2">
           <Label className="text-sm font-medium text-meristem-grey-600 dark:text-meristem-grey-300">
-            Last Name
+            First Name
           </Label>
           <div className="relative">
             <Input
-              {...register("lastName")}
-              value={formData.lastName}
+              {...register("firstName")}
+              value={formData.firstName}
               disabled
               className="h-12 border border-meristem-grey-150 bg-meristem-grey-350 pr-10 dark:border-dark-300 dark:bg-dark-650"
             />
@@ -279,12 +288,12 @@ function PersonalInformationStep({
 
         <div className="space-y-2">
           <Label className="text-sm font-medium text-meristem-grey-600 dark:text-meristem-grey-300">
-            First Name
+            Last Name
           </Label>
           <div className="relative">
             <Input
-              {...register("firstName")}
-              value={formData.firstName}
+              {...register("lastName")}
+              value={formData.lastName}
               disabled
               className="h-12 border border-meristem-grey-150 bg-meristem-grey-350 pr-10 dark:border-dark-300 dark:bg-dark-650"
             />
@@ -312,15 +321,21 @@ function PersonalInformationStep({
           </div>
         </div>
 
-        <div className="space-y-2 lg:col-span-2">
+        <div className="space-y-2">
           <Label className="text-sm font-medium text-meristem-grey-600 dark:text-meristem-grey-300">
             Phone Number
           </Label>
-          <PhoneInput
-            value={formData.phoneNumber}
-            onChange={(value) => form.setValue("phoneNumber", value)}
-            locked
-            error={!!errors.phoneNumber}
+          <Controller
+            name="phoneNumber"
+            control={control}
+            render={({ field }) => (
+              <PhoneInput
+                value={field.value}
+                onChange={(value) => field.onChange(value)}
+                locked
+                error={!!errors.phoneNumber}
+              />
+            )}
           />
           {errors.phoneNumber && (
             <p className="text-xs text-destructive">
@@ -345,12 +360,12 @@ function PersonalInformationStep({
             Marital Status
           </Label>
           <Select
-            value={formData.maritalStatus}
+            value={maritalStatusValue || ""}
             onValueChange={(value) => form.setValue("maritalStatus", value)}
           >
             <SelectTrigger
               className={cn(
-                "h-12 border border-meristem-grey-150 bg-meristem-grey-350 dark:border-dark-300 dark:bg-dark-650",
+                "!h-12 border border-meristem-grey-150 bg-meristem-grey-350 dark:border-dark-300 dark:bg-dark-650",
                 errors.maritalStatus && "border-destructive"
               )}
             >
@@ -384,7 +399,17 @@ function BeneficiaryStep({
 }) {
   const {
     formState: { errors },
+    control,
+    watch,
   } = form;
+
+  const { fields, append } = useFieldArray({
+    control,
+    // @ts-expect-error - TypeScript inference issue with useFieldArray
+    name: "beneficiaryDetails",
+  });
+
+  const selectedBeneficiaries = watch("beneficiaryDetails") || [];
 
   return (
     <motion.div
@@ -400,11 +425,11 @@ function BeneficiaryStep({
       </h2>
 
       <div className="space-y-6">
-        <div className="space-y-4">
+        <div>
           <h3 className="text-sm font-medium text-meristem-grey-600 dark:text-meristem-grey-300">
             Asset Details
           </h3>
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="mt-4 grid gap-5 lg:grid-cols-2">
             <div className="space-y-2">
               <Label className="text-sm font-medium text-meristem-grey-600 dark:text-meristem-grey-300">
                 Asset Category
@@ -415,7 +440,7 @@ function BeneficiaryStep({
               >
                 <SelectTrigger
                   className={cn(
-                    "h-12 border border-meristem-grey-150 bg-meristem-grey-350 dark:border-dark-300 dark:bg-dark-650",
+                    "!h-12 border border-meristem-grey-150 bg-meristem-grey-350 dark:border-dark-300 dark:bg-dark-650",
                     errors.assetCategory && "border-destructive"
                   )}
                 >
@@ -446,7 +471,7 @@ function BeneficiaryStep({
               >
                 <SelectTrigger
                   className={cn(
-                    "h-12 border border-meristem-grey-150 bg-meristem-grey-350 dark:border-dark-300 dark:bg-dark-650",
+                    "!h-12 border border-meristem-grey-150 bg-meristem-grey-350 dark:border-dark-300 dark:bg-dark-650",
                     errors.property && "border-destructive"
                   )}
                 >
@@ -471,47 +496,64 @@ function BeneficiaryStep({
           <Button
             type="button"
             variant="outline"
-            className="h-10 border-mtl-blue-400 text-mtl-blue-400 hover:bg-mtl-blue-50 dark:border-mtl-blue-400 dark:text-mtl-blue-400 dark:hover:bg-mtl-blue-800/20"
+            onClick={() => append("")}
+            className="mt-6 w-full h-12 border-mtl-blue-400 text-mtl-blue-400 hover:bg-mtl-blue-50 dark:border-mtl-blue-400 dark:text-mtl-blue-400 dark:hover:bg-mtl-blue-800/20"
           >
-            + Add More Beneficiaries
+            <Plus className="size-4" />
+            Add More Beneficiaries
           </Button>
         </div>
 
-        <div className="space-y-4">
+        <div className="mt-10 space-y-4">
           <h3 className="text-sm font-medium text-meristem-grey-600 dark:text-meristem-grey-300">
             Beneficiary Details
           </h3>
-          <div className="space-y-2">
-            <Label className="text-sm font-medium text-meristem-grey-600 dark:text-meristem-grey-300">
-              Beneficiary Details
-            </Label>
-            <Select
-              value={formData.beneficiaryDetails}
-              onValueChange={(value) =>
-                form.setValue("beneficiaryDetails", value)
-              }
-            >
-              <SelectTrigger
-                className={cn(
-                  "h-12 border border-meristem-grey-150 bg-meristem-grey-350 dark:border-dark-300 dark:bg-dark-650",
-                  errors.beneficiaryDetails && "border-destructive"
-                )}
-              >
-                <SelectValue placeholder="Select Beneficiary" />
-              </SelectTrigger>
-              <SelectContent>
-                {beneficiaryOptions.map((beneficiary) => (
-                  <SelectItem key={beneficiary} value={beneficiary}>
-                    {beneficiary}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {errors.beneficiaryDetails && (
-              <p className="text-xs text-destructive">
-                {errors.beneficiaryDetails.message}
-              </p>
-            )}
+          <div className="space-y-4">
+            {fields.map((field, index) => {
+              const currentValue = selectedBeneficiaries[index];
+              const availableOptions = beneficiaryOptions.filter(
+                (option) =>
+                  option === currentValue ||
+                  !selectedBeneficiaries.includes(option)
+              );
+
+              return (
+                <div key={field.id} className="space-y-2">
+                  <Controller
+                    name={`beneficiaryDetails.${index}`}
+                    control={control}
+                    render={({ field: controllerField }) => (
+                      <Select
+                        value={controllerField.value || ""}
+                        onValueChange={controllerField.onChange}
+                      >
+                        <SelectTrigger
+                          className={cn(
+                            "!h-12 border border-meristem-grey-150 bg-meristem-grey-350 dark:border-dark-300 dark:bg-dark-650",
+                            errors.beneficiaryDetails?.[index] &&
+                              "border-destructive"
+                          )}
+                        >
+                          <SelectValue placeholder="Select Beneficiary" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {availableOptions.map((beneficiary) => (
+                            <SelectItem key={beneficiary} value={beneficiary}>
+                              {beneficiary}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  {errors.beneficiaryDetails?.[index] && (
+                    <p className="text-xs text-destructive">
+                      {errors.beneficiaryDetails[index]?.message}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>

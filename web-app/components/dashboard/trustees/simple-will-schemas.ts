@@ -18,7 +18,7 @@ export const personalInformationSchema = z.object({
 export const beneficiarySchema = z.object({
   assetCategory: z.string().min(1, "Please select an asset category"),
   property: z.string().min(1, "Please select a property"),
-  beneficiaryDetails: z.string().min(1, "Please select a beneficiary"),
+  beneficiaryDetails: z.array(z.string()).min(1, "At least one beneficiary is required"),
 });
 
 // Step 3: Will Executor
@@ -83,7 +83,7 @@ export const propertyOptions = [
 
 // Mock data - in real app, this would come from API
 export const beneficiaryOptions = [
-  "Beneficiary 1",
-  "Beneficiary 2",
-  "Beneficiary 3",
+  "Bianca N.",
+  "Tobias N.",
+  "Favour S.",
 ];

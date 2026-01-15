@@ -8,17 +8,38 @@ import {
   SimpleWillFormStepper,
   SimpleWillFormContent,
 } from "./simple-will-form";
+import { useSimpleWillFormContext } from "./simple-will-form-context";
 import { contentFadeIn } from "@/components/dashboard/animation-variants";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 
-export function SimpleWillContent() {
+function GoBackButton() {
   const router = useRouter();
+  const { currentStepIndex, setCurrentStep, STEPS } =
+    useSimpleWillFormContext();
 
   const handleGoBack = () => {
-    router.push("/trustees/estate-tools");
+    if (currentStepIndex === 0) {
+      router.push("/trustees/estate-tools");
+    } else {
+      const previousStep = STEPS[currentStepIndex - 1];
+      setCurrentStep(previousStep.id);
+    }
   };
 
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      onClick={handleGoBack}
+      className="text-meristem-grey-600 hover:text-meristem-grey-700 dark:text-meristem-grey-300 dark:hover:text-white"
+    >
+      Go back
+    </Button>
+  );
+}
+
+export function SimpleWillContent() {
   return (
     <SimpleWillFormProvider>
       <motion.div
@@ -45,14 +66,7 @@ export function SimpleWillContent() {
             </span>
           </nav>
 
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={handleGoBack}
-            className="text-meristem-grey-600 hover:text-meristem-grey-700 dark:text-meristem-grey-300 dark:hover:text-white"
-          >
-            Go back
-          </Button>
+          <GoBackButton />
         </div>
 
         {/* Stepper Section */}
@@ -67,9 +81,9 @@ export function SimpleWillContent() {
 
         {/* Form Section */}
         <div
-          className="rounded-2xl p-6 dark:border dark:border-dark-500 dark:bg-dark-700 sm:p-8"
+          className="rounded-2xl bg-white p-6 dark:border dark:border-dark-500 dark:bg-dark-700 sm:p-8"
           style={{
-            backgroundColor: "#FFFFFF",
+            boxShadow: "0px 0px 8px 2px #A5A5A51A",
           }}
         >
           <SimpleWillFormContent />
