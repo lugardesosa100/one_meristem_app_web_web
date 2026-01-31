@@ -242,77 +242,25 @@ jobs:
           
 
           # ============================================================
-          # SECTION 2: SAFE ONE-WAY SYNC FROM GITHUB (NO MIRRORING)
+          # SECTION 2: Fetch and safely merge latest changes from dev_env (Add files on the server to gitignore)
           # ============================================================
-          
-          # Fetch the latest changes from origin
-          echo "Fetching latest changes from origin/dev_env..."
-          git fetch origin dev_env
-          
-          # Check if we're on dev_env branch
-          CURRENT_BRANCH=$(git branch --show-current)
-          if [ "$CURRENT_BRANCH" != "dev_env" ]; then
-            echo "Not on dev_env branch. Switching to dev_env..."
-            git checkout dev_env || git checkout -b dev_env origin/dev_env
-          fi
-          echo "On dev_env branch."
-          echo "================================================"
-          
-          # --- DEBUG: SHOW COMMITS DIFFERENCE ---
-          echo "Checking for differences with remote..."
-          LOCAL_COMMIT=$(git rev-parse HEAD)
-          REMOTE_COMMIT=$(git rev-parse origin/dev_env)
-          
-          echo "Local commit:  $LOCAL_COMMIT"
-          echo "Remote commit: $REMOTE_COMMIT"
-          
-          if [ "$LOCAL_COMMIT" != "$REMOTE_COMMIT" ]; then
-            echo "Differences detected — syncing server to match GitHub."
-          else
-            echo "Local branch already matches remote."
-          fi
-          echo "================================================"
-          
-          # HARD RESET tracked files to GitHub (ONE-WAY, SAFE)
-          echo "Resetting tracked files to match origin/dev_env..."
-          git reset --hard origin/dev_env
-          
-          if [ $? -ne 0 ]; then
-            echo "ERROR: git reset failed. Aborting deployment."
-            exit 1
-          fi
-          echo "Reset completed successfully."
-          echo "================================================"
-          
-          # CLEAN untracked files (gitignored files are PROTECTED)
-          echo "Cleaning untracked files (gitignored files are protected)..."
-          git clean -fd
-          
-          if [ $? -ne 0 ]; then
-            echo "ERROR: git clean failed. Aborting deployment."
-            exit 1
-          fi
-          echo "Workspace cleanup completed."
-          echo "================================================"
-          
-          # Final repository state check
-          echo "================================================"
-          echo "Final repository state check..."
-          echo "Branch: $(git branch --show-current)"
-          echo "Latest commits:"
-          git log --oneline -n 3
-          echo "================================================"
-          
-          echo "================================================"
-          echo "Repository updated successfully (GitHub → Server only)"
-          echo ""
-          echo "Latest commit:"
-          git log --oneline -n 1
-          echo ""
-          echo "Files in directory:"
-          ls -l
-          echo "================================================"
+          echo "============================================================"
+          echo "Syncing with Remote Repository"
+          echo "============================================================"
 
+          echo "Fetching latest changes..."
+          git fetch origin dev_env
+
+          echo "Checking out dev_env branch..."
+          git checkout dev_env 2>/dev/null || git checkout -b dev_env origin/dev_env
+
+          echo "Hard resetting to origin/dev_env..."
+          git reset --hard origin/dev_env
+
+          echo "============================================================"
+          echo "Repository synced successfully!"
+          echo "Latest commit: \$(git log --oneline -n 1)"
+          echo "============================================================"
 
           # ============================================================
           # SECTION 3: Install Dependencies for Building Docker Images and running Docker Compose
@@ -560,7 +508,4 @@ jobs:
       - name: Debug Outputs
         run: |
           echo "webapp_changed output: ${{ steps.check_change.outputs.webapp_changed }}"
-          echo "changed_folders output: ${{ steps.check_change.outputs.changed_folders }}"
-
-
-          
+          echo "changed_folders output: ${{ steps.check_change.outputs.changed_folders }}"         
