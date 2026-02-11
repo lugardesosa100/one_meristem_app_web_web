@@ -251,7 +251,7 @@ ingress:
     enabled: true
     hosts:
       - host: ${INGRESS_HOST} # The Web App Domain name 
-        secretName: webapp-tls
+        secretName: webstag-tls
   rules:
     - host: ${INGRESS_HOST}   # The Web App Domain name 
       paths:
