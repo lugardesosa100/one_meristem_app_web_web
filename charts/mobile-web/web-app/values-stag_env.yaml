@@ -85,7 +85,12 @@ secretEnv:
     secretName: credentials
     secretKey: key13
 
+# =============================================================================
+# SCHEDULING & AVAILABILITY CONFIGURATION
+# =============================================================================
+
 affinity:
+  # Keep pods in the correct Node Pool
   nodeAffinity:
     requiredDuringSchedulingIgnoredDuringExecution:
       nodeSelectorTerms:
@@ -93,8 +98,18 @@ affinity:
             - key: nodepool
               operator: In
               values:
-                - one-meristem-backend
+                - one-meristem-frontend
 
+  # Ensure the 2 pod replicas never share the same physical node
+  podAntiAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      - labelSelector:
+          matchExpressions:
+            - key: app
+              operator: In
+              values:
+                - web-app-stag-env # This must match the "app" label in metadata field
+        topologyKey: "kubernetes.io/hostname"
 
 #PVC configuration
 # pvc:
