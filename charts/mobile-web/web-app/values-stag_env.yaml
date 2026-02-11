@@ -116,148 +116,150 @@ autoscaling:
   targetMemoryUtilizationPercentage: 70
 
 
-# =============================================================================
-# CERTIFICATE CONFIGURATION (ZeroSSL via cert-manager)
-# =============================================================================
-certificate:
-  enabled: true
+# # =============================================================================
+# # CERTIFICATE CONFIGURATION (ZeroSSL via cert-manager)
+# # =============================================================================
+# certificate:
+#   enabled: true
   
-  # Secret name where certificate will be stored
-  secretName: web-app-tls
+#   # Secret name where certificate will be stored
+#   secretName: web-app-tls
   
-  # ClusterIssuer reference
-  issuerRef:
-    name: zerossl-staging  # ← Use staging issuer for testing
-    kind: ClusterIssuer
+#   # ClusterIssuer reference
+#   issuerRef:
+#     name: zerossl-staging  # ← Use staging issuer for testing
+#     kind: ClusterIssuer
   
-  # DNS names for certificate (SAN - Subject Alternative Names)
-  dnsNames:
-  - onemeristemwebstag.meristemng.com
-  # Add more domains if needed:
-  - www.onemeristemwebstag.meristemng.com
-  - api.onemeristemwebstag.meristemng.com
+#   # DNS names for certificate (SAN - Subject Alternative Names)
+#   dnsNames:
+#   - onemeristemwebstag.meristemng.com
+#   # Add more domains if needed:
+#   - www.onemeristemwebstag.meristemng.com
+#   - api.onemeristemwebstag.meristemng.com
   
-  # Certificate duration and renewal
-  duration: 2160h    # 90 days
-  renewBefore: 1080h  # Renew 45 days before expiry
+#   # Certificate duration and renewal
+#   duration: 2160h    # 90 days
+#   renewBefore: 1080h  # Renew 45 days before expiry
   
-  # Private key configuration
-  privateKey:
-    algorithm: RSA
-    size: 2048
-    rotationPolicy: Never
+#   # Private key configuration
+#   privateKey:
+#     algorithm: RSA
+#     size: 2048
+#     rotationPolicy: Never
   
-  # Organization name
-  organization: "Meristem Securities Limited"
+#   # Organization name
+#   organization: "Meristem Securities Limited"
   
-  # Optional: Email addresses for certificate
-  emailAddresses:
-  - esosamumen@meristemng.com
+#   # Optional: Email addresses for certificate
+#   emailAddresses:
+#   - esosamumen@meristemng.com
 
-# Ingress configuration
+# # Ingress configuration
 
-# =============================================================================
-# INGRESS CONFIGURATION (Huawei CCE + cert-manager)
-# =============================================================================
-ingress:
-  enabled: true
-  name: web-app-ingress
-  className: cce  
-  
-  # Primary domain
-  host: ${INGRESS_HOST}
-
-
-# ───────────────────────────────────────────────────────────────────────
-# Huawei CCE ELB Configuration
-# ───────────────────────────────────────────────────────────────────────
-elbClass: performance  
-elbId: ${WEB_ELB_ID} # Your staging ELB ID
-elbPort: "443"  # HTTPS port
-elbMasterIngress: true  # Set true if this is the master ingress for shared ELB
-
-# Optional ELB features
-elbSlowStart: "30"
-elbHttp2Enabled: true
-elbGzipEnabled: true
-elbXRealIp: true
-
-# Timeout configuration
-elbMemberTimeout: "300"
-elbClientTimeout: "300"
-elbKeepaliveTimeout: "300"
-
-# Backend configuration
-backendProtocol: HTTP  # Protocol between ELB and pods
-
-# Health check configuration
-healthCheck:
-  enabled: true
-  protocol: HTTP
-  port: "8084"
-  path: /actuator/health
-  interval: 5
-  timeout: 10
-  rise: 2
-  fall: 2
-
-# TLS configuration
-tls:
-  enabled: true
-  secretName: web-app-tls  # Must match certificate.secretName
-
-# Force HTTPS redirect (enable AFTER first certificate is issued)
-forceSSL: true  # ← Set to true to ensure redirect from HTTP to HTTPS
-
-# cert-manager specific options
-certManager:
-  issueTemporaryCertificate: true  # Issue temp cert while waiting for real one
-
-# Routing paths
-paths:
-- path: /
-  pathType: ImplementationSpecific
-
-# Custom annotations (merged with template annotations)
-customAnnotations: {}
-
+# # =============================================================================
+# # INGRESS CONFIGURATION (Huawei CCE + cert-manager)
+# # =============================================================================
 # ingress:
 #   enabled: true
 #   name: web-app-ingress
-#   namespace: one-meristem-app
-#   className: cce
+#   className: cce  
+  
+#   # Primary domain
+#   host: ${INGRESS_HOST}
 
-#   annotations:
-#     kubernetes.io/elb.class: performance  # Specifies the ELB performance mode (best for production use)
-#     kubernetes.io/elb.id: ${WEB_ELB_ID} #Elb id
-#     kubernetes.io/elb.listener-master-ingress: one-meristem-app/web-app-ingress #This annotation links this Ingress as the master listener for the ELB
-#     kubernetes.io/elb.port: "443"
-#     kubernetes.io/elb.slowstart: "30" # Newly added pods receive limited traffic for 30s to warm up before full load
-#     kubernetes.io/elb.tls-certificate-ids: ${WEB_CERTIFICATE_IDS} #Cerificates IDs
-#     kubernetes.io/elb.tls-ciphers-policy: tls-1-2  # Use TLS 1.2 encryption policy for secure HTTPS traffic
-#     kubernetes.io/elb.http2-enable: "true"  # Enable HTTP/2 protocol for faster client-server communication
-#     kubernetes.io/elb.gzip-enabled: "true" # Enable GZIP compression to reduce response size and improve speed
-#     kubernetes.io/elb.x-real-ip: "true" # Forward the client’s real IP address to backend pods (for logs and tracing)
-#     kubernetes.io/elb.member_timeout: "300" # Maximum time (seconds) the ELB waits before removing an unresponsive backend pod
-#     kubernetes.io/elb.client_timeout: "300"
-#     kubernetes.io/elb.keepalive_timeout: "300"
-#     kubernetes.io/elb.health-check-flag: "on" # Enable ELB health checks for backend pods
-#     kubernetes.io/elb.health-check-option: |
-#       {"protocol":"HTTP","port":"8084","uri":"/","interval":5,"timeout":10,"rise":2,"fall":2}  
-#     kubernetes.io/elb.backend-protocol: "HTTP"  
-#     kubernetes.io/elb.backend-port: "8084"
-#   tls:
-#     enabled: true
-#     secretName: ""  # Leave blank since Huawei ELB manages TLS via annotation
 
-#   rules:
-#     - host: ${INGRESS_HOST}   # Access via ELB public IP or DNS
-#       paths:
-#         - path: /
-#           pathType: ImplementationSpecific
-#           service:
-#             name: web-app
-#             port: 8084
+# # ───────────────────────────────────────────────────────────────────────
+# # Huawei CCE ELB Configuration
+# # ───────────────────────────────────────────────────────────────────────
+# elbClass: performance  
+# elbId: ${WEB_ELB_ID} # Your staging ELB ID
+# elbPort: "443"  # HTTPS port
+# elbMasterIngress: true  # Set true if this is the master ingress for shared ELB
+
+# # Optional ELB features
+# elbSlowStart: "30"
+# elbHttp2Enabled: true
+# elbGzipEnabled: true
+# elbXRealIp: true
+
+# # Timeout configuration
+# elbMemberTimeout: "300"
+# elbClientTimeout: "300"
+# elbKeepaliveTimeout: "300"
+
+# # Backend configuration
+# backendProtocol: HTTP  # Protocol between ELB and pods
+
+# # Health check configuration
+# healthCheck:
+#   enabled: true
+#   protocol: HTTP
+#   port: "8084"
+#   path: /actuator/health
+#   interval: 5
+#   timeout: 10
+#   rise: 2
+#   fall: 2
+
+# # TLS configuration
+# tls:
+#   enabled: true
+#   secretName: web-app-tls  # Must match certificate.secretName
+
+# # Force HTTPS redirect (enable AFTER first certificate is issued)
+# forceSSL: true  # ← Set to true to ensure redirect from HTTP to HTTPS
+
+# # cert-manager specific options
+# certManager:
+#   issueTemporaryCertificate: true  # Issue temp cert while waiting for real one
+
+# # Routing paths
+# paths:
+# - path: /
+#   pathType: ImplementationSpecific
+
+# # Custom annotations (merged with template annotations)
+# customAnnotations: {}
+
+ingress:
+  enabled: true
+  name: web-app-ingress
+  namespace: one-meristem-app
+  className: cce
+
+  annotations:
+    kubernetes.io/elb.class: performance  # Specifies the ELB performance mode (best for production use)
+    kubernetes.io/elb.id: ${WEB_ELB_ID} #Elb id
+    # SLAVE - references the master ingress
+    kubernetes.io/elb.listener-master-ingress: one-meristem-app/web-app-ingress #This annotation links this Ingress as the slave listener for the ELB
+    kubernetes.io/elb.port: "443"
+    kubernetes.io/elb.slowstart: "30" # Newly added pods receive limited traffic for 30s to warm up before full load
+    #kubernetes.io/elb.tls-certificate-ids: ${WEB_CERTIFICATE_IDS} #Cerificates IDs, Secret handles TLS
+    kubernetes.io/elb.tls-ciphers-policy: tls-1-2  # Use TLS 1.2 encryption policy for secure HTTPS traffic
+    kubernetes.io/elb.http2-enable: "true"  # Enable HTTP/2 protocol for faster client-server communication
+    kubernetes.io/elb.gzip-enabled: "true" # Enable GZIP compression to reduce response size and improve speed
+    kubernetes.io/elb.x-real-ip: "true" # Forward the client’s real IP address to backend pods (for logs and tracing)
+    kubernetes.io/elb.member_timeout: "300" # Maximum time (seconds) the ELB waits before removing an unresponsive backend pod
+    kubernetes.io/elb.client_timeout: "300"
+    kubernetes.io/elb.keepalive_timeout: "300"
+    kubernetes.io/elb.health-check-flag: "on" # Enable ELB health checks for backend pods
+    kubernetes.io/elb.health-check-option: |
+      {"protocol":"HTTP","port":"8084","uri":"/","interval":5,"timeout":10,"rise":2,"fall":2}  
+    kubernetes.io/elb.backend-protocol: "HTTP"  
+    kubernetes.io/elb.backend-port: "8084"
+  tls:
+    enabled: true
+    hosts:
+      - host: ${INGRESS_HOST} # The Web App Domain name 
+        secretName: webapp-tls
+  rules:
+    - host: ${INGRESS_HOST}   # The Web App Domain name 
+      paths:
+        - path: /
+          pathType: ImplementationSpecific
+          service:
+            name: web-app
+            port: 8084
 
 #Prometheus Config
 prometheus:
