@@ -179,7 +179,7 @@ volumes:
 # =============================================================================
 service:
   type: ClusterIP
-  port: 8084          # port exposed inside cluster
+  port: 8083          # port exposed inside cluster
   targetPort: 3000    # Next.js actual port inside container
   annotations:
     prometheus.io/scrape: "true"
