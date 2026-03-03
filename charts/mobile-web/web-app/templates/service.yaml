@@ -4,17 +4,42 @@ metadata:
   name: {{ include "web-app.fullname" . }}
   namespace: {{ .Values.global.namespace | default .Release.Namespace }}
   labels:
-    app: {{ include "web-app.name" . }}
+    {{- include "web-app.labels" . | nindent 4 }}
   {{- with .Values.service.annotations }}
   annotations:
     {{- toYaml . | nindent 4 }}
-{{- end }}
+  {{- end }}
 spec:
   selector:
-    app: {{ include "web-app.name" . }}
+    {{- include "web-app.selectorLabels" . | nindent 4 }}
   ports:
     - name: http
       protocol: TCP
       port: {{ .Values.service.port }}
       targetPort: {{ .Values.service.targetPort }}
   type: {{ .Values.service.type }}
+
+
+  
+
+
+# apiVersion: v1 
+# kind: Service 
+# metadata: 
+#   name: {{ include "web-app.fullname" . }} 
+#   namespace: {{ .Values.global.namespace | default .Release.Namespace }} 
+#   labels: 
+#     app: {{ include "web-app.name" . }} 
+#   {{- with .Values.service.annotations }} 
+#   annotations: 
+#     {{- toYaml . | nindent 4 }} 
+# {{- end }} 
+# spec: 
+#   selector: 
+#     app: {{ include "web-app.name" . }} 
+#   ports: 
+#     - name: http 
+#       protocol: TCP 
+#       port: {{ .Values.service.port }} 
+#       targetPort: {{ .Values.service.targetPort }} 
+#   type: {{ .Values.service.type }}

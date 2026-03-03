@@ -1,71 +1,134 @@
-##--------------------- WEB-APP VALUES ---------------------
-## This file contains the configuration values for the frontend web-app service deployment.
+##--------------------- WEB-APP STAGING VALUES ---------------------
+## Frontend web-app service — Next.js running on port 3000
+## Node pool: frontend | Namespace: one-meristem-app
 
 environment: stag-env
 
 global:
   namespace: one-meristem-app
   serviceAccountName: app-spc-sa
-  create: false     # Prevent chart from trying to create it
-  
-#Deployment configuration for cloud-gateway service
+  create: false
+
+# =============================================================================
+# DEPLOYMENT
+# =============================================================================
 replicaCount: 2
 
 image:
   repository: swr.af-south-1.myhuaweicloud.com/swr-repo-one-meristem-app-stag-env/web-app
   pullPolicy: Always
-  tag: d9b0bc3-87
+  tag: image-tag
 
 imagePullSecrets:
-  - name: huawei-swr-auth #relying on CCE's automatic injection.
+  - name: huawei-swr-auth
 
-#Secret provider class
+# Graceful shutdown — allows in-flight requests to complete
+terminationGracePeriodSeconds: 60
+
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 0   # never kill old pod until new pod is Ready
+    maxSurge: 1         # spin up 1 extra pod during rollout
+
+# =============================================================================
+# RESOURCES — must be set for HPA to calculate utilization correctly
+# =============================================================================
+resources:
+  requests:
+    cpu: "200m"
+    memory: "200Mi"
+  limits:
+    cpu: "300m"
+    memory: "400Mi"
+
+# =============================================================================
+# HEALTH PROBES
+# =============================================================================
+probes:
+  startup:
+    path: /
+    failureThreshold: 30    # 30 * 10s = 5 mins max startup time
+    periodSeconds: 10
+
+  liveness:
+    path: /
+    initialDelaySeconds: 90
+    periodSeconds: 35
+    timeoutSeconds: 5
+    failureThreshold: 5
+
+  readiness:
+    path: /
+    initialDelaySeconds: 45
+    periodSeconds: 20
+    timeoutSeconds: 5
+    failureThreshold: 5
+
+# =============================================================================
+# SCHEDULING & AVAILABILITY
+# =============================================================================
+
+# Target node pool — must match Terraform node pool tag
+nodePool: frontend
+
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: node_pool # matches Terraform labels.node_pool
+              operator: In
+              values:
+                - frontend # matches Terraform labels.node_pool = "frontend"
+
+  # Soft rule — prefer different nodes but allow HPA to scale beyond node count
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        podAffinityTerm:
+          labelSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values:
+                  - web-app-stag-env
+          topologyKey: kubernetes.io/hostname
+
+# =============================================================================
+# AUTOSCALING — CCE CustomedHPA
+# =============================================================================
+hpa:
+  enabled: true
+  minReplicas: 2    # never go below 2 — matches your replicaCount
+  maxReplicas: 6    # frontend pool max capacity
+  minScaleStep: 1   # scale 1 pod at a time minimum
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+
+
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 60    # wait 1 min before scaling up
+      percentValue: 100
+      podsValue: 2
+    scaleDown:
+      stabilizationWindowSeconds: 300   # wait 5 mins before scaling down
+      percentValue: 25                  # scale down 25% at a time
+
+# =============================================================================
+# SECRET PROVIDER CLASS — CCE secrets injection
+# =============================================================================
 secretProviderClass:
   name: web-app-secrets
   provider: cce
   k8sSecretName: web-app-secrets
 
-resources:
-  limits:
-    cpu: "0.3"
-    memory: "400Mi"
-  requests:
-    cpu: "0.2"
-    memory: "200Mi"
-
-strategy:
-  type: RollingUpdate
-  rollingUpdate:
-    maxUnavailable: 0
-    maxSurge: 1
-
-volumeMounts:
-  - name: web-app-secrets
-    mountPath: /mnt/secrets-store/web-app
-    readOnly: true
-  - name: web-app-data
-    mountPath: /mnt/web-app
-  - name: secret-volume
-    mountPath: /etc/secrets-store/web-app
-    readOnly: true
-
-volumes:
-  - name: web-app-data
-    emptyDir: {}
-  - name: web-app-secrets
-    csi:
-      driver: secrets-store.csi.k8s.io
-      readOnly: true
-      volumeAttributes:
-        secretProviderClass: web-app-secrets
-        #csi.storage.k8s.io/provisioner-secret-name: web-app-secrets
-        #csi.storage.k8s.io/provisioner-secret-namespace: one-meristem-app
-  - name: secret-volume
-    secret:
-      secretName: credentials
-
+# =============================================================================
+# ENVIRONMENT VARIABLES
+# =============================================================================
 env:
-  NEXT_PUBLIC_API_BASE_URL: "https://onemeristemdev.meristemng.com/api/"
+  NEXT_PUBLIC_API_BASE_URL: "https://onemeristemstag.meristemng.com/api/"
   NODE_ENV: "production"
 
 secretEnv:
@@ -86,214 +149,60 @@ secretEnv:
     secretKey: key13
 
 # =============================================================================
-# SCHEDULING & AVAILABILITY CONFIGURATION
+# VOLUMES & MOUNTS
 # =============================================================================
+volumeMounts:
+  - name: web-app-secrets
+    mountPath: /mnt/secrets-store/web-app
+    readOnly: true
+  - name: web-app-data
+    mountPath: /mnt/web-app
+  - name: secret-volume
+    mountPath: /etc/secrets-store/web-app
+    readOnly: true
 
-affinity:
-  # Keep pods in the correct Node Pool
-  nodeAffinity:
-    requiredDuringSchedulingIgnoredDuringExecution:
-      nodeSelectorTerms:
-        - matchExpressions:
-            - key: nodepool
-              operator: In
-              values:
-                - one-meristem-frontend
+volumes:
+  - name: web-app-data
+    emptyDir: {}
+  - name: web-app-secrets
+    csi:
+      driver: secrets-store.csi.k8s.io
+      readOnly: true
+      volumeAttributes:
+        secretProviderClass: web-app-secrets
+  - name: secret-volume
+    secret:
+      secretName: credentials
 
-  # Ensure the 2 pod replicas never share the same physical node
-  podAntiAffinity:
-    requiredDuringSchedulingIgnoredDuringExecution:
-      - labelSelector:
-          matchExpressions:
-            - key: app
-              operator: In
-              values:
-                - web-app-stag-env # This must match the "app" label in metadata field
-        topologyKey: "kubernetes.io/hostname"
-
-#PVC configuration
-# pvc:
-#   name: cloud-gateway-pvc-evs
-#   accessModes:
-#     - ReadWriteOnce
-#   resources:
-#     requests:
-#       storage: 20Gi
-#   storageClassName: csi-disk-topology
-#   volumeMode: Filesystem
-
-# HorizontalPodAutoscaler configuration
-autoscaling:
-  enabled: false
-  minReplicas: 2
-  maxReplicas: 10
-  targetCPUUtilizationPercentage: 70
-  targetMemoryUtilizationPercentage: 70
-
-
-# # =============================================================================
-# # CERTIFICATE CONFIGURATION (ZeroSSL via cert-manager)
-# # =============================================================================
-# certificate:
-#   enabled: true
-  
-#   # Secret name where certificate will be stored
-#   secretName: web-app-tls
-  
-#   # ClusterIssuer reference
-#   issuerRef:
-#     name: zerossl-staging  # ← Use staging issuer for testing
-#     kind: ClusterIssuer
-  
-#   # DNS names for certificate (SAN - Subject Alternative Names)
-#   dnsNames:
-#   - onemeristemwebstag.meristemng.com
-#   # Add more domains if needed:
-#   - www.onemeristemwebstag.meristemng.com
-#   - api.onemeristemwebstag.meristemng.com
-  
-#   # Certificate duration and renewal
-#   duration: 2160h    # 90 days
-#   renewBefore: 1080h  # Renew 45 days before expiry
-  
-#   # Private key configuration
-#   privateKey:
-#     algorithm: RSA
-#     size: 2048
-#     rotationPolicy: Never
-  
-#   # Organization name
-#   organization: "Meristem Securities Limited"
-  
-#   # Optional: Email addresses for certificate
-#   emailAddresses:
-#   - esosamumen@meristemng.com
-
-# # Ingress configuration
-
-# # =============================================================================
-# # INGRESS CONFIGURATION (Huawei CCE + cert-manager)
-# # =============================================================================
-# ingress:
-#   enabled: true
-#   name: web-app-ingress
-#   className: cce  
-  
-#   # Primary domain
-#   host: ${INGRESS_HOST}
-
-
-# # ───────────────────────────────────────────────────────────────────────
-# # Huawei CCE ELB Configuration
-# # ───────────────────────────────────────────────────────────────────────
-# elbClass: performance  
-# elbId: ${WEB_ELB_ID} # Your staging ELB ID
-# elbPort: "443"  # HTTPS port
-# elbMasterIngress: true  # Set true if this is the master ingress for shared ELB
-
-# # Optional ELB features
-# elbSlowStart: "30"
-# elbHttp2Enabled: true
-# elbGzipEnabled: true
-# elbXRealIp: true
-
-# # Timeout configuration
-# elbMemberTimeout: "300"
-# elbClientTimeout: "300"
-# elbKeepaliveTimeout: "300"
-
-# # Backend configuration
-# backendProtocol: HTTP  # Protocol between ELB and pods
-
-# # Health check configuration
-# healthCheck:
-#   enabled: true
-#   protocol: HTTP
-#   port: "8084"
-#   path: /actuator/health
-#   interval: 5
-#   timeout: 10
-#   rise: 2
-#   fall: 2
-
-# # TLS configuration
-# tls:
-#   enabled: true
-#   secretName: web-app-tls  # Must match certificate.secretName
-
-# # Force HTTPS redirect (enable AFTER first certificate is issued)
-# forceSSL: true  # ← Set to true to ensure redirect from HTTP to HTTPS
-
-# # cert-manager specific options
-# certManager:
-#   issueTemporaryCertificate: true  # Issue temp cert while waiting for real one
-
-# # Routing paths
-# paths:
-# - path: /
-#   pathType: ImplementationSpecific
-
-# # Custom annotations (merged with template annotations)
-# customAnnotations: {}
-
-ingress:
-  enabled: true
-  name: web-app-ingress
-  namespace: one-meristem-app
-  className: cce
-
+# =============================================================================
+# SERVICE — ClusterIP only, ELB routes via ingress
+# =============================================================================
+service:
+  type: ClusterIP
+  port: 8084          # port exposed inside cluster
+  targetPort: 3000    # Next.js actual port inside container
   annotations:
-    kubernetes.io/elb.class: performance  # Specifies the ELB performance mode (best for production use)
-    kubernetes.io/elb.id: ${WEB_ELB_ID} #Elb id
-    # SLAVE - references the master ingress
-    kubernetes.io/elb.listener-master-ingress: one-meristem-app/web-app-ingress #This annotation links this Ingress as the slave listener for the ELB
-    kubernetes.io/elb.port: "443"
-    kubernetes.io/elb.slowstart: "30" # Newly added pods receive limited traffic for 30s to warm up before full load
-    #kubernetes.io/elb.tls-certificate-ids: ${WEB_CERTIFICATE_IDS} #Cerificates IDs, Secret handles TLS
-    kubernetes.io/elb.tls-ciphers-policy: tls-1-2  # Use TLS 1.2 encryption policy for secure HTTPS traffic
-    kubernetes.io/elb.http2-enable: "true"  # Enable HTTP/2 protocol for faster client-server communication
-    kubernetes.io/elb.gzip-enabled: "true" # Enable GZIP compression to reduce response size and improve speed
-    kubernetes.io/elb.x-real-ip: "true" # Forward the client’s real IP address to backend pods (for logs and tracing)
-    kubernetes.io/elb.member_timeout: "300" # Maximum time (seconds) the ELB waits before removing an unresponsive backend pod
-    kubernetes.io/elb.client_timeout: "300"
-    kubernetes.io/elb.keepalive_timeout: "300"
-    kubernetes.io/elb.health-check-flag: "on" # Enable ELB health checks for backend pods
-    kubernetes.io/elb.health-check-option: |
-      {"protocol":"HTTP","port":"8084","uri":"/","interval":5,"timeout":10,"rise":2,"fall":2}  
-    kubernetes.io/elb.backend-protocol: "HTTP"  
-    kubernetes.io/elb.backend-port: "8084"
-  tls:
-    enabled: true
-    hosts:
-      - host: ${INGRESS_HOST} # The Web App Domain name 
-        secretName: webstag-tls  # for the admin, will be adminstag
-  rules:
-    - host: ${INGRESS_HOST}   # The Web App Domain name 
-      paths:
-        - path: /
-          pathType: ImplementationSpecific
-          service:
-            name: web-app
-            port: 8084
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "3000"
+    prometheus.io/path: "/metrics"
 
-#Prometheus Config
+# =============================================================================
+# PROMETHEUS SCRAPING
+# =============================================================================
 prometheus:
   enabled: true
   path: /metrics
   port: 3000
 
-# Service configuration
-service:
-  type: ClusterIP
-  port: 8084
-  targetPort: 3000
-  annotationsEnabled: false
-  annotations:
-    prometheus.io/scrape: "true"
-    prometheus.io/port: "3000"
-    prometheus.io/path: "/"
-    #kubernetes.io/elb.class: performance
-    #kubernetes.io/elb.protocol-port: "http:8082"
-    #kubernetes.io/elb.lb-algorithm: ROUND_ROBIN
-    #kubernetes.io/elb.health-check-flag: "on"
-    #kubernetes.io/elb.health-check-option: '{"protocol":"HTTP","port":"8082","uri":"/actuator/health","interval":5,"timeout":10,"rise":2,"fall":2}'
+# =============================================================================
+# INGRESS — REMOVED from web-app
+# Ingress lives in backend-repo/shared-resources and serves all 4 domains
+# via single Huawei ELB resource. See shared-resources/values/staging-values.yaml
+# =============================================================================
+
+# # =============================================================================
+# # CERTIFICATE CONFIGURATION (ZeroSSL via cert-manager)
+# # Only For Prod
+# # =============================================================================
+certificate:
+  enabled: false

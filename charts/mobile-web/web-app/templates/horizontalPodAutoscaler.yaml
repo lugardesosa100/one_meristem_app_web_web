@@ -1,27 +1,72 @@
-{{- if .Values.autoscaling.enabled }}
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
+# Installed CCE Advanced HPA + kube-prometheus-stack, to support the CCE's CustomedHPA resource which is more powerful
+{{- if .Values.hpa.enabled }}
+apiVersion: autoscaling.cce.io/v1alpha1
+kind: CustomedHPA
 metadata:
   name: {{ include "web-app.fullname" . }}-hpa
   namespace: {{ .Values.global.namespace | default .Release.Namespace }}
+  labels:
+    {{- include "web-app.labels" . | nindent 4 }}
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
     name: {{ include "web-app.fullname" . }}
-  minReplicas: {{ .Values.autoscaling.minReplicas }}
-  maxReplicas: {{ .Values.autoscaling.maxReplicas }}
+
+  # Never scale below minReplicas or above maxReplicas
+  minReplicas: {{ .Values.hpa.minReplicas }}
+  maxReplicas: {{ .Values.hpa.maxReplicas }}
+
+  # Minimum scaling step — prevents thrashing
+  minScaleStep: {{ .Values.hpa.minScaleStep | default 1 }}
+
   metrics:
+    # Scale on CPU — basic resource metric from kube-prometheus-stack
     - type: Resource
       resource:
         name: cpu
         target:
           type: Utilization
-          averageUtilization: {{ .Values.autoscaling.targetCPUUtilizationPercentage }}
+          averageUtilization: {{ .Values.hpa.targetCPUUtilizationPercentage }}
+
+    # Scale on Memory — basic resource metric
     - type: Resource
       resource:
         name: memory
         target:
           type: Utilization
-          averageUtilization: {{ .Values.autoscaling.targetMemoryUtilizationPercentage }}
+          averageUtilization: {{ .Values.hpa.targetMemoryUtilizationPercentage }}
+
+  # Scale up fast, scale down slow — prevents premature scale-in
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: {{ .Values.hpa.behavior.scaleUp.stabilizationWindowSeconds | default 60 }}
+      policies:
+        - type: Percent
+          value: {{ .Values.hpa.behavior.scaleUp.percentValue | default 100 }}
+          periodSeconds: 60
+        - type: Pods
+          value: {{ .Values.hpa.behavior.scaleUp.podsValue | default 2 }}
+          periodSeconds: 60
+      selectPolicy: Max   # use whichever policy scales up more aggressively
+
+    scaleDown:
+      stabilizationWindowSeconds: {{ .Values.hpa.behavior.scaleDown.stabilizationWindowSeconds | default 300 }}
+      policies:
+        - type: Percent
+          value: {{ .Values.hpa.behavior.scaleDown.percentValue | default 25 }}
+          periodSeconds: 60
+      selectPolicy: Min   # use whichever policy scales down most conservatively
 {{- end }}
+
+
+# **Why this structure:**
+# ```
+# scaleUp   → fast and aggressive
+#   stabilizationWindow: 60s   — only wait 1 min before scaling up
+#   Max policy               — scale by whichever is bigger: 100% or 2 pods
+
+# scaleDown → slow and conservative  
+#   stabilizationWindow: 300s  — wait 5 mins before scaling down
+#   Min policy               — scale down by smallest amount (25% at a time)
+#   Prevents: traffic spike → scale up → immediate scale down → spike again
