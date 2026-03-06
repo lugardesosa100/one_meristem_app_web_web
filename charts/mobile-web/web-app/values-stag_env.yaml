@@ -132,21 +132,12 @@ env:
   NODE_ENV: "production"
 
 secretEnv:
-  ADMIN_PASSWORD:
-    secretName: credentials
-    secretKey: key3
-  ENCRYPTION_KEY:
-    secretName: credentials
-    secretKey: key4
   REDIS_HOST:
     secretName: cloud-gateway-secrets
     secretKey: REDIS_HOST
   REDIS_PASSWORD:
     secretName: cloud-gateway-secrets
     secretKey: REDIS_PASSWORD
-  H2_PASSWORD:
-    secretName: credentials
-    secretKey: key13
 
 # =============================================================================
 # VOLUMES & MOUNTS
