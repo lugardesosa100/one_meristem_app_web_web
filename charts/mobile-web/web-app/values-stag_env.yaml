@@ -128,7 +128,7 @@ hpa:
 # ENVIRONMENT VARIABLES
 # =============================================================================
 env:
-  NEXT_PUBLIC_API_BASE_URL: "https://onemeristemstag.meristemng.com/api/"
+  NEXT_PUBLIC_API_BASE_URL: ""    # injected via argocd app set from pipeline 
   NODE_ENV: "production"
   
 # (For this current secret env, The values are just placeholders, the app is still been developed)
