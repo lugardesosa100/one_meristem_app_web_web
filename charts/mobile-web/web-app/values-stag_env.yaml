@@ -144,9 +144,9 @@ secretEnv:
 # VOLUMES & MOUNTS
 # =============================================================================
 volumeMounts:
-  - name: web-app-secrets
-    mountPath: /mnt/secrets-store/web-app
-    readOnly: true
+  # - name: web-app-secrets
+  #   mountPath: /mnt/secrets-store/web-app
+  #   readOnly: true
   - name: web-app-data
     mountPath: /mnt/web-app
   - name: secret-volume
