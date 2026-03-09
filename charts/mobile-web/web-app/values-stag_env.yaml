@@ -131,7 +131,7 @@ env:
   NEXT_PUBLIC_API_BASE_URL: "https://onemeristemstag.meristemng.com/api/"
   NODE_ENV: "production"
   
-(For this current secret env, The values are just placeholders, the app is still been developed)
+# (For this current secret env, The values are just placeholders, the app is still been developed)
 secretEnv:
   ADMIN_PASSWORD:
     secretName: credentials
