@@ -8,7 +8,7 @@
   --breakpoint-xs: 512px;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-poppins);
+  --font-sans: var(--font-outfit);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -139,6 +139,7 @@
   --color-secondary-purple-600: #583261;
   --color-secondary-purple-700: #422548;
   --color-secondary-purple-800: #331d38;
+  --color-secondary-purple-900: #282429;
 
   /* Error Red */
   --color-error: #ff0000;
@@ -183,6 +184,7 @@
   --color-meristem-grey-800: #292f36;
   --color-meristem-grey-850: #5f676f;
   --color-meristem-grey-900: #20242a;
+  --color-meristem-grey-920: #d6d6d6;
   --color-meristem-grey-950: #000000;
 
   /* Meristem Purple */
@@ -205,6 +207,8 @@
   --color-neutral-400: #eeeeee;
   --color-neutral-500: #e5e5e5;
   --color-neutral-600: #f4f4f4;
+  --color-neutral-700: #1a1a1a;
+  --color-neutral-800: #FBFBFB;
 
   /* Dark Mode Scale (lightest to darkest) */
   --color-dark-50: #f2f2f2;

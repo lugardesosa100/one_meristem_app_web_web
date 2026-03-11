@@ -72,3 +72,66 @@ export const circleExit = {
   exit: { scale: 0 },
   transition: { duration: 0.2 },
 };
+
+export const logoReveal = {
+  initial: { opacity: 0, y: -10 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] as const },
+};
+
+export const questionBarReveal = {
+  initial: { opacity: 0, y: 20 },
+  animate: { opacity: 1, y: 0 },
+  transition: {
+    duration: 0.5,
+    delay: 0.15,
+    ease: [0.22, 1, 0.36, 1] as const,
+  },
+};
+
+export const cardsGridReveal = {
+  initial: { opacity: 0, y: 30 },
+  animate: { opacity: 1, y: 0 },
+  transition: {
+    duration: 0.6,
+    delay: 0.3,
+    ease: [0.22, 1, 0.36, 1] as const,
+  },
+};
+
+export const cardExpandTransition = {
+  duration: 0.35,
+  ease: [0.22, 1, 0.36, 1] as const,
+};
+
+export const iconRotateDown = {
+  initial: { opacity: 0, rotate: -90 },
+  animate: { opacity: 1, rotate: 0 },
+  exit: { opacity: 0, rotate: 90 },
+  transition: { duration: 0.2 },
+};
+
+export const iconRotateUpRight = {
+  initial: { opacity: 0, rotate: 90 },
+  animate: { opacity: 1, rotate: 0 },
+  exit: { opacity: 0, rotate: -90 },
+  transition: { duration: 0.2 },
+};
+
+export const optionsReveal = {
+  initial: { opacity: 0, y: -8 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -8 },
+  transition: { duration: 0.25, ease: [0.22, 1, 0.36, 1] as const },
+};
+
+export const cardHoverLift = {
+  whileHover: { y: -3 },
+  transition: { duration: 0.2 },
+};
+
+export const footerReveal = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  transition: { duration: 0.5, delay: 0.4 },
+};

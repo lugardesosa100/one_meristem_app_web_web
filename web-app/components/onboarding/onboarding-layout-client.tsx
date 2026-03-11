@@ -72,23 +72,25 @@ export function OnboardingLayoutClient({ children }: { children: ReactNode }) {
         )}
 
         <motion.div
-          className={`flex flex-1 items-start justify-center px-6 py-12 ${
+          className={`flex ${
             leftContent === null
-              ? "w-full lg:px-0"
-              : "lg:pr-[88px] lg:pl-0 lg:py-36"
+              ? "flex-1 flex-col w-full"
+              : "flex-1 items-start justify-center px-6 py-12 lg:pr-[88px] lg:pl-0 lg:py-36"
           }`}
           {...slideInRight}
         >
-          <motion.div
-            className={`w-full ${
-              leftContent === null ? "max-w-md" : "max-w-xl"
-            }`}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-          >
-            {children}
-          </motion.div>
+          {leftContent === null ? (
+            children
+          ) : (
+            <motion.div
+              className="w-full max-w-xl"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {children}
+            </motion.div>
+          )}
         </motion.div>
       </div>
     </OnboardingContext.Provider>
