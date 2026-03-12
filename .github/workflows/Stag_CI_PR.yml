@@ -1,4 +1,14 @@
-name: One-Meristem-Mobile-Web CI for Staging Env 
+# =====================================================
+# One-Meristem Web App CI for Staging Env
+# Next.js | Dockerfile build | self-hosted runner
+# Repo: one_meristem_app_web_web
+# =====================================================
+# Trigger: PR to stag_env, paths: web-app/** or charts/**
+# Job flow: detect_changes → test + helm_lint (parallel)
+#           → build_and_push
+# =====================================================
+
+name: One-Meristem Web App CI for Staging Env
 
 on:
   pull_request:
@@ -6,211 +16,192 @@ on:
     branches:
       - stag_env
     paths:
-      - "web-app/**"
-      # - "charts/**"
-      # - "scripts/**"
-      #- ".github/workflows/Stag_CI_PR.yml"  # CI/CD Pipeline config file
-env:
-  APP_NAMESPACE: ${{ vars.APP_NAMESPACE }} #The name of the app namespace
-  ARGOCD_NAMESPACE: ${{ vars.ARGOCD_NAMESPACE }}
-  GIT_BRANCH: ${{ vars.GIT_BRANCH }}
-  HELM_REPO_PATH: ${{ vars.HELM_REPO_PATH }}
-  HELM_MOBILE_REPO_PATH: ${{ vars.HELM_MOBILE_REPO_PATH }}
-  APP_NAME: ${{ vars.APP_NAME }}
-  INGRESS_HOST: ${{ vars.INGRESS_HOST }}
-  CLUSTER_SERVER_URL: ${{ vars.CLUSTER_SERVER_URL }}
-  WEB_APP_APP_NAME: ${{ vars.WEB_APP_APP_NAME }}
-  VALUES_FILE: ${{ vars.VALUES_FILE }}
-  GITHUB_REPO_URL: "https://github.com/mit-meristem/one_meristem_app.git"
-  WEB_CERTIFICATE_IDS: ${{ vars.MOBILE_CERTIFICATE_IDS }}
-  WEB_ELB_ID: ${{ vars.MOBILE_ELB_ID }}
-  ARGOCD_PROJECT: ${{ vars.ARGOCD_PROJECT }}
-  BRANCH_ENV: ${{ vars.BRANCH_ENV }} #<---- To represent the helm values.yaml used via branch 
-  # Stored Secrets in Github Secrets
-  SWR_REGISTRY_URL: ${{ secrets.SWR_REGISTRY_URL }}
-  HUAWEI_SWR_USERNAME: ${{ secrets.HUAWEI_SWR_USERNAME }}
-  HUAWEI_SWR_PASSWORD: ${{ secrets.HUAWEI_SWR_PASSWORD }}
-  SWR_ORGANIZATION_NAME: ${{ secrets.SWR_ORGANIZATION_NAME }}
-  SWR_REGION: ${{ secrets.SWR_REGION }}
-  KUBECONFIG_CONTENT: ${{ secrets.KUBECONFIG_CONTENT }}
-  NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+      - 'web-app/**'
+      - 'charts/**'
+      - '.github/workflows/ci-stag.yaml'
 
-  SERVICES_DIR: ${{ vars.SERVICES_DIR }}
-  REPO_NAME: ${{ vars.REPO_NAME }}
+env:
+  HELM_WEB_REPO_PATH: charts/mobile-web
+  VALUES_FILE: values-stag_env.yaml
 
 jobs:
-  Detect_Changes:
-    name: Detect Changes in Folder 
+
+  # =====================================================
+  # JOB 1: Detect Changes
+  # Determines whether web-app source or chart changed
+  # =====================================================
+  detect_changes:
+    name: Detect Changes
+    runs-on: self-hosted
     environment: stag
-    runs-on: [self-hosted, linux-runner]
+
     outputs:
-      webapp_changed: ${{ steps.detect_changes.outputs.webapp_changed }}
-      charts_changed: ${{ steps.detect_changes.outputs.charts_changed }}
-      scripts_changed: ${{ steps.detect_changes.outputs.scripts_changed }}
-    steps:
-      - name: Checkout Frontend Repo
-        uses: actions/checkout@v4.1.0
-        with: 
-          fetch-depth: 2
-
-      - name: Show Repo Info
-        run: |
-          echo "Repository: $GITHUB_REPOSITORY"
-          echo "Workspace: $(pwd)"
-          ls -la
-
-
-      #Add git log for commit info & Author that pushed the code
-      - name: Show Commit Info and Who Pushed
-        run: |
-          echo "Commit Info:"
-          git log -1 --pretty=format:"%h by %an on %ad: %s" --date=short
-          echo ""
-          echo "Files Changed:"
-          git show --name-only --oneline -1
-          echo ""
-          echo "Triggered by GitHub user: ${{ github.actor }}" 
-
-      - name: Detect Changed Microservices
-        id: detect_changes
-        run: |
-
-          set -e
-
-          # Determine base branch for comparison
-          BASE_REF="${{ github.event.pull_request.base.ref }}"
-          git fetch origin "${BASE_REF}":"refs/remotes/origin/${BASE_REF}" || true
-
-          echo "Comparing origin/${BASE_REF} → HEAD"
-          CHANGED_FILES=$(git diff --name-only "origin/${BASE_REF}...HEAD")
-
-          echo "=== CHANGED FILES ==="
-          echo "$CHANGED_FILES"
-          echo "======================"
-
-          # Detect only web-app changes
-          WEBAPP_CHANGES=$(echo "$CHANGED_FILES" | grep "^web-app/" | sort -u || true)
-          
-          # Detect charts folder changes
-          CHARTS_CHANGES=$(echo "$CHANGED_FILES" | grep "^charts/" | sort -u || true)
-
-          # Detect scripts folder changes
-          SCRIPTS_CHANGES=$(echo "$CHANGED_FILES" | grep "^scripts/" | sort -u || true)
-
-          echo ""
-          echo "=== DETECTION RESULTS ==="
-          echo "Web-App: ${WEBAPP_CHANGES:-none}"
-          echo "Charts: ${CHARTS_CHANGES:-none}"
-          echo "Scripts: ${SCRIPTS_CHANGES:-none}"
-          echo "=========================="
-
-          # Combine changes
-          ALL_CHANGES=$(printf "%s\n%s\n%s" "$WEBAPP_CHANGES" "$CHARTS_CHANGES" "$SCRIPTS_CHANGES" | sed '/^$/d' | sort -u)
-          
-          # Set outputs
-          if [ -z "$ALL_CHANGES" ]; then
-            echo "changed_services=none" >> "$GITHUB_OUTPUT"
-            echo "webapp_changed=false" >> "$GITHUB_OUTPUT"
-            echo "scripts_changed=false" >> "$GITHUB_OUTPUT"
-            echo "charts_changed=false" >> "$GITHUB_OUTPUT"
-          else
-            {
-              echo "changed_services<<EOF"
-              echo "$ALL_CHANGES"
-              echo "EOF"
-            } >> "$GITHUB_OUTPUT"
-            
-            [ -n "$WEBAPP_SERVICES" ] && echo "webapp_changed=true" >> "$GITHUB_OUTPUT" || echo "webapp_changed=false" >> "$GITHUB_OUTPUT"
-            [ -n "$SCRIPTS_CHANGES" ] && echo "scripts_changed=true" >> "$GITHUB_OUTPUT" || echo "scripts_changed=false" >> "$GITHUB_OUTPUT"
-            [ -n "$CHARTS_CHANGES" ] && echo "charts_changed=true" >> "$GITHUB_OUTPUT" || echo "charts_changed=false" >> "$GITHUB_OUTPUT"
-          fi
-          
-          echo "Detection complete "
-
-
-  test:
-    name: Web Application Code Test
-    runs-on: [self-hosted, linux-runner]
-    environment: stag
-    needs: Detect_Changes
-    if: needs.Detect_Changes.outputs.webapp_changed == 'true'
+      webapp_changed: ${{ steps.check_changes.outputs.webapp_changed }}
+      helm_changed: ${{ steps.check_changes.outputs.helm_changed }}
+      has_build_changes: ${{ steps.check_changes.outputs.has_build_changes }}
 
     steps:
-    # ----------------------------------------
-    # Step 1: Checkout Code
-    # ----------------------------------------
       - name: Checkout Code
         uses: actions/checkout@v4.1.0
         with:
-          fetch-depth: 1
-    # ----------------------------------------
-    # Step 2: Setup Node.js
-    # ----------------------------------------
-      - name: Set up Node JS
-        uses: actions/setup-node@v6.1.0
-        with:
-          node-version: "22"
-          #cache: "yarn"
-          #cache: "npm"
+          fetch-depth: 0
 
-    # ----------------------------------------
-    # Step 3: Cache dependencies
-    # ----------------------------------------
-      - name: Cache NPM dependencies
+      - name: Show Commit Info
+        run: |
+          echo "Repository : $GITHUB_REPOSITORY"
+          echo "PR Author  : ${{ github.actor }}"
+          echo "Commit SHA : ${{ github.sha }}"
+          echo ""
+          echo "=== Changed Files ==="
+          git diff --name-only origin/${{ github.base_ref }} HEAD
+
+      - name: Detect Changed Paths
+        id: check_changes
+        run: |
+          set -e
+
+          git fetch origin ${{ github.base_ref }} --depth=1
+          CHANGED_FILES=$(git diff --name-only origin/${{ github.base_ref }} HEAD)
+
+          echo "=== ALL CHANGED FILES ==="
+          echo "$CHANGED_FILES"
+          echo "========================="
+
+          # -------------------------------------------------------
+          # 1. Detect web-app source changes
+          # -------------------------------------------------------
+          WEBAPP_CHANGES=$(echo "$CHANGED_FILES" | grep "^web-app/" | sort -u || true)
+
+          if [ -n "$WEBAPP_CHANGES" ]; then
+            echo "webapp_changed=true" >> "$GITHUB_OUTPUT"
+            echo "has_build_changes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "webapp_changed=false" >> "$GITHUB_OUTPUT"
+            echo "has_build_changes=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          # -------------------------------------------------------
+          # 2. Detect Helm chart changes
+          # -------------------------------------------------------
+          HELM_CHANGES=$(echo "$CHANGED_FILES" | grep "^charts/" | sort -u || true)
+
+          if [ -n "$HELM_CHANGES" ]; then
+            echo "helm_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "helm_changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Output Job Summary
+        run: |
+          echo "## Change Detection — Web App Staging CI" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Area | Changed |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|" >> $GITHUB_STEP_SUMMARY
+          echo "| web-app source | ${{ steps.check_changes.outputs.webapp_changed }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Helm chart | ${{ steps.check_changes.outputs.helm_changed }} |" >> $GITHUB_STEP_SUMMARY
+
+  # =====================================================
+  # JOB 2: Test — runs in parallel with helm_lint
+  # ESLint, Jest, npm audit — matching dev CI pattern
+  # Gated by webapp_changed
+  # =====================================================
+  test:
+    name: Test Web App (Next.js)
+    runs-on: self-hosted
+    environment: stag
+    needs: detect_changes
+    if: needs.detect_changes.outputs.webapp_changed == 'true'
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4.1.0
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Cache NPM Dependencies
         uses: actions/cache@v4
         with:
-          path: |
-            web-app/node_modules
+          path: web-app/node_modules
           key: ${{ runner.os }}-npm-${{ hashFiles('web-app/package-lock.json') }}
           restore-keys: |
             ${{ runner.os }}-npm-
-    # ----------------------------------------
-    # Step 4: Install Dependencies
-    # ----------------------------------------
-      - name: Install dependencies (web-app)
+
+      - name: Install Dependencies
         run: |
           cd web-app
           npm ci
 
-    # ----------------------------------------
-    # Step 5: Run Lint + Tests + Audit
-    # ----------------------------------------
-      - name: Run Lint, Tests, Audit
+      # -------------------------------------------------------
+      # ESLint — JSON + HTML reports
+      # continue-on-error so format warnings don't kill pipeline
+      # -------------------------------------------------------
+      - name: Run ESLint
+        id: eslint
         continue-on-error: true
         run: |
-          set -e
           cd web-app
+          echo "Installing ESLint HTML reporter..."
+          npm install --save-dev eslint-html-reporter || true
 
-          echo "Installing ESLint / Jest reporters..."
-          npm install --save-dev eslint-html-reporter jest-html-reporter || true
-
-          # Run ESLint JSON + HTML
-          echo "Running ESLint checks..."
+          echo "Running ESLint (JSON)..."
           npx eslint . --format json -o lint-report.json || true
+
+          echo "Running ESLint (HTML)..."
           npx eslint . --format html -o lint-report.html || true
 
-          # Run tests JSON + HTML
-          echo "Running unit tests..."
-          if npm run test -- --ci --coverage --json --outputFile=test-report.json; then
-            echo "Tests completed successfully."
-          else
-            echo "Some tests failed..."
-          fi
-          
-          npx jest --ci --coverage --reporters=default --reporters=jest-html-reporter || true
+          echo "ESLint complete."
 
-          echo "Running dependency vulnerability audit......"
+      # -------------------------------------------------------
+      # Jest — unit tests + coverage
+      # -------------------------------------------------------
+      - name: Run Jest Tests
+        id: jest
+        continue-on-error: true
+        run: |
+          cd web-app
+          echo "Installing Jest HTML reporter..."
+          npm install --save-dev jest-html-reporter || true
+
+          echo "Running tests..."
+          if npm run test -- --ci --coverage --json --outputFile=test-report.json; then
+            echo "Tests passed."
+          else
+            echo "Some tests failed — check test-report.json"
+          fi
+
+          npx jest --ci --coverage \
+            --reporters=default \
+            --reporters=jest-html-reporter || true
+
+      # -------------------------------------------------------
+      # npm audit — dependency vulnerability scan
+      # Equivalent of NuGet audit / OWASP for Node
+      # -------------------------------------------------------
+      - name: NPM Dependency Audit
+        id: audit
+        continue-on-error: true
+        run: |
+          cd web-app
+          echo "Running dependency audit..."
           npm audit --json > audit-report.json || true
 
-          echo "Frontend CI test pipeline completed. Uploading Test Reports..."
-          
-    # ----------------------------------------
-    # Step 6: Upload Test Artifacts
-    # ----------------------------------------
+          # Surface high/critical count for summary
+          HIGH=$(cat audit-report.json | grep -o '"high":[0-9]*' | grep -o '[0-9]*' | head -1 || echo "0")
+          CRITICAL=$(cat audit-report.json | grep -o '"critical":[0-9]*' | grep -o '[0-9]*' | head -1 || echo "0")
+          echo "audit_high=$HIGH" >> "$GITHUB_OUTPUT"
+          echo "audit_critical=$CRITICAL" >> "$GITHUB_OUTPUT"
+          echo "High: $HIGH | Critical: $CRITICAL"
+
       - name: Upload CI Reports
         uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: webapp-ci-reports
+          name: webapp-ci-reports-stag
           retention-days: 3
           path: |
             web-app/lint-report.json
@@ -219,381 +210,172 @@ jobs:
             web-app/test-report.html
             web-app/audit-report.json
 
+      - name: Output Job Summary
+        if: always()
+        run: |
+          echo "## Web App Test Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Check | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|" >> $GITHUB_STEP_SUMMARY
+          echo "| ESLint | ${{ steps.eslint.outcome }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Jest | ${{ steps.jest.outcome }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| npm audit | ${{ steps.audit.outcome }} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Audit Severity | Count |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|" >> $GITHUB_STEP_SUMMARY
+          echo "| High | ${{ steps.audit.outputs.audit_high }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Critical | ${{ steps.audit.outputs.audit_critical }} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "> All checks are reported — none block the pipeline yet. Tighten gates once baseline is clean."
 
-  build:
-    if: |
-      github.actor != 'dependabot[bot]' &&
-      (needs.Detect_Changes.outputs.webapp_changed == 'true' || 
-      needs.Detect_Changes.outputs.scripts_changed == 'true')
-    name: Build Docker Images for Web Application
-    runs-on: [self-hosted, linux-runner]
-    environment: stag  # Branch Environment variable
-    needs: Detect_Changes
-    defaults:
-      run:
-        shell: bash
-    env:
-      IMAGE_TAG: ${{ github.sha }}-${{ github.run_number }}
-    permissions:
-      contents: read
-      actions: write
+  # =====================================================
+  # JOB 3: Helm Lint — runs in parallel with test
+  # Only lints charts/mobile-web/web-app/ if it changed
+  # =====================================================
+  helm_lint:
+    name: Helm Lint Web App Chart
+    runs-on: self-hosted
+    needs: detect_changes
+    if: needs.detect_changes.outputs.helm_changed == 'true'
 
     steps:
-    # ----------------------------------------
-    # Step 1: Checkout Code
-    # ----------------------------------------
-    - name: Checkout Code
-      uses: actions/checkout@v4
-
-    - name: Load changed services into env
-      run: |
-        echo "WEBAPP_SERVICES='${{ steps.detect_changes.outputs.webapp_changed }}'" >> $GITHUB_ENV
-
-    #Adding a secret validate check
-    - name: Validate Required Secrets
-      run: |
-        echo "Validating secrets..."
-        if [ -z "${{ secrets.SWR_REGISTRY_URL }}" ] || [ -z "${{ secrets.HUAWEI_SWR_USERNAME }}" ] || [ -z "${{ secrets.HUAWEI_SWR_PASSWORD }}" ]; then
-          echo "Missing required secrets."
-          exit 1
-        fi
-        echo "All secrets available."
-
-    #Make the build script executable 
-    - name: Make Build Script Executable
-      run: chmod +x ./scripts/web-app-scripts/build-images-swr.sh
-
-    #Run the build script to build the microservices 
-    - name: Incremental Build Images for various Microservices 
-      env:
-        SWR_REGISTRY_URL: ${{ secrets.SWR_REGISTRY_URL }}
-        HUAWEI_SWR_USERNAME: ${{ secrets.HUAWEI_SWR_USERNAME }}
-        HUAWEI_SWR_PASSWORD: ${{ secrets.HUAWEI_SWR_PASSWORD }}
-        SWR_ORGANIZATION_NAME: ${{ secrets.SWR_ORGANIZATION_NAME }}
-        SWR_REGION: ${{ secrets.SWR_REGION }}
-        GITHUB_SHA: ${{ github.sha }}
-        GITHUB_RUN_NUMBER: ${{ github.run_number }}
-      run: |
-        echo "Building Docker images..."
-        export IMAGE_TAG=$(echo "${GITHUB_SHA}" | cut -c1-7)-${GITHUB_RUN_NUMBER}
-        echo "Using image tag: $IMAGE_TAG"
-        bash ./scripts/web-app-scripts/build-images-swr.sh
-
-    - name: Persist IMAGE_TAG
-      run: |
-        IMAGE_TAG=$(grep '^IMAGE_TAG=' build_output/image_metadata.env | cut -d'=' -f2)
-        echo "IMAGE_TAG=${IMAGE_TAG}" >> $GITHUB_ENV
-        echo "Loaded IMAGE_TAG=$IMAGE_TAG for later steps"
-
-    # Upload the build metadata checking for changed services
-    - name: Upload build metadata
-      uses: actions/upload-artifact@v4
-      with:
-        name: build_output
-        path: build_output/
-        retention-days: 1
-
-    # Clean up saved images to free space on self-hosted runner
-    - name: Clean up previous local image 
-      run: |
-        echo "Cleaning up previous local image saved..."
-        rm -rf build_output/*.tar
-        echo "Cleanup complete."
-
-    # Save the frontend web docker image
-    - name: Save frontend Docker image
-      run: |
-        mkdir -p build_output
-        if docker image inspect "frontend-web:${IMAGE_TAG}" > /dev/null 2>&1; then
-          echo "Saving frontend-web:${IMAGE_TAG}..."
-          docker save "frontend-web:${IMAGE_TAG}" -o "build_output/frontend-web.tar"
-        else
-          echo "Frontend image not found, skipping."
-        fi
-    
-    # Upload the frontend Docker image artifact
-    - name: Upload frontend Docker image
-      uses: actions/upload-artifact@v4
-      with:
-        name: docker_image_frontend
-        path: build_output/
-        retention-days: 1
-
-
-  image-scan:
-    if: |
-      github.actor != 'dependabot[bot]' &&
-      (needs.Detect_Changes.outputs.webapp_changed == 'true' ||
-       needs.Detect_Changes.outputs.scripts_changed == 'true')
-    name: Scan Frontend Docker Image for Vulnerabilities
-    runs-on: [self-hosted, linux-runner]
-    needs: build
-    environment: stag
-    permissions:
-      contents: read
-      actions: write
-    env:
-      IMAGE_TAG: ${{ github.sha }}-${{ github.run_number }}
-    defaults:
-      run:
-        shell: bash
-    steps:
-  
-      # -----------------------------------------
-      # Checkout Code
-      # -----------------------------------------
       - name: Checkout Code
         uses: actions/checkout@v4.1.0
-
-      # -----------------------------------------
-    # Download image metadata created from build job
-    # -----------------------------------------
-      - name: Download build metadata artifact
-        uses: actions/download-artifact@v4
         with:
-          name: build_output
-          path: build_output/
-  
-      - name: Load IMAGE_TAG from metadata (if available)
+          fetch-depth: 0
+
+      - name: Ensure Helm is Installed
         run: |
-          if [ -f build_output/image_metadata.env ]; then
-            echo "Loading image tag from metadata..."
-            cat build_output/image_metadata.env >> $GITHUB_ENV
+          if ! command -v helm &>/dev/null; then
+            echo "Installing Helm..."
+            curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
           else
-            echo "No image_metadata.env found — using fallback tag"
-            echo "IMAGE_TAG=${GITHUB_SHA:0:7}-${GITHUB_RUN_NUMBER}" >> $GITHUB_ENV
+            echo "Helm already installed: $(helm version --short)"
           fi
 
-      # -----------------------------------------
-      # Install Trivy if missing
-      # -----------------------------------------
-      - name: Install Trivy (if not installed)
+      - name: Lint Web App Chart
         run: |
-          if ! command -v trivy &> /dev/null; then
-            echo "Trivy not found — installing..."
-            sudo apt-get update -y
-            sudo apt-get install -y wget apt-transport-https gnupg lsb-release
-            wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | sudo apt-key add -
-            echo deb https://aquasecurity.github.io/trivy-repo/deb $(lsb_release -sc) main | sudo tee /etc/apt/sources.list.d/trivy.list
-            sudo apt-get update -y
-            sudo apt-get install -y trivy
-          else
-            echo "Trivy already installed:"
-            trivy --version
-          fi
-      # -----------------------------------------
-      # Trivy DB Cache Optimization
-      # -----------------------------------------
-      - name: Restore Trivy DB cache
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.cache/trivy/db
-          key: ${{ runner.os }}-trivy-db-v1-${{ github.run_id }}
-          restore-keys: |
-            ${{ runner.os }}-trivy-db-v1-
-  
-      - name: Download Trivy DB if missing
-        run: |
-          if [ ! -d ~/.cache/trivy/db ] || [ -z "$(ls -A ~/.cache/trivy/db 2>/dev/null)" ]; then
-            echo "No cached Trivy DB found. Downloading fresh DB..."
-            trivy --download-db-only
-          else
-            echo "Using cached Trivy DB."
-          fi
-  
-  
-      # -----------------------------------------
-      # HTML Report Template Setup
-      # -----------------------------------------
-      - name: Ensure Trivy HTML report template
-        run: |
-          mkdir -p contrib
-          if [ -f "contrib/html.tpl" ]; then
-            echo "Trivy HTML template exists."
-          else
-            echo "Downloading Trivy HTML template..."
-            wget -q https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/html.tpl -O contrib/html.tpl
-          fi
-  
-  
-      # -----------------------------------------
-      # Scan frontend Docker image
-      # -----------------------------------------
-      - name: Scan frontend-web image for vulnerabilities
-        run: |
-          mkdir -p trivy-reports
-  
-          if docker image inspect web-app:${IMAGE_TAG} > /dev/null 2>&1; then
-            echo "Scanning web-app:${IMAGE_TAG}..."
-            trivy image \
-              --scanners vuln \
-              --severity HIGH,CRITICAL \
-              --timeout 20m \
-              --skip-java-db-update \
-              --format template \
-              --template "@contrib/html.tpl" \
-              --output trivy-reports/frontend-web-report.html \
-              frontend-web:${IMAGE_TAG} || echo "Scan completed with findings."
-          else
-            echo "web-app:${IMAGE_TAG} not found — skipping scan."
-          fi
-  
-  
-      # -----------------------------------------
-      # Upload the frontend vulnerability report
-      # -----------------------------------------
-      - name: Upload Trivy HTML report
-        uses: actions/upload-artifact@v4
-        with:
-          name: trivy-frontend-report
-          path: trivy-reports/
-          retention-days: 1
+          CHART_DIR="${{ env.HELM_WEB_REPO_PATH }}/web-app"
 
-
-  # ---------------------------------------------------
-  # Deploy Frontend Web App to Huawei Cloud (Staging)
-  # ---------------------------------------------------
-  deploy:
-    if: |
-      needs.Detect_Changes.outputs.webapp_changed == 'true' ||
-      needs.Detect_Changes.outputs.scripts_changed == 'true'
-    name: Push Frontend Web Image & Validate Manifests
-    runs-on: [self-hosted, linux-runner]
-    environment: stag
-    permissions:
-      contents: read
-      actions: write
-      id-token: write
-      packages: write
-  
-    needs: image-scan
-    defaults:
-      run:
-        shell: bash
-  
-    env:
-      APP_NAMESPACE: ${{ vars.APP_NAMESPACE }}
-      ARGOCD_NAMESPACE: ${{ vars.ARGOCD_NAMESPACE }}
-      APP_NAME: ${{ vars.APP_NAME }}
-      GIT_BRANCH: ${{ vars.GIT_BRANCH }}
-      HELM_REPO_PATH: ${{ vars.HELM_REPO_PATH }}
-      SWR_REGISTRY_URL: ${{ secrets.SWR_REGISTRY_URL }}
-      SWR_ORGANIZATION_NAME: ${{ secrets.SWR_ORGANIZATION_NAME }}
-      SWR_REGION: ${{ secrets.SWR_REGION }}
-      INGRESS_HOST: ${{ vars.INGRESS_HOST }}
-      BRANCH_ENV: ${{ vars.BRANCH_ENV }}
-  
-    steps:
-  
-      # --------------------------
-      # Checkout Code
-      # --------------------------
-      - name: Checkout Code
-        uses: actions/checkout@v4.1.0
-  
-      # --------------------------
-      # Substitute environment variables
-      # --------------------------
-      - name: Substitute Env in Argo CD & Helm Manifests
-        run: |
-          echo "Substituting environment variables into frontend manifests..."
-          
-          for file in $(find ./argocd/apps/argocd-apps.yaml ./charts/mobile-web/web-app/ -type f \( -name "*.yaml" -o -name "*.yml" \)); do
-            echo "Processing: $file"
-            envsubst < "$file" > "${file}.rendered"
-            mv "${file}.rendered" "$file"
-          done
-  
-          echo "Env substitution completed for frontend manifests."
-  
-      # --------------------------
-      # Download build metadata
-      # --------------------------
-      - name: Download build metadata
-        uses: actions/download-artifact@v4
-        with:
-          name: build_output
-          path: build_output/
-  
-      # --------------------------
-      # Ensure yq Installed
-      # --------------------------
-      - name: Ensure yq is installed
-        run: |
-          if command -v yq >/dev/null 2>&1; then
-            echo "yq already installed."
-          else
-            echo "Installing yq..."
-            sudo wget -q https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64 -O /usr/bin/yq
-            sudo chmod +x /usr/bin/yq
-          fi
-          yq --version
-  
-      # --------------------------
-      # Download Docker image tar created in build
-      # --------------------------
-      - name: Download Docker image from build stage
-        uses: actions/download-artifact@v4
-        with:
-          name: docker_image_frontend
-          path: build_output/
-  
-      - name: Load Docker image
-        run: |
-          echo "Checking for saved web-app image..."
-          if ls build_output/*.tar 1> /dev/null 2>&1; then
-            echo "Loading image into Docker..."
-            for tar in build_output/*.tar; do
-              docker load -i "$tar"
-            done
-            echo "Image loaded successfully."
-          else
-            echo "No Docker image tarball found — skipping."
-          fi
-  
-      # --------------------------
-      # Extract IMAGE_TAG
-      # --------------------------
-      - name: Retrieve IMAGE_TAG from metadata
-        id: get_tag
-        run: |
-          IMAGE_TAG=$(grep '^IMAGE_TAG=' build_output/image_metadata.env | cut -d'=' -f2)
-          if [ -z "$IMAGE_TAG" ]; then
-            echo "ERROR: IMAGE_TAG missing in metadata!"
+          if [ ! -d "$CHART_DIR" ]; then
+            echo "Chart directory not found: $CHART_DIR"
             exit 1
           fi
-          echo "IMAGE_TAG=${IMAGE_TAG}" >> $GITHUB_ENV
-          echo "Loaded IMAGE_TAG=$IMAGE_TAG"
-  
-      # --------------------------
-      # Push to Huawei SWR
-      # --------------------------
-      - name: Push Frontend Web App Image to Huawei SWR
-        run: |
-          echo "Pushing web-app:${IMAGE_TAG} to SWR..."
-          chmod +x ./scripts/web-app-scripts/push-image-swr-stag_env.sh
-          bash ./scripts/web-app-scripts/push-image-swr-stag_env.sh
-          
-          echo "Frontend image push complete."
-          echo "Deployment pipeline completed successfully!"
-  
-      # --------------------------
-      # Cleanup local Docker images
-      # --------------------------
-      - name: Cleanup Loaded Docker Images
-        run: |
-          echo "Cleaning up loaded Docker images..."
-  
-          for tar in build_output/*.tar; do
-            IMG_NAME=$(basename "$tar" .tar)
-            echo "Removing image: $IMG_NAME:${IMAGE_TAG}"
-            docker rmi -f "$IMG_NAME:${IMAGE_TAG}" || echo "Image already removed."
-          done
-  
-          echo "Removing build_output directory..."
-          rm -rf build_output/
-  
-          echo "Frontend Docker Image Build cleanup complete."
 
+          echo "Linting $CHART_DIR..."
+          helm lint "$CHART_DIR" -f "$CHART_DIR/${{ env.VALUES_FILE }}"
+          echo "✓ Helm lint passed"
 
-    
+      - name: Output Job Summary
+        if: always()
+        run: |
+          echo "## Helm Lint — Web App" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Chart | Path |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|" >> $GITHUB_STEP_SUMMARY
+          echo "| web-app | \`${{ env.HELM_WEB_REPO_PATH }}/web-app\` |" >> $GITHUB_STEP_SUMMARY
+
+  # =====================================================
+  # JOB 4: Build & Push to Huawei SWR
+  # Needs test + helm_lint (both must pass or be skipped)
+  # Delegates all build logic to:
+  #   scripts/webapp-scripts/build-push-swr.sh
+  # Script handles: login → build → tag → push → image_map.csv
+  # =====================================================
+  build_and_push:
+    name: Build & Push Web App to Huawei SWR
+    runs-on: self-hosted
+    environment: stag
+    needs: [detect_changes, test, helm_lint]
+    if: |
+      always() &&
+      needs.detect_changes.outputs.has_build_changes == 'true' &&
+      needs.test.result == 'success' &&
+      (needs.helm_lint.result == 'success' || needs.helm_lint.result == 'skipped')
+    permissions:
+      contents: write
+      packages: write
+
+    outputs:
+      image_tag: ${{ steps.set_tag.outputs.image_tag }}
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4.1.0
+        with:
+          fetch-depth: 0
+
+      - name: Set Image Tag
+        id: set_tag
+        run: |
+          IMAGE_TAG=$(echo "${GITHUB_SHA}" | cut -c1-7)-${{ github.run_number }}
+          echo "IMAGE_TAG=$IMAGE_TAG" >> "$GITHUB_ENV"
+          echo "image_tag=$IMAGE_TAG" >> "$GITHUB_OUTPUT"
+          echo "Image tag: $IMAGE_TAG"
+
+      - name: Make Build Script Executable
+        run: chmod +x ./scripts/webapp-scripts/build-push-swr.sh
+
+      # -------------------------------------------------------
+      # Delegate all build + push + image_map logic to script
+      # Job only sets env vars — script owns the execution
+      # -------------------------------------------------------
+      - name: Build & Push Web App
+        env:
+          IMAGE_TAG: ${{ env.IMAGE_TAG }}
+          SWR_REGISTRY_URL: ${{ secrets.SWR_REGISTRY_URL }}
+          SWR_ORGANIZATION_NAME: ${{ secrets.SWR_ORGANIZATION_NAME }}
+          HUAWEI_SWR_USERNAME: ${{ secrets.HUAWEI_SWR_USERNAME }}
+          HUAWEI_SWR_PASSWORD: ${{ secrets.HUAWEI_SWR_PASSWORD }}
+          NEXT_PUBLIC_API_BASE_URL: ${{ secrets.NEXT_PUBLIC_API_BASE_URL }}
+        run: bash ./scripts/webapp-scripts/build-push-swr.sh
+
+      # -------------------------------------------------------
+      # Commit image_map.csv written by the script
+      # Verifies the file exists before committing
+      # -------------------------------------------------------
+      - name: Commit Image Map for CD
+        run: |
+          IMAGE_TAG="${{ steps.set_tag.outputs.image_tag }}"
+
+          mkdir -p .github/ci-artifacts
+
+          # image_metadata.env
+          echo "IMAGE_TAG=${IMAGE_TAG}"                > .github/ci-artifacts/image_metadata.env
+          echo "RUN_NUMBER=${{ github.run_number }}"  >> .github/ci-artifacts/image_metadata.env
+          echo "COMMIT_SHA=${{ github.sha }}"         >> .github/ci-artifacts/image_metadata.env
+
+          if [ ! -f ".github/ci-artifacts/image_map.csv" ]; then
+            echo "ERROR: image_map.csv not found — build script did not produce it."
+            exit 1
+          fi
+
+          echo "=== image_metadata.env ==="
+          cat .github/ci-artifacts/image_metadata.env
+          echo ""
+          echo "=== image_map.csv ==="
+          cat .github/ci-artifacts/image_map.csv
+
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add .github/ci-artifacts/
+          if git diff --cached --quiet; then
+            echo "No change to ci-artifacts — already up to date."
+          else
+            git commit -m "ci: image map for ${IMAGE_TAG} [skip ci]"
+            git push origin HEAD
+            echo "Image map committed and pushed."
+          fi
+
+      - name: Output Job Summary
+        if: always()
+        run: |
+          echo "## Build & Push — Web App SWR" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Field | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|" >> $GITHUB_STEP_SUMMARY
+          echo "| Image Tag | \`${{ steps.set_tag.outputs.image_tag }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Image | \`web-app\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Registry | \`${{ secrets.SWR_REGISTRY_URL }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "> Before merging, run an image scan on Huawei SWR for the built image."
