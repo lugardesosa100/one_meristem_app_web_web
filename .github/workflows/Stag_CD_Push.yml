@@ -280,7 +280,7 @@ jobs:
           echo "| ArgoCD App | \`${{ env.WEB_APP_APP_NAME }}\` |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "---" >> $GITHUB_STEP_SUMMARY
-          echo "### ⚠ ArgoCD Sync Required" >> $GITHUB_STEP_SUMMARY
+          echo "### ArgoCD Sync Required" >> $GITHUB_STEP_SUMMARY
           echo "Sync is **manual**. Log into ArgoCD and sync:" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| App | Namespace |" >> $GITHUB_STEP_SUMMARY
