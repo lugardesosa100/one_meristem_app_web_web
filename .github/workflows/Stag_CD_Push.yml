@@ -1,248 +1,292 @@
-# ----------------------------------------
-# One-Meristem Frontend Web CD for Staging Env
-# ----------------------------------------
-name: One-Meristem-Frontend-Web-App CD for Staging Env
+# =====================================================
+# One-Meristem Web App CD for Staging Env
+# Next.js | Dockerfile build | self-hosted runner
+# Repo: one_meristem_app_web_web
+# =====================================================
+# Trigger: push to stag_env (i.e. after PR merge)
+# Job flow: detect_changes → read_image_map → deploy
+#
+# Principles:
+#   - No rebuild in CD. Image ref comes from image_map.csv
+#     committed by the CI build_and_push job.
+#   - image.tag written to values-stag_env.yaml via yq (GitOps).
+#   - No credential injection here — web-app TLS + imagePullSecret
+#     are managed by the backend shared-resources in the same namespace.
+#   - ArgoCD sync is always MANUAL from the UI.
+#   - [skip ci] on all CD commits to prevent pipeline loops.
+# =====================================================
+
+name: One-Meristem Web App CD for Staging Env
 
 on:
   push:
     branches:
-      - stag_enf
+      - stag_env
     paths:
-      - "web-app/**"
-      - "charts/**"
-      - "argocd/**"
-      - "scripts/**"
-  workflow_dispatch:
+      - 'web-app/**'
+      - 'charts/**'
+      - 'argocd/**'
+      - '.github/workflows/cd-stag.yaml'
+      - '.github/ci-artifacts/**'
 
 env:
-  APP_NAMESPACE: ${{ vars.APP_NAMESPACE }}
-  ARGOCD_NAMESPACE: ${{ vars.ARGOCD_NAMESPACE }}
-  GIT_BRANCH: ${{ vars.GIT_BRANCH }}
-  HELM_REPO_PATH: ${{ vars.HELM_REPO_PATH }}
-  HELM_WEB_REPO_PATH: ${{ vars.HELM_WEB_REPO_PATH }}
-  APP_NAME: ${{ vars.APP_NAME }}
-  CLUSTER_SERVER_URL: ${{ vars.CLUSTER_SERVER_URL }}
+  HELM_WEB_REPO_PATH: charts/mobile-web
+  VALUES_FILE: values-stag_env.yaml
   WEB_APP_APP_NAME: ${{ vars.WEB_APP_APP_NAME }}
-  VALUES_FILE: ${{ vars.VALUES_FILE }}
-  GIT_REPO_URL: ${{ vars.GIT_REPO_URL }}
-  WEB_CERTIFICATE_IDS: ${{ vars.WEB_CERTIFICATE_IDS }}
-  WEB_ELB_ID: ${{ vars.WEB_ELB_ID }}
-  ARGOCD_PROJECT: ${{ vars.ARGOCD_PROJECT }}
-  INGRESS_HOST: ${{ vars.INGRESS_HOST }}
-  BRANCH_ENV: stag_env
-
-  # Stored Secrets
-  SWR_REGISTRY_URL: ${{ secrets.SWR_REGISTRY_URL }}
-  HUAWEI_SWR_USERNAME: ${{ secrets.HUAWEI_SWR_USERNAME }}
-  HUAWEI_SWR_PASSWORD: ${{ secrets.HUAWEI_SWR_PASSWORD }}
-  SWR_ORGANIZATION_NAME: ${{ secrets.SWR_ORGANIZATION_NAME }}
-  SWR_REGION: ${{ secrets.SWR_REGION }}
-  KUBECONFIG_CONTENT: ${{ secrets.KUBECONFIG_CONTENT }}
-
-  SERVICES_DIR: ${{ vars.SERVICES_DIR }}
-  REPO_NAME: ${{ vars.REPO_NAME }}
-
 
 jobs:
-  deploy:
-    name: Validate and Commit Frontend Manifests
-    runs-on: [self-hosted, linux-runner]
+
+  # =====================================================
+  # JOB 1: Detect Changes
+  # Checks whether this push carries a new image map
+  # (service was built in CI) vs a chart-only change
+  # =====================================================
+  detect_changes:
+    name: Detect Changes
+    runs-on: self-hosted
     environment: stag
-    defaults:
-      run:
-        shell: bash
-    env:
-      SWR_REGISTRY_URL: ${{ secrets.SWR_REGISTRY_URL }}
-      SWR_ORGANIZATION_NAME: ${{ secrets.SWR_ORGANIZATION_NAME }}
-      SWR_REGION: ${{ secrets.SWR_REGION }}
-      BRANCH_ENV: stag_env
-      APP_NAMESPACE: ${{ vars.APP_NAMESPACE }}
-      ARGOCD_NAMESPACE: ${{ vars.ARGOCD_NAMESPACE }}
-      APP_NAME: ${{ vars.APP_NAME }}
-      GIT_BRANCH: ${{ vars.GIT_BRANCH }}
-      HELM_REPO_PATH: ${{ vars.HELM_REPO_PATH }}
-      INGRESS_HOST: ${{ vars.INGRESS_HOST }}
+
+    outputs:
+      has_image_map: ${{ steps.check_changes.outputs.has_image_map }}
+      has_helm_changes: ${{ steps.check_changes.outputs.has_helm_changes }}
+      has_argocd_changes: ${{ steps.check_changes.outputs.has_argocd_changes }}
 
     steps:
-      # ----------------------------------------
-      # ----------------------------------------
-      # Step 1: Checkout Code
-      # ----------------------------------------
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4.1.0
         with:
           fetch-depth: 2
-      # ----------------------------------------
-      # Step 2: Debug Git Info
-      # ----------------------------------------
-      - name: Debug Branch Info
-        run: |
-          echo "----------------------------------------"
-          echo "Current branch and commit info:"
-          git branch -vv
-          git log -1 --oneline
-          echo "----------------------------------------"
 
-      #----------------------------------------
-      #Step 3: Detect Changed Subfolders
-      # ----------------------------------------
-      - name: Detect Changed Files (web-app / charts / argocd / scripts)
-        id: detect_changes
+      - name: Show Commit Info
         run: |
-          set -e
-          echo "Detecting changes..."
+          echo "Repository  : $GITHUB_REPOSITORY"
+          echo "Triggered by: ${{ github.actor }}"
+          echo "Commit SHA  : ${{ github.sha }}"
+          echo ""
+          git log -1 --pretty=format:"%h by %an on %ad: %s" --date=short
+          echo ""
+          echo "=== Changed Files ==="
+          git diff --name-only HEAD~1 HEAD 2>/dev/null || \
+            git diff --name-only $(git hash-object -t tree /dev/null) HEAD
 
-          # Get changed files
-          CHANGED_FILES=$(git diff --name-only HEAD^ HEAD)
-          
-          echo "All changed files:"
+      - name: Detect Changed Paths
+        id: check_changes
+        run: |
+          CHANGED_FILES=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || \
+                          git diff --name-only $(git hash-object -t tree /dev/null) HEAD)
+
+          echo "Changed files:"
           echo "$CHANGED_FILES"
-          echo ""
 
-          WEB_CHANGES=$(echo "$CHANGED_FILES" | grep -E "^web-app/" || true)
-          CHARTS_CHANGES=$(echo "$CHANGED_FILES" | grep -E "^charts/" || true)
-          ARGOCD_CHANGES=$(echo "$CHANGED_FILES" | grep -E "^argocd/" || true)
-          SCRIPTS_CHANGES=$(echo "$CHANGED_FILES" | grep -E "^scripts/" || true)
-
-          echo "Detected:"
-          echo "  web-app: ${WEB_CHANGES:-none}"
-          echo "  charts: ${CHARTS_CHANGES:-none}"
-          echo "  argocd: ${ARGOCD_CHANGES:-none}"
-          echo "  scripts: ${SCRIPTS_CHANGES:-none}"
-
-          # outputs
-          [ -n "$WEB_CHANGES" ] && echo "webapp_changed=true" >> $GITHUB_OUTPUT || echo "webapp_changed=false" >> $GITHUB_OUTPUT
-          [ -n "$CHARTS_CHANGES" ] && echo "charts_changed=true" >> $GITHUB_OUTPUT || echo "charts_changed=false" >> $GITHUB_OUTPUT
-          [ -n "$ARGOCD_CHANGES" ] && echo "argocd_changed=true" >> $GITHUB_OUTPUT || echo "argocd_changed=false" >> $GITHUB_OUTPUT
-          [ -n "$SCRIPTS_CHANGES" ] && echo "scripts_changed=true" >> $GITHUB_OUTPUT || echo "scripts_changed=false" >> $GITHUB_OUTPUT
-
-          # if any of the relevant folders changed then mark any_changes
-          if [ -n "$WEB_CHANGES" ] || [ -n "$CHARTS_CHANGES" ] || [ -n "$ARGOCD_CHANGES" ] || [ -n "$SCRIPTS_CHANGES" ]; then
-            echo "any_changes=true" >> $GITHUB_OUTPUT
+          # New image_map.csv committed by CI build_and_push?
+          if echo "$CHANGED_FILES" | grep -q "^\.github/ci-artifacts/image_map\.csv"; then
+            echo "has_image_map=true" >> "$GITHUB_OUTPUT"
           else
-            echo "any_changes=false" >> $GITHUB_OUTPUT
+            echo "has_image_map=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # ----------------------------------------
-      # Substitute environment variables only if charts/argocd/scripts changed
-      # (we don't want to run envsubst when only code changed)
-      # ----------------------------------------
-      - name: Substitute environment variables in manifests
-        if: |
-          steps.detect_changes.outputs.charts_changed == 'true' ||
-          steps.detect_changes.outputs.argocd_changed == 'true' ||
-          steps.detect_changes.outputs.scripts_changed == 'true'
+          # Helm chart changes?
+          if echo "$CHANGED_FILES" | grep -qE "^charts/"; then
+            echo "has_helm_changes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_helm_changes=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          # ArgoCD manifest changes?
+          if echo "$CHANGED_FILES" | grep -qE "^argocd/"; then
+            echo "has_argocd_changes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_argocd_changes=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Output Job Summary
         run: |
-          echo "Exporting variables for envsubst..."
-          # Export all necessary variables
-          export GIT_REPO_URL="${{ env.GIT_REPO_URL }}"
-          export GIT_BRANCH="${{ env.GIT_BRANCH }}"
-          export ARGOCD_NAMESPACE="${{ env.ARGOCD_NAMESPACE }}"
-          export ARGOCD_PROJECT="${{ env.ARGOCD_PROJECT }}"
-          export APP_NAMESPACE="${{ env.APP_NAMESPACE }}"
-          export CLUSTER_SERVER_URL="${{ env.CLUSTER_SERVER_URL }}"
-          export HELM_REPO_PATH="${{ env.HELM_REPO_PATH }}"
-          export HELM_WEB_REPO_PATH="${{ env.HELM_MOBILE_REPO_PATH }}"
-          export VALUES_FILE="${{ env.VALUES_FILE }}"
-          export BRANCH_ENV="${{ env.BRANCH_ENV }}"
-          export WEB_APP_APP_NAME="${{ env.WEB_APP_APP_NAME }}"
-          export INGRESS_HOST="${{ env.INGRESS_HOST }}"
-          export WEB_ELB_ID="${{ env.WEB_ELB_ID }}"
-          export WEB_CERTIFICATE_IDS="${{ env.WEB_CERTIFICATE_IDS }}"
-          export WEB_ELB_ID="${{ env.WEB_ELB_ID }}"
-          
-          echo "Substituting the env in argocd folder..."
-          find ./argocd -type f -name "*.yaml" -print0 | while IFS= read -r -d '' file; do
-            envsubst < "$file" > "${file}.tmp" && mv "${file}.tmp" "$file"
-          done
+          echo "## CD Detect Changes — Web App Staging" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Signal | Detected |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|" >> $GITHUB_STEP_SUMMARY
+          echo "| New image map from CI | ${{ steps.check_changes.outputs.has_image_map }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Helm chart changes | ${{ steps.check_changes.outputs.has_helm_changes }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| ArgoCD manifest changes | ${{ steps.check_changes.outputs.has_argocd_changes }} |" >> $GITHUB_STEP_SUMMARY
 
-          echo "Substituting the env in charts folder..."
-          find ./charts -type f -name "*.yaml" -print0 | while IFS= read -r -d '' file; do
-            envsubst < "$file" > "${file}.tmp" && mv "${file}.tmp" "$file"
-          done
-          
-          echo "Env substitution complete."
-          grep -R "\${" ./argocd || echo "All placeholders substituted in argocd/"
-          grep -R "\${" ./charts || echo "All placeholders substituted in charts/"
+  # =====================================================
+  # JOB 2: Read Image Map
+  # Reads .github/ci-artifacts/image_map.csv committed
+  # by CI and exposes tag + service name as outputs.
+  # Fails loudly if CI never ran or didn't produce artifacts.
+  # =====================================================
+  read_image_map:
+    name: Read Image Map
+    runs-on: self-hosted
+    environment: stag
+    needs: detect_changes
+    if: needs.detect_changes.outputs.has_image_map == 'true'
 
-      # -----------------------
-      # Step 5: DOWNLOAD ONLY LIGHT METADATA
-      # -----------------------
-      - name: Download CI image metadata
-        uses: actions/download-artifact@v4
+    outputs:
+      image_tag: ${{ steps.parse.outputs.image_tag }}
+      built_services: ${{ steps.parse.outputs.built_services }}
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4.1.0
         with:
-          name: image_metadata
-          path: image_output/
+          fetch-depth: 0
 
-      # -----------------------
-      # Step 6:. READ THE IMAGE TAG + CHANGED SERVICES
-      # -----------------------
-      - name: Load metadata
-        id: loadmetadata
+      - name: Parse Image Map
+        id: parse
         run: |
-          echo "IMAGE_TAG=$(grep '^IMAGE_TAG=' image_output/image_metadata.env | cut -d'=' -f2)" >> $GITHUB_ENV
+          IMAGE_MAP_FILE=".github/ci-artifacts/image_map.csv"
+          METADATA_FILE=".github/ci-artifacts/image_metadata.env"
 
-          echo "IMAGE_MAP_CSV:"
-          cat image_output/image_map.csv
-
-          # Extract changed services from CSV
-          CHANGED_SERVICES=$(cut -d',' -f1 image_output/image_map.csv | tr '\n' ',' | sed 's/,$//')
-          echo "CHANGED_SERVICES=${CHANGED_SERVICES}" >> $GITHUB_ENV
-
-      # -----------------------
-      # Step 7: UPDATE HELM VALUES ONLY FOR CHANGED SERVICES
-      # -----------------------
-      - name: Update Helm Image Tags
-        run: |
-          echo "Loading mapping..."
-          declare -A IMG_MAP
-          while IFS=, read -r svc ref; do
-            IMG_MAP["$svc"]="$ref"
-          done < image_output/image_map.csv
-
-          echo "Updating values-stag_env.yaml for web-app frontend"
-
-          VALUES_FILE="./charts/mobile-web/web-app/values-${BRANCH_ENV}.yaml"
-
-          if [ -f "$VALUES_FILE" ]; then
-            FULL_REF="${IMG_MAP["web-app"]}"
-            REPO_ONLY=$(echo "$FULL_REF" | sed 's/:.*//')
-            TAG_ONLY=$(echo "$FULL_REF" | sed 's/.*://')
-
-            yq e -i ".image.repository = \"${REPO_ONLY}\"" "$VALUES_FILE"
-            yq e -i ".image.tag = \"${TAG_ONLY}\"" "$VALUES_FILE"
+          if [ ! -f "$IMAGE_MAP_FILE" ]; then
+            echo "ERROR: image_map.csv not found."
+            echo "This means either:"
+            echo "  1. CI pipeline did not run for this PR"
+            echo "  2. CI build_and_push job failed before committing the image map"
+            echo "  3. Image scan was not completed before merge"
+            exit 1
           fi
 
-      # ----------------------------------------
-      # Step 8: Commit & Push
-      # ----------------------------------------
-      - name: Commit and Push Updates
+          if [ ! -f "$METADATA_FILE" ]; then
+            echo "ERROR: image_metadata.env not found."
+            exit 1
+          fi
+
+          echo "=== image_metadata.env ==="
+          cat "$METADATA_FILE"
+          echo ""
+          echo "=== image_map.csv ==="
+          cat "$IMAGE_MAP_FILE"
+          echo ""
+
+          source "$METADATA_FILE"
+
+          if [ -z "$IMAGE_TAG" ]; then
+            echo "ERROR: IMAGE_TAG is empty in $METADATA_FILE"
+            exit 1
+          fi
+
+          BUILT_SERVICES=$(awk -F',' '{print $1}' "$IMAGE_MAP_FILE" | xargs)
+
+          echo "Image tag     : $IMAGE_TAG"
+          echo "Built services: $BUILT_SERVICES"
+
+          echo "image_tag=$IMAGE_TAG" >> "$GITHUB_OUTPUT"
+          echo "built_services=$BUILT_SERVICES" >> "$GITHUB_OUTPUT"
+
+      - name: Output Job Summary
         run: |
-          git config --local user.email "actions@github.com"
-          git config --local user.name "github-actions"
+          echo "## Read Image Map — Web App" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Field | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|" >> $GITHUB_STEP_SUMMARY
+          echo "| Image Tag | \`${{ steps.parse.outputs.image_tag }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Service | \`${{ steps.parse.outputs.built_services }}\` |" >> $GITHUB_STEP_SUMMARY
 
-          # Stage changes in relevant directories
-          echo "Staging changes in charts/, argocd/, scripts/..."
-          git add charts/ argocd/ scripts/ 2>/dev/null || true
-          
-          # Show what's staged
-          echo ""
-          echo "=== Git Status ==="
-          git status
-          echo ""
+  # =====================================================
+  # JOB 3: Deploy
+  # Updates image.tag in charts/mobile-web/web-app/values-stag_env.yaml
+  # via yq, commits with [skip ci] — ArgoCD watches git
+  # and will show OutOfSync. Sync manually from UI.
+  # No credential injection needed — handled by backend
+  # shared-resources in the same namespace.
+  # =====================================================
+  deploy:
+    name: Deploy — Update Helm Values
+    runs-on: self-hosted
+    environment: stag
+    needs: [detect_changes, read_image_map]
+    if: |
+      always() &&
+      needs.detect_changes.outputs.has_image_map == 'true' &&
+      needs.read_image_map.result == 'success'
+    permissions:
+      contents: write
 
-          # Check if there are staged changes
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4.1.0
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Ensure yq is Installed
+        run: |
+          if ! command -v yq &>/dev/null; then
+            echo "Installing yq..."
+            wget -qO /usr/local/bin/yq \
+              https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64
+            chmod +x /usr/local/bin/yq
+          fi
+          yq --version
+
+      # -------------------------------------------------------
+      # Update image.tag in web-app values file
+      # charts/mobile-web/web-app/values-stag_env.yaml
+      # -------------------------------------------------------
+      - name: Update Image Tag in Values File
+        id: update_tag
+        run: |
+          IMAGE_TAG="${{ needs.read_image_map.outputs.image_tag }}"
+          VALUES_PATH="${{ env.HELM_WEB_REPO_PATH }}/web-app/${{ env.VALUES_FILE }}"
+
+          echo "Updating image.tag to: $IMAGE_TAG"
+          echo "Values file: $VALUES_PATH"
+
+          if [ ! -f "$VALUES_PATH" ]; then
+            echo "ERROR: Values file not found: $VALUES_PATH"
+            exit 1
+          fi
+
+          echo "Before:"
+          yq e '.image.tag' "$VALUES_PATH"
+
+          yq e ".image.tag = \"${IMAGE_TAG}\"" -i "$VALUES_PATH"
+
+          echo "After:"
+          yq e '.image.tag' "$VALUES_PATH"
+
+      # -------------------------------------------------------
+      # Commit updated values file (GitOps)
+      # [skip ci] prevents the push from re-triggering CD
+      # -------------------------------------------------------
+      - name: Commit Updated Values File
+        run: |
+          IMAGE_TAG="${{ needs.read_image_map.outputs.image_tag }}"
+
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+
+          git add ${{ env.HELM_WEB_REPO_PATH }}/web-app/
+
           if git diff --cached --quiet; then
-            echo "No changes to commit — manifests are already up to date."
+            echo "No change to values file — already up to date."
           else
-            echo "Changes detected, preparing commit..."
-
-          if git commit -m "CD: Updated frontend manifests for ${IMAGE_TAG}" ; then
-            git push origin $GIT_BRANCH
-          else
-            echo "No changes to commit."
+            git commit -m "cd: update web-app image tag to ${IMAGE_TAG} [skip ci]"
+            git push origin HEAD
+            echo "Values file committed and pushed."
+            echo "ArgoCD will now show OutOfSync — proceed to UI to sync."
           fi
 
-      
-
-          
+      - name: Output Job Summary
+        if: always()
+        run: |
+          echo "## CD Deploy — Web App Staging" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Field | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|" >> $GITHUB_STEP_SUMMARY
+          echo "| Image Tag | \`${{ needs.read_image_map.outputs.image_tag }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Values File | \`${{ env.HELM_WEB_REPO_PATH }}/web-app/${{ env.VALUES_FILE }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| ArgoCD App | \`${{ env.WEB_APP_APP_NAME }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "---" >> $GITHUB_STEP_SUMMARY
+          echo "### ⚠ ArgoCD Sync Required" >> $GITHUB_STEP_SUMMARY
+          echo "Sync is **manual**. Log into ArgoCD and sync:" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| App | Namespace |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|" >> $GITHUB_STEP_SUMMARY
+          echo "| \`${{ env.WEB_APP_APP_NAME }}\` | \`one-meristem-app\` |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### What happened" >> $GITHUB_STEP_SUMMARY
+          echo "- \`image.tag\` updated in \`${{ env.HELM_WEB_REPO_PATH }}/web-app/${{ env.VALUES_FILE }}\` and committed" >> $GITHUB_STEP_SUMMARY
+          echo "- No credential injection — TLS and imagePullSecret managed by backend shared-resources" >> $GITHUB_STEP_SUMMARY
