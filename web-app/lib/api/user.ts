@@ -25,18 +25,38 @@ export interface UserProfile {
   emailVerified: boolean;
   referralCode: string;
   onboardingCompleted: boolean;
-  userInstrumentResponses: UserInstrumentResponse[];
   allDataShared: boolean;
-  userOptionResponses: Record<string, UserOptionResponse[]>;
   pinSet: boolean;
   interestFreeInvestmentSet: boolean;
+  gender?: string;
+  dateOfBirth?: string;
+  middleName?: string;
+  accountType?: number;
+  marketingDataSharing?: boolean;
+  dataSharing?: boolean;
+  aiAndAnalyticsDataSharing?: boolean;
+}
+
+export interface JointAccountDetail {
+  id: number;
+  accountId: string;
+  customerId: string;
+  accountName: string;
+}
+
+export interface UserProfileData {
+  usersDetails: UserProfile;
+  userInstrumentResponses: UserInstrumentResponse[];
+  userOptionResponses: Record<string, UserOptionResponse[]>;
+  jointAccountDetailsResponse: JointAccountDetail[];
+  dependents: unknown[];
 }
 
 export interface UserProfileResponse {
   timestamp: string;
   status: string;
   message: string;
-  data: UserProfile;
+  data: UserProfileData;
 }
 
 export const userApi = {

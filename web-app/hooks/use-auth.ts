@@ -2,6 +2,11 @@ import {
   authApi,
   BvnQueryPayload,
   BvnQueryResponse,
+  CreatePinPayload,
+  CreatePinResponse,
+  JointAccountPayload,
+  JointAccountResponse,
+  OccupationsResponse,
   PasswordResetPayload,
   PasswordResetResponse,
   SendOtpPayload,
@@ -12,15 +17,17 @@ import {
   SignInTokenResponse,
   SignUpPayload,
   SignUpResponse,
+  SourceOfIncomeResponse,
   UpdateEmailPayload,
   UpdateEmailResponse,
   VerifyOtpPayload,
   VerifyOtpResponse,
 } from "@/lib/api/auth";
+import { OtpType } from "@/lib/enums";
 import { useAuthStore } from "@/store";
 import { ApiError, handleApiError } from "@/lib/axios";
 import { TokenManager } from "@/lib/token-manager";
-import { useMutation, UseMutationResult } from "@tanstack/react-query";
+import { useMutation, useQuery, UseMutationResult } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 export const useSignIn = (): UseMutationResult<
@@ -68,8 +75,8 @@ export const useSignUp = (): UseMutationResult<
 
   return useMutation<SignUpResponse, ApiError, SignUpPayload>({
     mutationFn: authApi.signUp,
-    onSuccess: (data) => {
-      setTempEmail(data.data.email);
+    onSuccess: (data, variables) => {
+      setTempEmail(variables.email);
       setOnboarding(true);
       setPasswordFlowType("signup");
       toast.success(data.message);
@@ -123,13 +130,13 @@ export const useResetPassword = (): UseMutationResult<
   });
 };
 
-export const useSendSignUpOtp = (): UseMutationResult<
+export const useSendOtp = (otpType: OtpType): UseMutationResult<
   SendOtpResponse,
   ApiError,
-  SendOtpPayload
+  Omit<SendOtpPayload, "otpType">
 > => {
-  return useMutation<SendOtpResponse, ApiError, SendOtpPayload>({
-    mutationFn: authApi.sendSignUpOtp,
+  return useMutation<SendOtpResponse, ApiError, Omit<SendOtpPayload, "otpType">>({
+    mutationFn: (payload) => authApi.sendOtp({ ...payload, otpType }),
     onSuccess: (data) => {
       toast.success(data.message);
     },
@@ -140,13 +147,13 @@ export const useSendSignUpOtp = (): UseMutationResult<
   });
 };
 
-export const useVerifySignUpOtp = (): UseMutationResult<
+export const useVerifyOtp = (otpType: OtpType): UseMutationResult<
   VerifyOtpResponse,
   ApiError,
-  VerifyOtpPayload
+  Omit<VerifyOtpPayload, "otpType">
 > => {
-  return useMutation<VerifyOtpResponse, ApiError, VerifyOtpPayload>({
-    mutationFn: authApi.verifySignUpOtp,
+  return useMutation<VerifyOtpResponse, ApiError, Omit<VerifyOtpPayload, "otpType">>({
+    mutationFn: (payload) => authApi.verifyEmail({ ...payload, otpType }),
     onSuccess: (data) => {
       toast.success(data.data.message);
     },
@@ -160,12 +167,12 @@ export const useVerifySignUpOtp = (): UseMutationResult<
 export const useSendPasswordResetOtp = (): UseMutationResult<
   SendOtpResponse,
   ApiError,
-  SendOtpPayload
+  Omit<SendOtpPayload, "otpType">
 > => {
   const { setTempEmail, setOnboarding, setPasswordFlowType } = useAuthStore();
 
-  return useMutation<SendOtpResponse, ApiError, SendOtpPayload>({
-    mutationFn: authApi.sendPasswordResetOtp,
+  return useMutation<SendOtpResponse, ApiError, Omit<SendOtpPayload, "otpType">>({
+    mutationFn: (payload) => authApi.sendOtp({ ...payload, otpType: OtpType.PASSWORD_RESET }),
     onSuccess: (data) => {
       setTempEmail(data.data.recipient);
       setOnboarding(true);
@@ -182,10 +189,10 @@ export const useSendPasswordResetOtp = (): UseMutationResult<
 export const useVerifyPasswordResetOtp = (): UseMutationResult<
   VerifyOtpResponse,
   ApiError,
-  VerifyOtpPayload
+  Omit<VerifyOtpPayload, "otpType">
 > => {
-  return useMutation<VerifyOtpResponse, ApiError, VerifyOtpPayload>({
-    mutationFn: authApi.verifyPasswordResetOtp,
+  return useMutation<VerifyOtpResponse, ApiError, Omit<VerifyOtpPayload, "otpType">>({
+    mutationFn: (payload) => authApi.verifyEmail({ ...payload, otpType: OtpType.PASSWORD_RESET }),
     onSuccess: (data) => {
       toast.success(data.data.message);
     },
@@ -226,6 +233,56 @@ export const useLogout = () => {
       window.location.href = "/sign-in";
     }
   };
+};
+
+export const useJointAccount = (): UseMutationResult<
+  JointAccountResponse,
+  ApiError,
+  JointAccountPayload
+> => {
+  return useMutation<JointAccountResponse, ApiError, JointAccountPayload>({
+    mutationFn: authApi.createJointAccount,
+    onSuccess: (data) => {
+      toast.success(data.message);
+    },
+    onError: (error) => {
+      const apiError = handleApiError(error);
+      toast.error(apiError.message);
+    },
+  });
+};
+
+export const useSourceOfIncome = () => {
+  return useQuery<SourceOfIncomeResponse, ApiError>({
+    queryKey: ["sourceOfIncome"],
+    queryFn: authApi.getSourceOfIncome,
+    staleTime: 1000 * 60 * 30,
+  });
+};
+
+export const useOccupations = () => {
+  return useQuery<OccupationsResponse, ApiError>({
+    queryKey: ["occupations"],
+    queryFn: authApi.getOccupations,
+    staleTime: 1000 * 60 * 30,
+  });
+};
+
+export const useCreatePin = (): UseMutationResult<
+  CreatePinResponse,
+  ApiError,
+  CreatePinPayload
+> => {
+  return useMutation<CreatePinResponse, ApiError, CreatePinPayload>({
+    mutationFn: authApi.createPin,
+    onSuccess: (data) => {
+      toast.success(data.data.message);
+    },
+    onError: (error) => {
+      const apiError = handleApiError(error);
+      toast.error(apiError.message);
+    },
+  });
 };
 
 export const useAuth = () => {

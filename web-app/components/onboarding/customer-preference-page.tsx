@@ -51,7 +51,7 @@ export function CustomerPreferencePage() {
               },
               {
                 label: "Joint",
-                href: "/sign-up?type=joint",
+                href: "/joint-account",
                 icon: <Users className="size-4" />,
               },
             ]}

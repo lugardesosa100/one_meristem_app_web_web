@@ -34,7 +34,7 @@ export interface User {
   userOptions?: Record<string, UserOption[]>;
 }
 
-export type PasswordFlowType = "signup" | "forgot-password" | null;
+export type PasswordFlowType = "signup" | "forgot-password" | "joint-account" | "secondary-joint-account" | null;
 
 interface AuthState {
   user: User | null;

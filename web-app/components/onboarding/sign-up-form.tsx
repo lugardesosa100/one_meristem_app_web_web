@@ -9,23 +9,29 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
+import { FormSelect } from "@/components/ui/form-select";
+import { FormStepper } from "@/components/ui/form-stepper";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
-import { useBvnQuery, useSignUp, useSendSignUpOtp } from "@/hooks/use-auth";
+import { FormPanel } from "@/components/onboarding/form-panel";
+import { AnimatedFormField } from "@/components/onboarding/animated-form";
+import { staggerContainer, staggerItem } from "@/components/onboarding/animation-variants";
+import { useBvnQuery, useSignUp, useSendOtp, useSourceOfIncome, useOccupations } from "@/hooks/use-auth";
+import { OtpType } from "@/lib/enums";
 import { useAuthStore } from "@/store";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff } from "lucide-react";
+import { EyeClosed, EyeOff } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useCallback } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { AnimatedForm, AnimatedFormField } from "./animated-form";
-import { staggerItem } from "./animation-variants";
 
-const signUpSchema = z.object({
+const TOTAL_STEPS = 2;
+
+const step1Schema = z.object({
   bvn: z
     .string()
     .length(11, "BVN must be exactly 11 digits")
@@ -34,6 +40,7 @@ const signUpSchema = z.object({
     .string()
     .min(2, "First name must be at least 2 characters")
     .max(50, "First name must be less than 50 characters"),
+  middleName: z.string().optional(),
   lastName: z
     .string()
     .min(2, "Last name must be at least 2 characters")
@@ -45,24 +52,39 @@ const signUpSchema = z.object({
     .regex(/^[+0-9]+$/, "Phone number should only contain digits and +"),
   referralCode: z.string().optional(),
   termsAccepted: z.boolean().refine((val) => val === true, {
-    message: "You must agree to the Terms of Use",
+    message: "You must agree to the Terms of Use and Privacy Policy",
   }),
 });
 
-type SignUpFormValues = z.infer<typeof signUpSchema>;
+const step2Schema = z.object({
+  sourceOfIncome: z.string().min(1, "Source of funds is required"),
+  occupation: z.string().min(1, "Occupation is required"),
+  employerName: z.string().min(1, "Employer name is required"),
+});
 
-export function SignUpForm() {
-  const router = useRouter();
+type Step1FormValues = z.infer<typeof step1Schema>;
+type Step2FormValues = z.infer<typeof step2Schema>;
+
+interface Step1Data {
+  bvn: string;
+  firstName: string;
+  middleName?: string;
+  lastName: string;
+  email: string;
+  phoneNumber: string;
+  referralCode?: string;
+}
+
+function Step1Form({
+  onComplete,
+  defaultValues,
+}: {
+  onComplete: (data: Step1Data) => void;
+  defaultValues?: Partial<Step1Data>;
+}) {
   const { mutate: queryBvn, isPending: isBvnLoading } = useBvnQuery();
-  const { mutate: signUp, isPending: isSignUpLoading } = useSignUp();
-  const { mutate: sendOtp, isPending: isSendingOtp } = useSendSignUpOtp();
-  const setTempEmail = useAuthStore((state) => state.setTempEmail);
-  const setPasswordFlowType = useAuthStore(
-    (state) => state.setPasswordFlowType
-  );
-
   const [showBvn, setShowBvn] = useState(false);
-  const [bvnVerified, setBvnVerified] = useState(false);
+  const [bvnVerified, setBvnVerified] = useState(!!defaultValues?.firstName);
 
   const {
     register,
@@ -70,16 +92,17 @@ export function SignUpForm() {
     watch,
     setValue,
     formState: { errors },
-  } = useForm<SignUpFormValues>({
-    resolver: zodResolver(signUpSchema),
+  } = useForm<Step1FormValues>({
+    resolver: zodResolver(step1Schema),
     defaultValues: {
+      bvn: defaultValues?.bvn || "",
+      firstName: defaultValues?.firstName || "",
+      middleName: defaultValues?.middleName || "",
+      lastName: defaultValues?.lastName || "",
+      email: defaultValues?.email || "",
+      phoneNumber: defaultValues?.phoneNumber || "",
+      referralCode: defaultValues?.referralCode || "",
       termsAccepted: false,
-      bvn: "",
-      firstName: "",
-      lastName: "",
-      email: "",
-      phoneNumber: "",
-      referralCode: "",
     },
   });
 
@@ -88,14 +111,11 @@ export function SignUpForm() {
 
   const handleBvnQuery = useCallback(() => {
     queryBvn(
-      {
-        bvn: bvnValue,
-        idType: "BVN",
-        country: "NG",
-      },
+      { idNumber: bvnValue, idType: "BVN", country: "NG", isPrimary: true },
       {
         onSuccess: (data) => {
           setValue("firstName", data.data.firstName);
+          setValue("middleName", data.data.middleName || "");
           setValue("lastName", data.data.lastName);
           setValue("email", data.data.email || "");
           setValue("phoneNumber", data.data.phoneNumber || "");
@@ -119,27 +139,401 @@ export function SignUpForm() {
     }
   };
 
-  const onSubmit = (data: SignUpFormValues) => {
+  const onSubmit = (data: Step1FormValues) => {
+    onComplete({
+      bvn: data.bvn,
+      firstName: data.firstName,
+      middleName: data.middleName,
+      lastName: data.lastName,
+      email: data.email,
+      phoneNumber: data.phoneNumber,
+      referralCode: data.referralCode,
+    });
+  };
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <FieldGroup className="gap-4">
+        <AnimatedFormField>
+          <Field>
+            <FieldLabel htmlFor="bvn" className="text-meristem-grey-400 dark:text-dark-200 font-light">
+              BVN<span className="text-error">*</span>
+            </FieldLabel>
+            <FieldContent>
+              <div className="relative">
+                <Input
+                  id="bvn"
+                  type={showBvn ? "text" : "password"}
+                  inputMode="numeric"
+                  placeholder="Enter your BVN"
+                  aria-invalid={!!errors.bvn}
+                  className="pr-10"
+                  value={bvnValue}
+                  onChange={handleBvnChange}
+                  maxLength={11}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowBvn(!showBvn)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-meristem-grey-400 hover:text-meristem-grey-600 dark:text-meristem-grey-300 dark:hover:text-meristem-grey-200"
+                  aria-label={showBvn ? "Hide BVN" : "Show BVN"}
+                >
+                  {showBvn ? <EyeOff className="size-5" /> : <EyeClosed />}
+                </button>
+              </div>
+              <FieldError errors={[errors.bvn]} />
+              {isBvnLoading && (
+                <p className="mt-1 flex items-center gap-1 text-xs text-meristem-grey-300 dark:text-meristem-grey-400">
+                  <Spinner className="size-3" />
+                  Verifying BVN...
+                </p>
+              )}
+            </FieldContent>
+          </Field>
+        </AnimatedFormField>
+
+        <AnimatePresence>
+          {bvnVerified && (
+            <>
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.3 }}
+              >
+                <Field>
+                  <FieldLabel htmlFor="firstName" className="text-meristem-grey-400 dark:text-dark-200 font-light">
+                    First Name
+                  </FieldLabel>
+                  <FieldContent>
+                    <Input
+                      id="firstName"
+                      type="text"
+                      placeholder="First Name"
+                      disabled
+                      className="disabled:opacity-70 disabled:cursor-not-allowed"
+                      {...register("firstName")}
+                    />
+                    <FieldError errors={[errors.firstName]} />
+                  </FieldContent>
+                </Field>
+              </motion.div>
+
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.3, delay: 0.05 }}
+              >
+                <Field>
+                  <FieldLabel htmlFor="middleName" className="text-meristem-grey-400 dark:text-dark-200 font-light">
+                    Middle Name
+                  </FieldLabel>
+                  <FieldContent>
+                    <Input
+                      id="middleName"
+                      type="text"
+                      placeholder="Middle Name"
+                      disabled
+                      className="disabled:opacity-70 disabled:cursor-not-allowed"
+                      {...register("middleName")}
+                    />
+                  </FieldContent>
+                </Field>
+              </motion.div>
+
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.3, delay: 0.1 }}
+              >
+                <Field>
+                  <FieldLabel htmlFor="lastName" className="text-meristem-grey-400 dark:text-dark-200 font-light">
+                    Last Name
+                  </FieldLabel>
+                  <FieldContent>
+                    <Input
+                      id="lastName"
+                      type="text"
+                      placeholder="Last Name"
+                      disabled
+                      className="disabled:opacity-70 disabled:cursor-not-allowed"
+                      {...register("lastName")}
+                    />
+                    <FieldError errors={[errors.lastName]} />
+                  </FieldContent>
+                </Field>
+              </motion.div>
+
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.3, delay: 0.15 }}
+              >
+                <Field>
+                  <FieldLabel htmlFor="email" className="text-meristem-grey-400 dark:text-dark-200 font-light">
+                    Email Address
+                  </FieldLabel>
+                  <FieldContent>
+                    <Input
+                      id="email"
+                      type="email"
+                      placeholder="e.g johndoe@yopmail.com"
+                      {...register("email")}
+                    />
+                    <FieldError errors={[errors.email]} />
+                  </FieldContent>
+                </Field>
+              </motion.div>
+
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.3, delay: 0.2 }}
+              >
+                <Field>
+                  <FieldLabel htmlFor="phoneNumber" className="text-meristem-grey-400 dark:text-dark-200 font-light">
+                    Phone Number
+                  </FieldLabel>
+                  <FieldContent>
+                    <Input
+                      id="phoneNumber"
+                      type="tel"
+                      placeholder="eg. 09098989876"
+                      {...register("phoneNumber")}
+                    />
+                    <FieldError errors={[errors.phoneNumber]} />
+                  </FieldContent>
+                </Field>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+
+        <AnimatedFormField>
+          <Field>
+            <FieldLabel htmlFor="referralCode" className="text-meristem-grey-400 dark:text-dark-200 font-light">
+              Referral Code
+            </FieldLabel>
+            <FieldContent>
+              <Input
+                id="referralCode"
+                type="text"
+                placeholder="Enter Referral Code"
+                {...register("referralCode")}
+              />
+            </FieldContent>
+          </Field>
+        </AnimatedFormField>
+
+        <AnimatedFormField>
+          <Field>
+            <div className="flex items-start gap-3">
+              <Checkbox
+                id="termsAccepted"
+                checked={termsAccepted}
+                onCheckedChange={(checked) => setValue("termsAccepted", checked === true)}
+                className="mt-0.5 border-meristem-grey-300 dark:border-meristem-grey-600"
+              />
+              <Label
+                htmlFor="termsAccepted"
+                className="inline cursor-pointer text-sm font-light leading-relaxed text-meristem-grey-600 dark:text-meristem-grey-200"
+              >
+                By proceeding, you agree to our{" "}
+                <Link href="/terms" className="inline font-light text-dark-green-200 hover:underline">
+                  Terms of Use
+                </Link>{" "}
+                and{" "}
+                <Link href="/privacy-policy" className="inline font-light text-dark-green-200 hover:underline">
+                  Privacy Policy
+                </Link>
+              </Label>
+            </div>
+            {errors.termsAccepted && <FieldError errors={[errors.termsAccepted]} />}
+          </Field>
+        </AnimatedFormField>
+
+        <motion.div variants={staggerItem}>
+          <Button
+            type="submit"
+            className="mt-2 h-12 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 disabled:opacity-100 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350"
+            disabled={isBvnLoading || !bvnVerified}
+          >
+            {isBvnLoading ? (
+              <>
+                <Spinner className="size-4" />
+                Verifying...
+              </>
+            ) : (
+              "Continue"
+            )}
+          </Button>
+        </motion.div>
+      </FieldGroup>
+    </form>
+  );
+}
+
+function Step2Form({
+  onSubmit: onFormSubmit,
+  isPending,
+}: {
+  onSubmit: (data: Step2FormValues) => void;
+  isPending: boolean;
+}) {
+  const { data: sourceOfIncomeData, isLoading: isSourceOfIncomeLoading } = useSourceOfIncome();
+  const { data: occupationsData, isLoading: isOccupationsLoading } = useOccupations();
+
+  const {
+    handleSubmit,
+    setValue,
+    watch,
+    register,
+    formState: { errors },
+  } = useForm<Step2FormValues>({
+    resolver: zodResolver(step2Schema),
+    defaultValues: {
+      sourceOfIncome: "",
+      occupation: "",
+      employerName: "",
+    },
+  });
+
+  const sourceOfIncomeValue = watch("sourceOfIncome");
+  const occupationValue = watch("occupation");
+
+  const sourceOfIncomeOptions = sourceOfIncomeData?.data.sourceOfIncome ?? [];
+  const occupationsOptions = occupationsData?.data.occupations ?? [];
+
+  return (
+    <form onSubmit={handleSubmit(onFormSubmit)}>
+      <motion.div
+        variants={staggerContainer}
+        initial="initial"
+        animate="animate"
+      >
+        <FieldGroup className="gap-4">
+          <AnimatedFormField>
+            <Field>
+              <FieldLabel htmlFor="sourceOfIncome" className="text-meristem-grey-400 dark:text-dark-200 font-light">
+                Source of Funds<span className="text-error">*</span>
+              </FieldLabel>
+              <FieldContent>
+                <FormSelect
+                  value={sourceOfIncomeValue}
+                  onValueChange={(val) => setValue("sourceOfIncome", val)}
+                  options={sourceOfIncomeOptions}
+                  placeholder="Select Option"
+                  isLoading={isSourceOfIncomeLoading}
+                  aria-invalid={!!errors.sourceOfIncome}
+                />
+                <FieldError errors={[errors.sourceOfIncome]} />
+              </FieldContent>
+            </Field>
+          </AnimatedFormField>
+
+          <AnimatedFormField>
+            <Field>
+              <FieldLabel htmlFor="occupation" className="text-meristem-grey-400 dark:text-dark-200 font-light">
+                Occupation<span className="text-error">*</span>
+              </FieldLabel>
+              <FieldContent>
+                <FormSelect
+                  value={occupationValue}
+                  onValueChange={(val) => setValue("occupation", val)}
+                  options={occupationsOptions}
+                  placeholder="Select your Occupation"
+                  isLoading={isOccupationsLoading}
+                  aria-invalid={!!errors.occupation}
+                />
+                <FieldError errors={[errors.occupation]} />
+              </FieldContent>
+            </Field>
+          </AnimatedFormField>
+
+          <AnimatedFormField>
+            <Field>
+              <FieldLabel htmlFor="employerName" className="text-meristem-grey-400 dark:text-dark-200 font-light">
+                Employer Name<span className="text-error">*</span>
+              </FieldLabel>
+              <FieldContent>
+                <Input
+                  id="employerName"
+                  type="text"
+                  placeholder="Enter Employer Name"
+                  aria-invalid={!!errors.employerName}
+                  {...register("employerName")}
+                />
+                <FieldError errors={[errors.employerName]} />
+              </FieldContent>
+            </Field>
+          </AnimatedFormField>
+
+          <motion.div variants={staggerItem}>
+            <Button
+              type="submit"
+              className="mt-2 h-12 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 disabled:opacity-100 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350"
+              disabled={isPending}
+            >
+              {isPending ? (
+                <>
+                  <Spinner className="size-4" />
+                  Creating Account...
+                </>
+              ) : (
+                "Create Account"
+              )}
+            </Button>
+          </motion.div>
+        </FieldGroup>
+      </motion.div>
+    </form>
+  );
+}
+
+export function SignUpForm() {
+  const router = useRouter();
+  const [currentStep, setCurrentStep] = useState(1);
+  const [step1Data, setStep1Data] = useState<Step1Data | null>(null);
+  const { mutate: signUp, isPending: isSignUpLoading } = useSignUp();
+  const { mutate: sendOtp, isPending: isSendingOtp } = useSendOtp(OtpType.EMAIL_VERIFICATION);
+  const setTempEmail = useAuthStore((state) => state.setTempEmail);
+  const setPasswordFlowType = useAuthStore((state) => state.setPasswordFlowType);
+
+  const handleStep1Complete = (data: Step1Data) => {
+    setStep1Data(data);
+    setCurrentStep(2);
+  };
+
+  const handleStep2Submit = (data: Step2FormValues) => {
+    if (!step1Data) return;
+
     signUp(
       {
-        bvn: data.bvn,
-        email: data.email,
-        firstName: data.firstName,
-        lastName: data.lastName,
-        phoneNumber: data.phoneNumber,
+        bvn: step1Data.bvn,
+        email: step1Data.email,
+        firstName: step1Data.firstName,
+        middleName: step1Data.middleName,
+        lastName: step1Data.lastName,
+        phoneNumber: step1Data.phoneNumber,
+        sourceOfIncome: data.sourceOfIncome,
+        occupation: data.occupation,
+        employerName: data.employerName,
+        referralCode: step1Data.referralCode || undefined,
       },
       {
         onSuccess: () => {
-          setTempEmail(data.email);
+          const email = step1Data.email;
+          setTempEmail(email);
           setPasswordFlowType("signup");
-
           sendOtp(
-            { recipient: data.email },
+            { recipient: email },
             {
               onSuccess: () => {
-                setTimeout(() => {
-                  router.push("/verify-otp");
-                }, 100);
+                router.push("/verify-otp");
               },
             }
           );
@@ -148,251 +542,44 @@ export function SignUpForm() {
     );
   };
 
-  const isPending = isBvnLoading || isSignUpLoading || isSendingOtp;
-
   return (
-    <AnimatedForm>
-      <form onSubmit={handleSubmit(onSubmit)}>
-        <FieldGroup>
-          <AnimatedFormField>
-            <Field>
-              <FieldLabel
-                htmlFor="bvn"
-                className="text-meristem-grey-400 dark:text-dark-200"
-              >
-                BVN<span className="text-error">*</span>
-              </FieldLabel>
-              <FieldContent>
-                <div className="relative">
-                  <Input
-                    id="bvn"
-                    type={showBvn ? "text" : "password"}
-                    inputMode="numeric"
-                    placeholder="Enter your BVN"
-                    aria-invalid={!!errors.bvn}
-                    className="pr-10"
-                    value={bvnValue}
-                    onChange={handleBvnChange}
-                    maxLength={11}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowBvn(!showBvn)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-meristem-grey-400 hover:text-meristem-grey-600 dark:text-meristem-grey-300 dark:hover:text-meristem-grey-200"
-                    aria-label={showBvn ? "Hide BVN" : "Show BVN"}
-                  >
-                    {showBvn ? (
-                      <EyeOff className="size-5" />
-                    ) : (
-                      <Eye className="size-5" />
-                    )}
-                  </button>
-                </div>
-                <FieldError errors={[errors.bvn]} />
-                {isBvnLoading && (
-                  <p className="mt-1 text-xs text-meristem-grey-300 dark:text-meristem-grey-400 flex items-center gap-1">
-                    <Spinner className="size-3" />
-                    Verifying BVN...
-                  </p>
-                )}
-              </FieldContent>
-            </Field>
-          </AnimatedFormField>
+    <FormPanel>
+      <div className="mb-6 space-y-4">
+        <h1 className="text-2xl font-semibold text-meristem-grey-700 dark:text-dark-50">
+          Create Your Profile
+        </h1>
+        <p className="text-sm font-light text-meristem-grey-400 dark:text-meristem-grey-300">
+          Create your one Meristem Account today!
+        </p>
 
-          <AnimatePresence>
-            {bvnVerified && (
-              <>
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.3 }}
-                >
-                  <Field>
-                    <FieldLabel
-                      htmlFor="firstName"
-                      className="text-meristem-grey-400 dark:text-dark-200"
-                    >
-                      First Name<span className="text-error">*</span>
-                    </FieldLabel>
-                    <FieldContent>
-                      <Input
-                        id="firstName"
-                        type="text"
-                        placeholder="First Name"
-                        aria-invalid={!!errors.firstName}
-                        disabled
-                        className="disabled:opacity-70 disabled:cursor-not-allowed"
-                        {...register("firstName")}
-                      />
-                      <FieldError errors={[errors.firstName]} />
-                    </FieldContent>
-                  </Field>
-                </motion.div>
+        <FormStepper totalSteps={TOTAL_STEPS} currentStep={currentStep} />
+      </div>
 
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.3, delay: 0.05 }}
-                >
-                  <Field>
-                    <FieldLabel
-                      htmlFor="lastName"
-                      className="text-meristem-grey-400 dark:text-dark-200"
-                    >
-                      Last Name<span className="text-error">*</span>
-                    </FieldLabel>
-                    <FieldContent>
-                      <Input
-                        id="lastName"
-                        type="text"
-                        placeholder="Last Name"
-                        aria-invalid={!!errors.lastName}
-                        disabled
-                        className="disabled:opacity-70 disabled:cursor-not-allowed"
-                        {...register("lastName")}
-                      />
-                      <FieldError errors={[errors.lastName]} />
-                    </FieldContent>
-                  </Field>
-                </motion.div>
+      {currentStep === 1 && (
+        <Step1Form
+          onComplete={handleStep1Complete}
+          defaultValues={step1Data || undefined}
+        />
+      )}
 
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.3, delay: 0.1 }}
-                >
-                  <Field>
-                    <FieldLabel
-                      htmlFor="email"
-                      className="text-meristem-grey-400 dark:text-dark-200"
-                    >
-                      Email Address<span className="text-error">*</span>
-                    </FieldLabel>
-                    <FieldContent>
-                      <Input
-                        id="email"
-                        type="email"
-                        placeholder="e.g johndoe@yopmail.com"
-                        aria-invalid={!!errors.email}
-                        {...register("email")}
-                      />
-                      <FieldError errors={[errors.email]} />
-                    </FieldContent>
-                  </Field>
-                </motion.div>
+      {currentStep === 2 && (
+        <Step2Form
+          onSubmit={handleStep2Submit}
+          isPending={isSignUpLoading || isSendingOtp}
+        />
+      )}
 
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.3, delay: 0.15 }}
-                >
-                  <Field>
-                    <FieldLabel
-                      htmlFor="phoneNumber"
-                      className="text-meristem-grey-400 dark:text-dark-200"
-                    >
-                      Phone Number<span className="text-error">*</span>
-                    </FieldLabel>
-                    <FieldContent>
-                      <Input
-                        id="phoneNumber"
-                        type="tel"
-                        placeholder="eg. 09098989876"
-                        aria-invalid={!!errors.phoneNumber}
-                        {...register("phoneNumber")}
-                      />
-                      <FieldError errors={[errors.phoneNumber]} />
-                    </FieldContent>
-                  </Field>
-                </motion.div>
-              </>
-            )}
-          </AnimatePresence>
-
-          <AnimatedFormField>
-            <Field>
-              <FieldLabel
-                htmlFor="referralCode"
-                className="text-meristem-grey-400 dark:text-dark-200"
-              >
-                Referral Code{" "}
-                <span className="text-meristem-grey-300 font-normal">
-                  (Optional)
-                </span>
-              </FieldLabel>
-              <FieldContent>
-                <Input
-                  id="referralCode"
-                  type="text"
-                  placeholder="e.g r73W9xd"
-                  aria-invalid={!!errors.referralCode}
-                  {...register("referralCode")}
-                />
-                <FieldError errors={[errors.referralCode]} />
-              </FieldContent>
-            </Field>
-          </AnimatedFormField>
-
-          <AnimatedFormField>
-            <Field>
-              <div className="flex items-start gap-3">
-                <Checkbox
-                  id="termsAccepted"
-                  checked={termsAccepted}
-                  onCheckedChange={(checked) =>
-                    setValue("termsAccepted", checked === true)
-                  }
-                  aria-invalid={!!errors.termsAccepted}
-                  className="mt-0.5 border-meristem-grey-300 dark:border-meristem-grey-600"
-                />
-                <Label
-                  htmlFor="termsAccepted"
-                  className="text-sm font-normal leading-relaxed text-meristem-grey-600 dark:text-meristem-grey-200 cursor-pointer"
-                >
-                  I agree to the{" "}
-                  <Link
-                    href="/terms"
-                    className="font-medium text-dark-green-200 hover:underline dark:text-dark-green-200"
-                  >
-                    Terms of Use
-                  </Link>
-                </Label>
-              </div>
-              {errors.termsAccepted && (
-                <FieldError errors={[errors.termsAccepted]} />
-              )}
-            </Field>
-          </AnimatedFormField>
-
-          <motion.div variants={staggerItem}>
-            <Button
-              type="submit"
-              className="mt-2 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350 disabled:opacity-100 h-12"
-              disabled={isPending || !bvnVerified}
-            >
-              {isSignUpLoading || isSendingOtp ? (
-                <>
-                  <Spinner className="size-4" />
-                  {isSendingOtp
-                    ? "Sending verification code..."
-                    : "Creating Account..."}
-                </>
-              ) : isBvnLoading ? (
-                <>
-                  <Spinner className="size-4" />
-                  Verifying...
-                </>
-              ) : (
-                "Create Your Account"
-              )}
-            </Button>
-          </motion.div>
-        </FieldGroup>
-      </form>
-    </AnimatedForm>
+      <div className="mt-4 text-center">
+        <p className="text-sm text-meristem-grey-400 dark:text-meristem-grey-300">
+          Already have an account?{" "}
+          <Link
+            href="/sign-in"
+            className="font-medium text-meristem-green hover:underline dark:text-dark-green-200"
+          >
+            Sign in
+          </Link>
+        </p>
+      </div>
+    </FormPanel>
   );
 }

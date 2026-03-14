@@ -20,7 +20,7 @@ export function OnboardingFooter({ variant = "default" }: OnboardingFooterProps)
       }`}
       {...footerReveal}
     >
-      <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
+      <div className="px-4 py-3 sm:px-6 sm:py-4">
         <div className="flex flex-col items-center justify-between gap-2 sm:gap-4 sm:flex-row">
           <p
             className={`text-xs sm:text-sm ${

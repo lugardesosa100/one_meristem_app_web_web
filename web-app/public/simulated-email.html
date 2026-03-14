@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meristem - Joint Account Invitation</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #f4f4f5;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .email-wrapper {
+      max-width: 600px;
+      margin: 40px auto;
+      background: #ffffff;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+    }
+    .email-header {
+      background: linear-gradient(135deg, #0a6e3a, #0d8a4a);
+      padding: 32px 40px;
+      text-align: center;
+    }
+    .email-header img {
+      height: 40px;
+    }
+    .email-header h1 {
+      color: #ffffff;
+      font-size: 18px;
+      font-weight: 500;
+      margin: 16px 0 0;
+      letter-spacing: 0.5px;
+    }
+    .email-body {
+      padding: 40px;
+    }
+    .email-body h2 {
+      color: #1a1a1a;
+      font-size: 22px;
+      font-weight: 600;
+      margin: 0 0 8px;
+    }
+    .email-body p {
+      color: #52525b;
+      font-size: 15px;
+      line-height: 1.7;
+      margin: 0 0 16px;
+    }
+    .highlight {
+      color: #0a6e3a;
+      font-weight: 600;
+    }
+    .cta-button {
+      display: inline-block;
+      background: #0a6e3a;
+      color: #ffffff !important;
+      text-decoration: none;
+      padding: 14px 32px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      margin: 16px 0 24px;
+      transition: background 0.2s;
+    }
+    .cta-button:hover {
+      background: #085a30;
+    }
+    .divider {
+      border: none;
+      border-top: 1px solid #e4e4e7;
+      margin: 24px 0;
+    }
+    .steps {
+      background: #f9fafb;
+      border-radius: 8px;
+      padding: 20px 24px;
+      margin: 16px 0;
+    }
+    .steps h3 {
+      color: #1a1a1a;
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0 0 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .steps ol {
+      color: #52525b;
+      font-size: 14px;
+      line-height: 1.8;
+      margin: 0;
+      padding-left: 20px;
+    }
+    .email-footer {
+      padding: 24px 40px;
+      background: #f9fafb;
+      text-align: center;
+    }
+    .email-footer p {
+      color: #a1a1aa;
+      font-size: 12px;
+      margin: 0 0 4px;
+    }
+    .email-footer a {
+      color: #0a6e3a;
+      text-decoration: none;
+    }
+    .config-section {
+      max-width: 600px;
+      margin: 24px auto;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 24px 40px;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+    }
+    .config-section h3 {
+      color: #1a1a1a;
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0 0 16px;
+    }
+    .config-section label {
+      display: block;
+      color: #52525b;
+      font-size: 14px;
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+    .config-section input {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid #d4d4d8;
+      border-radius: 6px;
+      font-size: 14px;
+      margin-bottom: 16px;
+      box-sizing: border-box;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .config-section input:focus {
+      border-color: #0a6e3a;
+    }
+    .config-section button {
+      background: #0a6e3a;
+      color: #ffffff;
+      border: none;
+      padding: 10px 24px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .config-section button:hover {
+      background: #085a30;
+    }
+  </style>
+</head>
+<body>
+  <!-- Configuration panel to set the secondary holder's email -->
+  <div class="config-section">
+    <h3>📧 Simulate Email Invitation</h3>
+    <label for="secondaryEmail">Secondary holder's email address:</label>
+    <input
+      type="email"
+      id="secondaryEmail"
+      placeholder="e.g. jane.doe@example.com"
+    />
+    <button onclick="updateEmail()">Update Email Preview</button>
+  </div>
+
+  <!-- Simulated email -->
+  <div class="email-wrapper">
+    <div class="email-header">
+      <h1>MERISTEM</h1>
+    </div>
+    <div class="email-body">
+      <h2>You've Been Invited! 🎉</h2>
+      <p>
+        Hello,
+      </p>
+      <p>
+        You have been added as a <span class="highlight">secondary account holder</span>
+        on a joint investment account at Meristem. The primary account holder has
+        registered your email <span class="highlight" id="displayEmail">secondary@example.com</span>
+        as the secondary holder.
+      </p>
+      <p>
+        To complete your account setup, click the button below. You'll be asked to
+        verify your email with a one-time code and create a password.
+      </p>
+
+      <div style="text-align: center;">
+        <a id="ctaLink" class="cta-button" href="#">
+          Complete Account Setup →
+        </a>
+      </div>
+
+      <div class="steps">
+        <h3>What to expect</h3>
+        <ol>
+          <li>Click the button above to open the verification page</li>
+          <li>A verification code will be sent to your email automatically</li>
+          <li>Enter the code to verify your identity</li>
+          <li>Create a secure password for your account</li>
+          <li>Sign in and start managing your joint account</li>
+        </ol>
+      </div>
+
+      <hr class="divider" />
+
+      <p style="font-size: 13px; color: #71717a;">
+        If you did not expect this invitation, you can safely ignore this email.
+        If you have questions, please contact our support team.
+      </p>
+    </div>
+    <div class="email-footer">
+      <p>Copyright 2025 @OneMeristem</p>
+      <p>
+        <a href="#">Privacy Policy</a> · <a href="#">Terms & Conditions</a>
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_EMAIL = 'secondary@example.com';
+    const APP_BASE_URL = window.location.origin;
+
+    function buildLink(email) {
+      const encodedEmail = encodeURIComponent(email);
+      return `${APP_BASE_URL}/verify-otp?email=${encodedEmail}&flow=secondary-joint-account`;
+    }
+
+    function updateEmail() {
+      const input = document.getElementById('secondaryEmail');
+      const email = input.value.trim();
+      if (!email) return;
+
+      document.getElementById('displayEmail').textContent = email;
+      document.getElementById('ctaLink').href = buildLink(email);
+    }
+
+    // Initialize with default
+    document.getElementById('ctaLink').href = buildLink(DEFAULT_EMAIL);
+  </script>
+</body>
+</html>

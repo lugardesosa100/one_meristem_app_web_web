@@ -23,17 +23,14 @@ export default function OnboardingLayout({
       <div className="absolute inset-0 z-[1] bg-black/10" />
 
       <div className="relative z-10 flex flex-1 flex-col">
-        <OnboardingLayoutClient>{children}</OnboardingLayoutClient>
+        <OnboardingLayoutClient footer={<OnboardingFooter variant="overlay" />}>
+          {children}
+        </OnboardingLayoutClient>
 
         <ThemeToggle />
       </div>
 
       <ChatButton />
-
-      <div className="w-2/3 self-center pb-4">
-        <OnboardingFooter variant="overlay" />
-
-      </div>
     </div>
   );
 }
