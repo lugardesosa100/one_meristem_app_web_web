@@ -127,6 +127,7 @@ export function SetPasswordForm() {
   const isForgotPasswordFlow = passwordFlowType === "forgot-password";
   const isJointAccountFlow = passwordFlowType === "joint-account";
   const isSecondaryJointAccountFlow = passwordFlowType === "secondary-joint-account";
+  const isExistingCustomerFlow = passwordFlowType === "existing-customer";
 
   const {
     register,
@@ -157,10 +158,14 @@ export function SetPasswordForm() {
     if (!tempEmail) {
       const errorMessage = isForgotPasswordFlow
         ? "Email not found. Please start the password reset process again."
-        : "Email not found. Please sign up again.";
+        : isExistingCustomerFlow
+          ? "Email not found. Please verify your account again."
+          : "Email not found. Please sign up again.";
       const redirectPath = isForgotPasswordFlow
         ? "/forgot-password"
-        : "/sign-up";
+        : isExistingCustomerFlow
+          ? "/existing-customer"
+          : "/sign-up";
 
       toast.error(errorMessage);
       router.push(redirectPath);
@@ -181,11 +186,13 @@ export function SetPasswordForm() {
         }
       );
     } else {
-      const passwordSetType = isSecondaryJointAccountFlow
-        ? PasswordSetType.SECONDARY
-        : isJointAccountFlow
-          ? PasswordSetType.PRIMARY
-          : PasswordSetType.INDIVIDUAL;
+      const passwordSetType = isExistingCustomerFlow
+        ? PasswordSetType.EXISTING
+        : isSecondaryJointAccountFlow
+          ? PasswordSetType.SECONDARY
+          : isJointAccountFlow
+            ? PasswordSetType.PRIMARY
+            : PasswordSetType.INDIVIDUAL;
 
       setPassword(
         {
@@ -204,20 +211,22 @@ export function SetPasswordForm() {
     }
   };
 
-  const fallbackDescription = isSecondaryJointAccountFlow
-    ? "Your account has been set up successfully. You can now sign in to access the joint account."
-    : isJointAccountFlow
-      ? "Your joint account has been successfully created. Both holders can now access and manage it."
-      : "Your account has been successfully created. You can now access your dashboard.";
+  const fallbackDescription = isExistingCustomerFlow
+    ? "Your password has been created successfully."
+    : isSecondaryJointAccountFlow
+      ? "Your account has been set up successfully. You can now sign in to access the joint account."
+      : isJointAccountFlow
+        ? "Your joint account has been successfully created. Both holders can now access and manage it."
+        : "Your account has been successfully created. You can now access your dashboard.";
 
   return (
     <>
       <form onSubmit={handleSubmit(onSubmit)}>
         <div className="mb-6">
           <h1 className="text-2xl font-medium text-meristem-grey-650 dark:text-dark-50">
-            {isForgotPasswordFlow ? "Reset your Password" : "Set your Password"}
+            {isForgotPasswordFlow ? "Set a New Password" : "Set your Password"}
           </h1>
-          <p className="mt-1 text-sm text-meristem-grey-200 dark:text-meristem-grey-300">
+          <p className="mt-1 text-sm font-light text-meristem-grey-425 dark:text-meristem-grey-300">
             Create a strong password to secure your account
           </p>
         </div>
@@ -229,7 +238,7 @@ export function SetPasswordForm() {
                 htmlFor="password"
                 className="text-meristem-grey-425 font-light dark:text-dark-200"
               >
-                Password
+                {isForgotPasswordFlow ? "New Password" : "Password"}
               </FieldLabel>
               <FieldContent>
                 <PasswordInput
@@ -299,8 +308,9 @@ export function SetPasswordForm() {
 
       <SuccessModal
         open={showSuccessModal}
-        title="Congratulations"
+        title={isExistingCustomerFlow ? "Success!" : "Congratulations"}
         description={successMessage || fallbackDescription}
+        buttonText={isExistingCustomerFlow ? "Sign In" : "Continue"}
         onContinue={() => {
           setShowSuccessModal(false);
           router.push("/sign-in");

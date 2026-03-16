@@ -14,6 +14,8 @@ interface OnboardingContextValue {
   setLeftContent: (content: ReactNode | null) => void;
   formSide: FormSide;
   setFormSide: (side: FormSide) => void;
+  hideFooter: boolean;
+  setHideFooter: (hide: boolean) => void;
 }
 
 const OnboardingContext = createContext<OnboardingContextValue | null>(null);
@@ -31,13 +33,14 @@ export function useOnboardingContext() {
 export function OnboardingLayoutClient({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   const [leftContent, setLeftContent] = useState<ReactNode | null>(null);
   const [formSide, setFormSide] = useState<FormSide>("right");
+  const [hideFooter, setHideFooter] = useState(false);
 
   return (
-    <OnboardingContext.Provider value={{ leftContent, setLeftContent, formSide, setFormSide }}>
+    <OnboardingContext.Provider value={{ leftContent, setLeftContent, formSide, setFormSide, hideFooter, setHideFooter }}>
       {leftContent === null && formSide === "right" && (
         <div className="relative z-10 flex flex-1 flex-col w-full">
           {children}
-          {footer && <div className="w-full px-4 pb-4">{footer}</div>}
+          {!hideFooter && footer && <div className="w-full px-4 pb-4">{footer}</div>}
         </div>
       )}
 

@@ -96,6 +96,7 @@ export interface SignInPayload {
 export interface SendOtpPayload {
   recipient: string;
   otpType: OtpType;
+  messageMedium?: number;
 }
 
 export interface SendOtpResponse {
@@ -184,6 +185,24 @@ export interface CreatePinResponse {
     message: string;
   };
   metadata: Record<string, unknown>;
+}
+
+export interface ExistingCustomerPayload {
+  idNumber: string;
+}
+
+export interface ExistingCustomerResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    id: number;
+    accountId: string;
+    customerId: string;
+    accountName: string;
+    role: number;
+    mandateType: number;
+  };
 }
 
 export interface DropdownOption {
@@ -339,7 +358,7 @@ export const authApi = {
       {
         otpType: payload.otpType,
         recipient: payload.recipient,
-        messageMedium: 1,
+        messageMedium: payload.messageMedium ?? 1,
       }
     );
 
@@ -482,6 +501,20 @@ export const authApi = {
 
     const response = await axiosInstance.post<JointAccountResponse>(
       "users/base/joint",
+      payload
+    );
+
+    return response.data;
+  },
+
+  async queryExistingUser(payload: ExistingCustomerPayload): Promise<ExistingCustomerResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.post<ExistingCustomerResponse>(
+      "users/base/query-existing",
       payload
     );
 

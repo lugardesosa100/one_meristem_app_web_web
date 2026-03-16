@@ -3,7 +3,12 @@
 import {
   CollapsibleCard,
   NonCollapsibleCard,
+  ExistingCustomerCard,
 } from "@/components/ui/action-cards";
+import {
+  CookieSettings,
+  useCookieConsent,
+} from "@/components/ui/cookie-settings";
 import {
   logoReveal,
   questionBarReveal,
@@ -14,6 +19,8 @@ import { motion } from "motion/react";
 import Image from "next/image";
 
 export function CustomerPreferencePage() {
+  const { showCookieSettings, setShowCookieSettings } = useCookieConsent();
+
   return (
     <div className="flex flex-1 flex-col items-center px-5 py-8 sm:px-10 lg:px-16 lg:py-10">
       <motion.div className="self-start" {...logoReveal}>
@@ -57,9 +64,26 @@ export function CustomerPreferencePage() {
             ]}
           />
           <NonCollapsibleCard title="Login to Account" href="/sign-in" />
-          <NonCollapsibleCard title="Existing Customer" href="/sign-in" />
+          <ExistingCustomerCard
+            title="Existing Customer"
+            options={[
+              {
+                label: "MeriTrade",
+                href: "/existing-customer?platform=meritrade",
+              },
+              {
+                label: "WealthBuddy",
+                href: "/existing-customer?platform=wealthbuddy",
+              },
+            ]}
+          />
         </motion.div>
       </div>
+
+      <CookieSettings
+        open={showCookieSettings}
+        onOpenChange={setShowCookieSettings}
+      />
     </div>
   );
 }

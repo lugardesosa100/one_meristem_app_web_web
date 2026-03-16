@@ -41,9 +41,12 @@ export function VerifyOtpForm({ skipAnimatedWrapper = false }: { skipAnimatedWra
   const isSignUpFlow = passwordFlowType === "signup";
   const isJointAccountFlow = passwordFlowType === "joint-account";
   const isSecondaryJointAccountFlow = passwordFlowType === "secondary-joint-account";
+  const isExistingCustomerFlow = passwordFlowType === "existing-customer";
   const isCreatePasswordFlow = isSignUpFlow || isJointAccountFlow || isSecondaryJointAccountFlow;
 
-  const otpType = isSecondaryJointAccountFlow
+  const otpType = isExistingCustomerFlow
+    ? OtpType.EXISTING_EMAIL_VERIFICATION
+    : isSecondaryJointAccountFlow
     ? OtpType.SECONDARY_EMAIL_VERIFICATION
     : isJointAccountFlow
       ? OtpType.JOINT_EMAIL_VERIFICATION
@@ -72,6 +75,7 @@ export function VerifyOtpForm({ skipAnimatedWrapper = false }: { skipAnimatedWra
   const isOtpComplete = otp.length === 4;
 
   const getRedirectPath = () => {
+    if (isExistingCustomerFlow) return "/existing-customer";
     if (isJointAccountFlow) return "/joint-account";
     if (isSecondaryJointAccountFlow) return "/sign-in";
     return isSignUpFlow ? "/sign-up" : "/forgot-password";

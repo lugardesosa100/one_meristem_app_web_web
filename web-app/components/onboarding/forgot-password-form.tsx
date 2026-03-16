@@ -16,8 +16,9 @@ import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { AnimatedForm, AnimatedFormField } from "./animated-form";
+import { AnimatedFormField } from "./animated-form";
 import { staggerItem } from "./animation-variants";
+import { FormPanel } from "./form-panel";
 
 const forgotPasswordSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -51,22 +52,31 @@ export function ForgotPasswordForm() {
   };
 
   return (
-    <AnimatedForm>
+    <FormPanel>
+      <div className="mb-6 space-y-2">
+        <h1 className="text-2xl font-medium text-meristem-grey-650 dark:text-dark-50">
+          Forgot Password
+        </h1>
+        <p className="text-sm font-light text-meristem-grey-425 dark:text-meristem-grey-300">
+          Enter your email address to receive a password reset link
+        </p>
+      </div>
+
       <form onSubmit={handleSubmit(onSubmit)}>
         <FieldGroup>
           <AnimatedFormField>
             <Field>
               <FieldLabel
                 htmlFor="email"
-                className="text-meristem-grey-400 dark:text-dark-200"
+                className="text-meristem-grey-400 dark:text-dark-200 font-light"
               >
-                Email Address<span className="text-error">*</span>
+                Email Address
               </FieldLabel>
               <FieldContent>
                 <Input
                   id="email"
                   type="email"
-                  placeholder="e.g imehusoro@yopmail.com"
+                  placeholder="Enter your email address"
                   aria-invalid={!!errors.email}
                   {...register("email")}
                 />
@@ -93,6 +103,6 @@ export function ForgotPasswordForm() {
           </motion.div>
         </FieldGroup>
       </form>
-    </AnimatedForm>
+    </FormPanel>
   );
 }

@@ -4,6 +4,8 @@ import {
   BvnQueryResponse,
   CreatePinPayload,
   CreatePinResponse,
+  ExistingCustomerPayload,
+  ExistingCustomerResponse,
   JointAccountPayload,
   JointAccountResponse,
   OccupationsResponse,
@@ -130,13 +132,13 @@ export const useResetPassword = (): UseMutationResult<
   });
 };
 
-export const useSendOtp = (otpType: OtpType): UseMutationResult<
+export const useSendOtp = (otpType: OtpType, messageMedium?: number): UseMutationResult<
   SendOtpResponse,
   ApiError,
-  Omit<SendOtpPayload, "otpType">
+  Omit<SendOtpPayload, "otpType" | "messageMedium">
 > => {
-  return useMutation<SendOtpResponse, ApiError, Omit<SendOtpPayload, "otpType">>({
-    mutationFn: (payload) => authApi.sendOtp({ ...payload, otpType }),
+  return useMutation<SendOtpResponse, ApiError, Omit<SendOtpPayload, "otpType" | "messageMedium">>({
+    mutationFn: (payload) => authApi.sendOtp({ ...payload, otpType, messageMedium }),
     onSuccess: (data) => {
       toast.success(data.message);
     },
@@ -152,8 +154,12 @@ export const useVerifyOtp = (otpType: OtpType): UseMutationResult<
   ApiError,
   Omit<VerifyOtpPayload, "otpType">
 > => {
+  const verifyFn = otpType === OtpType.PASSWORD_RESET
+    ? authApi.verifyOtp
+    : authApi.verifyEmail;
+
   return useMutation<VerifyOtpResponse, ApiError, Omit<VerifyOtpPayload, "otpType">>({
-    mutationFn: (payload) => authApi.verifyEmail({ ...payload, otpType }),
+    mutationFn: (payload) => verifyFn({ ...payload, otpType }),
     onSuccess: (data) => {
       toast.success(data.data.message);
     },
@@ -192,7 +198,7 @@ export const useVerifyPasswordResetOtp = (): UseMutationResult<
   Omit<VerifyOtpPayload, "otpType">
 > => {
   return useMutation<VerifyOtpResponse, ApiError, Omit<VerifyOtpPayload, "otpType">>({
-    mutationFn: (payload) => authApi.verifyEmail({ ...payload, otpType: OtpType.PASSWORD_RESET }),
+    mutationFn: (payload) => authApi.verifyOtp({ ...payload, otpType: OtpType.PASSWORD_RESET }),
     onSuccess: (data) => {
       toast.success(data.data.message);
     },
@@ -245,6 +251,20 @@ export const useJointAccount = (): UseMutationResult<
     onSuccess: (data) => {
       toast.success(data.message);
     },
+    onError: (error) => {
+      const apiError = handleApiError(error);
+      toast.error(apiError.message);
+    },
+  });
+};
+
+export const useQueryExistingUser = (): UseMutationResult<
+  ExistingCustomerResponse,
+  ApiError,
+  ExistingCustomerPayload
+> => {
+  return useMutation<ExistingCustomerResponse, ApiError, ExistingCustomerPayload>({
+    mutationFn: authApi.queryExistingUser,
     onError: (error) => {
       const apiError = handleApiError(error);
       toast.error(apiError.message);
