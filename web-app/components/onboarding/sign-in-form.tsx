@@ -84,10 +84,10 @@ export function SignInForm() {
             if (!userData.pinSet) {
               router.push("/create-pin");
             } else {
-              router.push("/mwml");
+              router.push("/landing");
             }
           } catch {
-            router.push("/mwml");
+            router.push("/landing");
           }
         },
       }

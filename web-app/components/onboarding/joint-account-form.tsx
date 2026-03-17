@@ -172,7 +172,7 @@ function HolderForm({
       <FieldGroup className="gap-4">
         <AnimatedFormField>
           <Field>
-            <FieldLabel htmlFor="bvn" className="text-meristem-grey-400 dark:text-dark-200 font-light">
+            <FieldLabel htmlFor="bvn" className="text-meristem-grey-400 gap-1 dark:text-dark-200 font-light">
               BVN<span className="text-error">*</span>
             </FieldLabel>
             <FieldContent>
@@ -442,7 +442,7 @@ function HolderForm({
         <motion.div variants={staggerItem}>
           <Button
             type="submit"
-            className="mt-2 h-12 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 disabled:opacity-100 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350"
+            className="mt-2 h-12 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-175 disabled:opacity-100 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350"
             disabled={isBvnLoading || !bvnVerified}
           >
             {isBvnLoading ? (
@@ -568,7 +568,7 @@ function MandateForm({ onSubmit: onFormSubmit, isPending, initialTermsAccepted }
         <motion.div variants={staggerItem}>
           <Button
             type="submit"
-            className="mt-2 h-12 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 disabled:opacity-100 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350"
+            className="mt-2 h-12 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-175 disabled:opacity-100 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350"
             disabled={isPending || !termsAccepted || !indemnityAccepted}
           >
             {isPending ? (

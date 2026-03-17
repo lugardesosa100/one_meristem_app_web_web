@@ -156,7 +156,7 @@ function Step1Form({
       <FieldGroup className="gap-4">
         <AnimatedFormField>
           <Field>
-            <FieldLabel htmlFor="bvn" className="text-meristem-grey-400 dark:text-dark-200 font-light">
+            <FieldLabel htmlFor="bvn" className="text-meristem-grey-400 gap-1 dark:text-dark-200 font-light">
               BVN<span className="text-error">*</span>
             </FieldLabel>
             <FieldContent>
@@ -359,7 +359,7 @@ function Step1Form({
         <motion.div variants={staggerItem}>
           <Button
             type="submit"
-            className="mt-2 h-12 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 disabled:opacity-100 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350"
+            className="mt-2 h-12 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-175 disabled:opacity-100 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350"
             disabled={isBvnLoading || !bvnVerified}
           >
             {isBvnLoading ? (
@@ -545,7 +545,7 @@ export function SignUpForm() {
   return (
     <FormPanel>
       <div className="mb-6 space-y-4">
-        <h1 className="text-2xl font-semibold text-meristem-grey-700 dark:text-dark-50">
+        <h1 className="text-2xl font-medium text-meristem-grey-700 dark:text-dark-50">
           Create Your Profile
         </h1>
         <p className="text-sm font-light text-meristem-grey-400 dark:text-meristem-grey-300">
@@ -570,11 +570,11 @@ export function SignUpForm() {
       )}
 
       <div className="mt-4 text-center">
-        <p className="text-sm text-meristem-grey-400 dark:text-meristem-grey-300">
+        <p className="text-sm font-light text-meristem-grey-425 dark:text-meristem-grey-300">
           Already have an account?{" "}
           <Link
             href="/sign-in"
-            className="font-medium text-meristem-green hover:underline dark:text-dark-green-200"
+            className="font-normal text-meristem-green hover:underline dark:text-dark-green-200"
           >
             Sign in
           </Link>

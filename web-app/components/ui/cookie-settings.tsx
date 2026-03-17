@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import { ChevronDown, X } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "motion/react";
 
 const COOKIE_CONSENT_KEY = "cookie_consent";
@@ -269,10 +269,17 @@ function CookieCategoryItem({
   return (
     <div className="rounded-xl border border-meristem-grey-150 bg-meristem-grey-75 transition-colors">
       {/* Row */}
-      <button
-        type="button"
+      <div
+        role="button"
+        tabIndex={0}
         onClick={onExpandToggle}
-        className="flex w-full items-center gap-2.5 px-3.5 py-3 sm:gap-3 sm:px-5 sm:py-4"
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onExpandToggle();
+          }
+        }}
+        className="flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-3 sm:gap-3 sm:px-5 sm:py-4"
       >
         <ChevronDown
           className={cn(
@@ -300,7 +307,7 @@ function CookieCategoryItem({
             />
           </div>
         )}
-      </button>
+      </div>
 
       {/* Description */}
       <AnimatePresence initial={false}>
@@ -324,11 +331,19 @@ function CookieCategoryItem({
 
 /* ─── Helper hook: auto-show popup if no consent stored ───────────── */
 
+const subscribeNoop = () => () => {};
+const getHasConsent = () => getStoredPreferences() !== null;
+const getServerSnapshot = () => true; // assume consent on server to avoid showing popup during SSR
+
 export function useCookieConsent() {
-  const [showCookieSettings, setShowCookieSettings] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return getStoredPreferences() === null;
-  });
+  const hasConsent = useSyncExternalStore(subscribeNoop, getHasConsent, getServerSnapshot);
+  const [dismissed, setDismissed] = useState(false);
+
+  const showCookieSettings = !hasConsent && !dismissed;
+
+  const setShowCookieSettings = useCallback((open: boolean) => {
+    if (!open) setDismissed(true);
+  }, []);
 
   return { showCookieSettings, setShowCookieSettings } as const;
 }

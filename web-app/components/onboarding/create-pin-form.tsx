@@ -201,7 +201,7 @@ export function CreatePinForm() {
         }
         onContinue={() => {
           setShowSuccessModal(false);
-          router.push("/mwml");
+          router.push("/landing");
         }}
       />
     </>

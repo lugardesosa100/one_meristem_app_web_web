@@ -152,7 +152,7 @@ export function OnboardingLayoutClient({ children, footer }: { children: ReactNo
               className="flex w-full flex-col lg:w-[40%]"
               {...slideInLeft}
             >
-              <div className="flex flex-1 flex-col overflow-y-auto px-4 py-4 lg:px-8 lg:py-12">
+              <div className="flex flex-1 flex-col overflow-y-auto px-4 py-4 lg:px-8 lg:py-4">
                 <motion.div
                   className="flex w-full flex-1 flex-col"
                   initial={{ opacity: 0, y: 20 }}
@@ -165,7 +165,7 @@ export function OnboardingLayoutClient({ children, footer }: { children: ReactNo
             </motion.div>
 
             <motion.div
-              className="relative hidden flex-1 flex-col justify-between p-8 lg:flex lg:p-12"
+              className="relative hidden flex-1 flex-col justify-between p-4 lg:flex"
               {...slideInRight}
             >
               <div className="flex w-full items-center justify-between">

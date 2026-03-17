@@ -172,7 +172,7 @@ export function VerifyOtpForm({ skipAnimatedWrapper = false }: { skipAnimatedWra
           <motion.div variants={staggerItem}>
             <Button
               type="submit"
-              className="mt-2 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350 disabled:opacity-100 h-12"
+              className="mt-2 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-175 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350 disabled:opacity-100 h-12"
               disabled={isPending || !isOtpComplete}
             >
               {isPending ? (
@@ -188,7 +188,7 @@ export function VerifyOtpForm({ skipAnimatedWrapper = false }: { skipAnimatedWra
 
           {isCreatePasswordFlow && !isSecondaryJointAccountFlow && (
             <motion.div
-              className="text-center text-sm text-meristem-grey-400 dark:text-meristem-grey-300"
+              className="text-center font-light text-sm text-meristem-grey-400 dark:text-meristem-grey-300"
               variants={staggerItem}
             >
               <p>
@@ -196,7 +196,7 @@ export function VerifyOtpForm({ skipAnimatedWrapper = false }: { skipAnimatedWra
                 <button
                   type="button"
                   onClick={() => router.push("/change-email")}
-                  className="font-medium text-meristem-green hover:underline dark:text-dark-green-200"
+                  className="font-normal text-meristem-green hover:underline dark:text-dark-green-200"
                 >
                   Change here
                 </button>
