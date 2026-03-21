@@ -18,7 +18,7 @@ on:
     paths:
       - 'web-app/**'
       - 'charts/**'
-      - '.github/workflows/ci-stag.yaml'
+      #- '.github/workflows/Stag_CI_PR.yml'
 
 env:
   HELM_WEB_REPO_PATH: charts/mobile-web
@@ -102,7 +102,7 @@ jobs:
 
   # =====================================================
   # JOB 2: Test — runs in parallel with helm_lint
-  # ESLint, Jest, npm audit — matching dev CI pattern
+  # ESLint, Jest, npm audit 
   # Gated by webapp_changed
   # =====================================================
   test:
@@ -111,6 +111,11 @@ jobs:
     environment: stag
     needs: detect_changes
     if: needs.detect_changes.outputs.webapp_changed == 'true'
+    permissions:
+      contents: read
+      security-events: write
+      pull-requests: write
+      actions: read
 
     steps:
       - name: Checkout Code
@@ -227,6 +232,74 @@ jobs:
           echo "| Critical | ${{ steps.audit.outputs.audit_critical }} |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "> All checks are reported — none block the pipeline yet. Tighten gates once baseline is clean."
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "> Enterprise scans (CodeQL for JavaScript, Secret Scanning) are commented out — uncomment when GitHub Enterprise is activated."
+
+      # =======================================================
+      # ENTERPRISE CODE SCANS — uncomment when GitHub Enterprise
+      # is activated. These steps are preserved and ready.
+      # Both require GitHub Advanced Security to be enabled
+      # on the repository under Security settings.
+      # =======================================================
+
+      # -------------------------------------------------------
+      # Secret Scanning — GitHub Advanced Security
+      # Scans the entire repository for accidentally committed
+      # secrets, API keys, tokens and credentials.
+      # -------------------------------------------------------
+      # - name: Secret Scanning
+      #   uses: github/secret-scanning-action@v1
+
+      # -------------------------------------------------------
+      # License Compliance Check
+      # -------------------------------------------------------
+      # - name: License Compliance Check
+      #   run: |
+      #     echo "Checking dependency licenses..."
+      #     npx license-checker --summary
+
+      # - name: Generate License Report
+      #   run: |
+      #     npx license-checker --json > license-report.json || true
+
+      # - name: Upload License Report
+      #   uses: actions/upload-artifact@v4
+      #   with:
+      #     name: license-compliance-report
+      #     path: license-report.json
+
+      # -------------------------------------------------------
+      # CodeQL Static Analysis — GitHub Advanced Security
+      # Deep semantic code analysis for JavaScript/TypeScript
+      # (Next.js). Results appear in the Security tab.
+      # Language is 'javascript' — covers both JS and TS files
+      # -------------------------------------------------------
+      # - name: Initialize CodeQL
+      #   uses: github/codeql-action/init@v3
+      #   with:
+      #     languages: javascript
+      #   env:
+      #     CODEQL_DEBUG: true
+
+      # - name: Perform CodeQL Analysis
+      #   uses: github/codeql-action/analyze@v3
+      #   with:
+      #     category: "/language:javascript"
+
+      # - name: Convert CodeQL SARIF to HTML
+      #   if: always()
+      #   run: |
+      #     mkdir -p codeql-html
+      #     npx @microsoft/sarif-multitool transform codeql-results/javascript.sarif \
+      #       --output codeql-html/codeql-report.html --format HTML
+
+      # - name: Upload CodeQL HTML Report
+      #   if: always()
+      #   uses: actions/upload-artifact@v4
+      #   with:
+      #     name: codeql-html-report
+      #     path: codeql-html/codeql-report.html
+      #     retention-days: 2
 
   # =====================================================
   # JOB 3: Helm Lint — runs in parallel with test
