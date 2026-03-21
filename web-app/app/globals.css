@@ -80,6 +80,7 @@
   /* MSBL Green */
   --color-msbl-green: #28b67a;
   --color-msbl-green-50: #eaf8f2;
+  --color-msbl-green-75: #16A34A;
   --color-msbl-green-100: #dff4eb;
   --color-msbl-green-200: #bce8d6;
   --color-msbl-green-250: #338363;
@@ -231,6 +232,7 @@
   --color-dark-600: #1b2521;
   --color-dark-650: #191919;
   --color-dark-700: #181818;
+  --color-dark-750: #19191B;
   --color-dark-800: #0f0e13;
 
   /* Dark Mode Green Accents */

@@ -187,6 +187,22 @@ export interface CreatePinResponse {
   metadata: Record<string, unknown>;
 }
 
+export interface VerifyPinPayload {
+  pin: string;
+  userId: number;
+}
+
+export interface VerifyPinResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    message: string;
+    success: boolean;
+  };
+  metadata: Record<string, unknown>;
+}
+
 export interface ExistingCustomerPayload {
   idNumber: string;
 }
@@ -515,6 +531,15 @@ export const authApi = {
 
     const response = await axiosInstance.post<ExistingCustomerResponse>(
       "users/base/query-existing",
+      payload
+    );
+
+    return response.data;
+  },
+
+  async verifyPin(payload: VerifyPinPayload): Promise<VerifyPinResponse> {
+    const response = await axiosInstance.put<VerifyPinResponse>(
+      "users/base/verify-pin",
       payload
     );
 

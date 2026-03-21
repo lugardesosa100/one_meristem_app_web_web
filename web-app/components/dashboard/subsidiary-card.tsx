@@ -10,6 +10,7 @@ interface SubsidiaryCardProps {
   href: string;
   icon: ReactNode;
   bgColor: string;
+  onNavigate?: (href: string) => void;
 }
 
 export function SubsidiaryCard({
@@ -18,7 +19,11 @@ export function SubsidiaryCard({
   href,
   icon,
   bgColor,
+  onNavigate,
 }: SubsidiaryCardProps) {
+  const linkClassName =
+    "flex items-center justify-between border-meristem-grey-650 pt-3 text-sm font-normal text-meristem-grey-650 transition-colors hover:text-meristem-grey-700 dark:border-meristem-grey-700 dark:text-meristem-grey-300 dark:hover:text-white";
+
   return (
     <div className="flex flex-col overflow-hidden rounded-lg border border-neutral-350 bg-white dark:border-meristem-grey-700 dark:bg-dark-700">
       <div
@@ -36,13 +41,17 @@ export function SubsidiaryCard({
           {description}
         </p>
 
-        <Link
-          href={href}
-          className="flex items-center justify-between border-meristem-grey-650 pt-3 text-sm font-normal text-meristem-grey-650 transition-colors hover:text-meristem-grey-700 dark:border-meristem-grey-700 dark:text-meristem-grey-300 dark:hover:text-white"
-        >
-          Learn More
-          <ChevronRight className="size-4 text-meristem-grey-650" />
-        </Link>
+        {onNavigate ? (
+          <button onClick={() => onNavigate(href)} className={linkClassName}>
+            Learn More
+            <ChevronRight className="size-4 text-meristem-grey-650" />
+          </button>
+        ) : (
+          <Link href={href} className={linkClassName}>
+            Learn More
+            <ChevronRight className="size-4 text-meristem-grey-650" />
+          </Link>
+        )}
       </div>
     </div>
   );

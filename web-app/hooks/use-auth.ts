@@ -24,6 +24,8 @@ import {
   UpdateEmailResponse,
   VerifyOtpPayload,
   VerifyOtpResponse,
+  VerifyPinPayload,
+  VerifyPinResponse,
 } from "@/lib/api/auth";
 import { OtpType } from "@/lib/enums";
 import { useAuthStore } from "@/store";
@@ -298,6 +300,20 @@ export const useCreatePin = (): UseMutationResult<
     onSuccess: (data) => {
       toast.success(data.data.message);
     },
+    onError: (error) => {
+      const apiError = handleApiError(error);
+      toast.error(apiError.message);
+    },
+  });
+};
+
+export const useVerifyPin = (): UseMutationResult<
+  VerifyPinResponse,
+  ApiError,
+  VerifyPinPayload
+> => {
+  return useMutation<VerifyPinResponse, ApiError, VerifyPinPayload>({
+    mutationFn: authApi.verifyPin,
     onError: (error) => {
       const apiError = handleApiError(error);
       toast.error(apiError.message);
