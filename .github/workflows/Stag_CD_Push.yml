@@ -3,7 +3,7 @@
 # Next.js | Dockerfile build | self-hosted runner
 # Repo: one_meristem_app_web_web
 # =====================================================
-# Trigger: push to stag_env (i.e. after PR merge)
+# Trigger: push to stag_env (i.e. after PR merge) or manual
 # Job flow: detect_changes → read_image_map → deploy
 #
 # Principles:
@@ -14,6 +14,18 @@
 #     are managed by the backend shared-resources in the same namespace.
 #   - ArgoCD sync is always MANUAL from the UI.
 #   - [skip ci] on all CD commits to prevent pipeline loops.
+#
+# Revamp from previous version:
+#   - workflow_dispatch added for manual trigger
+#   - Global env: block added with all ArgoCD variables needed
+#     for envsubst on argocd/apps/application.yaml
+#   - ARGOCD_SERVER, ARGOCD_AUTH_TOKEN, GIT_REPO_URL, GIT_BRANCH,
+#     APP_NAMESPACE, ARGOCD_NAMESPACE, ARGOCD_PROJECT all declared
+#   - has_argocd_changes now acted upon in deploy job
+#   - kubectl install step added
+#   - ArgoCD manifest apply step added with full envsubst export
+#   - token: GITHUB_TOKEN added to all checkout steps
+#   - deploy job if: gate expanded to cover argocd + helm changes
 # =====================================================
 
 name: One-Meristem Web App CD for Staging Env
@@ -26,26 +38,58 @@ on:
       - 'web-app/**'
       - 'charts/**'
       - 'argocd/**'
-      - '.github/workflows/cd-stag.yaml'
-      - '.github/ci-artifacts/**'
+      - 'scripts/**'
+      #- '.github/workflows/Stag_CD_Push.yml'
+  workflow_dispatch:    # allows manual trigger from GitHub Actions UI
 
+# =============================================================================
+# GLOBAL ENV
+# All variables and secrets declared here for visibility and consistency.
+# Variables — Settings → Secrets and variables → Actions → Variables tab
+# Secrets   — Settings → Secrets and variables → Actions → Secrets tab
+# =============================================================================
 env:
+  # -------------------------------------------------------
+  # Helm paths — hardcoded, never change per environment
+  # -------------------------------------------------------
   HELM_WEB_REPO_PATH: charts/mobile-web
   VALUES_FILE: values-stag_env.yaml
-  WEB_APP_APP_NAME: ${{ vars.WEB_APP_APP_NAME }}
+
+  # =====================================================
+  # GITHUB VARIABLES
+  # =====================================================
+
+  # ---- Git & Branch ----
+  GIT_REPO_URL: ${{ vars.GIT_REPO_URL }}
+  GIT_BRANCH: ${{ vars.GIT_BRANCH }}
+
+  # ---- Kubernetes & ArgoCD ----
+  APP_NAMESPACE: ${{ vars.APP_NAMESPACE }}
+  ARGOCD_NAMESPACE: ${{ vars.ARGOCD_NAMESPACE }}
+  ARGOCD_PROJECT: ${{ vars.ARGOCD_PROJECT }}
+  ARGOCD_SERVER: ${{ vars.ARGOCD_SERVER }}        # hostname only — not sensitive
+  CLUSTER_SERVER_URL: ${{ vars.CLUSTER_SERVER_URL }}
+
+  # ---- ArgoCD App Name ----
+  WEB_APP_APP_NAME: ${{ vars.WEB_APP_APP_NAME }}  # e.g. web-app-stag-env
+
+  # =====================================================
+  # GITHUB SECRETS
+  # =====================================================
+  ARGOCD_AUTH_TOKEN: ${{ secrets.ARGOCD_AUTH_TOKEN }}
+
 
 jobs:
 
   # =====================================================
   # JOB 1: Detect Changes
   # Checks whether this push carries a new image map
-  # (service was built in CI) vs a chart-only change
+  # (service was built in CI) vs a chart-only or ArgoCD change
   # =====================================================
   detect_changes:
     name: Detect Changes
     runs-on: self-hosted
     environment: stag
-
     outputs:
       has_image_map: ${{ steps.check_changes.outputs.has_image_map }}
       has_helm_changes: ${{ steps.check_changes.outputs.has_helm_changes }}
@@ -56,6 +100,7 @@ jobs:
         uses: actions/checkout@v4.1.0
         with:
           fetch-depth: 2
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Show Commit Info
         run: |
@@ -105,9 +150,10 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| Signal | Detected |" >> $GITHUB_STEP_SUMMARY
           echo "|---|---|" >> $GITHUB_STEP_SUMMARY
-          echo "| New image map from CI | ${{ steps.check_changes.outputs.has_image_map }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Helm chart changes | ${{ steps.check_changes.outputs.has_helm_changes }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| New image map from CI   | ${{ steps.check_changes.outputs.has_image_map }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Helm chart changes      | ${{ steps.check_changes.outputs.has_helm_changes }} |" >> $GITHUB_STEP_SUMMARY
           echo "| ArgoCD manifest changes | ${{ steps.check_changes.outputs.has_argocd_changes }} |" >> $GITHUB_STEP_SUMMARY
+
 
   # =====================================================
   # JOB 2: Read Image Map
@@ -130,7 +176,8 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4.1.0
         with:
-          fetch-depth: 0
+          fetch-depth: 1
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Parse Image Map
         id: parse
@@ -138,17 +185,16 @@ jobs:
           IMAGE_MAP_FILE=".github/ci-artifacts/image_map.csv"
           METADATA_FILE=".github/ci-artifacts/image_metadata.env"
 
-          if [ ! -f "$IMAGE_MAP_FILE" ]; then
-            echo "ERROR: image_map.csv not found."
+          if [ ! -f "$IMAGE_MAP_FILE" ] || [ ! -f "$METADATA_FILE" ]; then
+            echo "ERROR: CI artifact files not found."
+            echo "Expected:"
+            echo "  $METADATA_FILE"
+            echo "  $IMAGE_MAP_FILE"
+            echo ""
             echo "This means either:"
             echo "  1. CI pipeline did not run for this PR"
             echo "  2. CI build_and_push job failed before committing the image map"
             echo "  3. Image scan was not completed before merge"
-            exit 1
-          fi
-
-          if [ ! -f "$METADATA_FILE" ]; then
-            echo "ERROR: image_metadata.env not found."
             exit 1
           fi
 
@@ -168,6 +214,11 @@ jobs:
 
           BUILT_SERVICES=$(awk -F',' '{print $1}' "$IMAGE_MAP_FILE" | xargs)
 
+          if [ -z "$BUILT_SERVICES" ]; then
+            echo "ERROR: No services found in $IMAGE_MAP_FILE"
+            exit 1
+          fi
+
           echo "Image tag     : $IMAGE_TAG"
           echo "Built services: $BUILT_SERVICES"
 
@@ -181,15 +232,26 @@ jobs:
           echo "| Field | Value |" >> $GITHUB_STEP_SUMMARY
           echo "|---|---|" >> $GITHUB_STEP_SUMMARY
           echo "| Image Tag | \`${{ steps.parse.outputs.image_tag }}\` |" >> $GITHUB_STEP_SUMMARY
-          echo "| Service | \`${{ steps.parse.outputs.built_services }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Service   | \`${{ steps.parse.outputs.built_services }}\` |" >> $GITHUB_STEP_SUMMARY
+
 
   # =====================================================
   # JOB 3: Deploy
-  # Updates image.tag in charts/mobile-web/web-app/values-stag_env.yaml
-  # via yq, commits with [skip ci] — ArgoCD watches git
-  # and will show OutOfSync. Sync manually from UI.
-  # No credential injection needed — handled by backend
-  # shared-resources in the same namespace.
+  # Runs when any of these are true:
+  #   - New image map committed by CI (service rebuild)
+  #   - Helm chart values changed (chart-only update)
+  #   - ArgoCD manifest changed
+  #
+  # Responsibilities:
+  #   1. Install ArgoCD CLI + yq + kubectl
+  #   2. Login to ArgoCD
+  #   3. Apply ArgoCD manifests    (if argocd/ changed)
+  #   4. Update image.tag via yq   (if image map present)
+  #   5. Commit + push values      (if image tag updated)
+  #
+  # No credential injection — TLS + imagePullSecret are
+  # managed by the backend shared-resources Helm chart
+  # in the same one-meristem-app namespace.
   # =====================================================
   deploy:
     name: Deploy — Update Helm Values
@@ -198,8 +260,11 @@ jobs:
     needs: [detect_changes, read_image_map]
     if: |
       always() &&
-      needs.detect_changes.outputs.has_image_map == 'true' &&
-      needs.read_image_map.result == 'success'
+      (needs.read_image_map.result == 'success' ||
+       needs.read_image_map.result == 'skipped') &&
+      (needs.detect_changes.outputs.has_image_map == 'true' ||
+       needs.detect_changes.outputs.has_helm_changes == 'true' ||
+       needs.detect_changes.outputs.has_argocd_changes == 'true')
     permissions:
       contents: write
 
@@ -210,6 +275,28 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
+      # -------------------------------------------------------
+      # INSTALL ARGOCD CLI
+      # Required for login and future argocd commands
+      # Only installs if not already present on runner
+      # -------------------------------------------------------
+      - name: Install ArgoCD CLI
+        run: |
+          if ! command -v argocd &>/dev/null; then
+            echo "ArgoCD CLI not found — installing..."
+            curl -sSL -o /usr/local/bin/argocd \
+              https://github.com/argoproj/argo-cd/releases/latest/download/argocd-linux-amd64
+            chmod +x /usr/local/bin/argocd
+            echo "ArgoCD CLI installed."
+          else
+            echo "ArgoCD CLI already present — skipping."
+          fi
+          argocd version --client
+
+      # -------------------------------------------------------
+      # INSTALL YQ
+      # Only installs if not already present on runner
+      # -------------------------------------------------------
       - name: Ensure yq is Installed
         run: |
           if ! command -v yq &>/dev/null; then
@@ -221,16 +308,72 @@ jobs:
           yq --version
 
       # -------------------------------------------------------
-      # Update image.tag in web-app values file
+      # INSTALL KUBECTL
+      # Required for applying ArgoCD application manifests
+      # Only installs if not already present on runner
+      # -------------------------------------------------------
+      - name: Ensure kubectl is Installed
+        run: |
+          if ! command -v kubectl &>/dev/null; then
+            echo "kubectl not found — installing..."
+            curl -LO "https://dl.k8s.io/release/$(curl -sSL https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+            chmod +x kubectl
+            sudo mv kubectl /usr/local/bin/kubectl
+            echo "kubectl installed."
+          else
+            echo "kubectl already present: $(kubectl version --client --short 2>/dev/null || kubectl version --client)"
+          fi
+
+      # -------------------------------------------------------
+      # LOGIN TO ARGOCD
+      # Uses ARGOCD_SERVER from vars (not secrets) — not sensitive
+      # Only the auth token is a secret
+      # -------------------------------------------------------
+      - name: Login to ArgoCD
+        run: |
+          argocd login "${{ env.ARGOCD_SERVER }}" \
+            --auth-token "${{ secrets.ARGOCD_AUTH_TOKEN }}" \
+            --insecure \
+            --grpc-web
+
+      # -------------------------------------------------------
+      # APPLY ARGOCD APPLICATION MANIFEST
+      # Only runs when argocd/ folder changed
+      # envsubst substitutes ${VAR} in argocd/apps/application.yaml
+      # Variables exported here must match ALL ${...} placeholders
+      # in the manifest exactly.
+      # NEVER run envsubst on helm chart templates — corrupts {{ }}
+      # -------------------------------------------------------
+      - name: Apply ArgoCD Application Manifest
+        if: needs.detect_changes.outputs.has_argocd_changes == 'true'
+        run: |
+          export WEB_APP_APP_NAME="${{ env.WEB_APP_APP_NAME }}"
+          export ARGOCD_NAMESPACE="${{ env.ARGOCD_NAMESPACE }}"
+          export ARGOCD_PROJECT="${{ env.ARGOCD_PROJECT }}"
+          export GIT_REPO_URL="${{ env.GIT_REPO_URL }}"
+          export GIT_BRANCH="${{ env.GIT_BRANCH }}"
+          export HELM_WEB_REPO_PATH="${{ env.HELM_WEB_REPO_PATH }}"
+          export VALUES_FILE="${{ env.VALUES_FILE }}"
+          export CLUSTER_SERVER_URL="${{ env.CLUSTER_SERVER_URL }}"
+          export APP_NAMESPACE="${{ env.APP_NAMESPACE }}"
+
+          echo "Applying ArgoCD web-app application manifest..."
+          envsubst < ./argocd/apps/application.yaml | kubectl apply -f -
+          echo "ArgoCD manifest applied."
+
+      # -------------------------------------------------------
+      # UPDATE IMAGE TAG IN HELM VALUES FILE VIA YQ
       # charts/mobile-web/web-app/values-stag_env.yaml
+      # Only runs when a new image map is present
       # -------------------------------------------------------
       - name: Update Image Tag in Values File
         id: update_tag
+        if: needs.detect_changes.outputs.has_image_map == 'true'
         run: |
           IMAGE_TAG="${{ needs.read_image_map.outputs.image_tag }}"
           VALUES_PATH="${{ env.HELM_WEB_REPO_PATH }}/web-app/${{ env.VALUES_FILE }}"
 
-          echo "Updating image.tag to: $IMAGE_TAG"
+          echo "Updating image.tag → $IMAGE_TAG"
           echo "Values file: $VALUES_PATH"
 
           if [ ! -f "$VALUES_PATH" ]; then
@@ -247,10 +390,13 @@ jobs:
           yq e '.image.tag' "$VALUES_PATH"
 
       # -------------------------------------------------------
-      # Commit updated values file (GitOps)
-      # [skip ci] prevents the push from re-triggering CD
+      # COMMIT UPDATED VALUES FILE BACK TO STAG_ENV
+      # ArgoCD watches this repo — this git commit triggers
+      # OutOfSync. Sync is always MANUAL from the ArgoCD UI.
+      # [skip ci] prevents CD from triggering itself again.
       # -------------------------------------------------------
       - name: Commit Updated Values File
+        if: needs.detect_changes.outputs.has_image_map == 'true'
         run: |
           IMAGE_TAG="${{ needs.read_image_map.outputs.image_tag }}"
 
@@ -268,6 +414,9 @@ jobs:
             echo "ArgoCD will now show OutOfSync — proceed to UI to sync."
           fi
 
+      # -------------------------------------------------------
+      # JOB SUMMARY
+      # -------------------------------------------------------
       - name: Output Job Summary
         if: always()
         run: |
@@ -275,9 +424,15 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| Field | Value |" >> $GITHUB_STEP_SUMMARY
           echo "|---|---|" >> $GITHUB_STEP_SUMMARY
-          echo "| Image Tag | \`${{ needs.read_image_map.outputs.image_tag }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Image Tag   | \`${{ needs.read_image_map.outputs.image_tag }}\` |" >> $GITHUB_STEP_SUMMARY
           echo "| Values File | \`${{ env.HELM_WEB_REPO_PATH }}/web-app/${{ env.VALUES_FILE }}\` |" >> $GITHUB_STEP_SUMMARY
-          echo "| ArgoCD App | \`${{ env.WEB_APP_APP_NAME }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| ArgoCD App  | \`${{ env.WEB_APP_APP_NAME }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Signal | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|" >> $GITHUB_STEP_SUMMARY
+          echo "| Image map   | ${{ needs.detect_changes.outputs.has_image_map }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Helm change | ${{ needs.detect_changes.outputs.has_helm_changes }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| ArgoCD change | ${{ needs.detect_changes.outputs.has_argocd_changes }} |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "---" >> $GITHUB_STEP_SUMMARY
           echo "### ArgoCD Sync Required" >> $GITHUB_STEP_SUMMARY
@@ -285,8 +440,8 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| App | Namespace |" >> $GITHUB_STEP_SUMMARY
           echo "|---|---|" >> $GITHUB_STEP_SUMMARY
-          echo "| \`${{ env.WEB_APP_APP_NAME }}\` | \`one-meristem-app\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| \`${{ env.WEB_APP_APP_NAME }}\` | \`${{ env.APP_NAMESPACE }}\` |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### What happened" >> $GITHUB_STEP_SUMMARY
-          echo "- \`image.tag\` updated in \`${{ env.HELM_WEB_REPO_PATH }}/web-app/${{ env.VALUES_FILE }}\` and committed" >> $GITHUB_STEP_SUMMARY
+          echo "- \`image.tag\` updated in values file and committed to git" >> $GITHUB_STEP_SUMMARY
           echo "- No credential injection — TLS and imagePullSecret managed by backend shared-resources" >> $GITHUB_STEP_SUMMARY
