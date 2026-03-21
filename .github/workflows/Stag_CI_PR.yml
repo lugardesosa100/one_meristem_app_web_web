@@ -6,6 +6,14 @@
 # Trigger: PR to stag_env, paths: web-app/** or charts/**
 # Job flow: detect_changes → test + helm_lint (parallel)
 #           → build_and_push
+#
+# Revamp from previous version:
+#   - Global env: block added — all secrets and variables
+#     declared at the top for visibility and consistency
+#   - token: GITHUB_TOKEN added to all checkout steps
+#     that require it (build_and_push does git push)
+#   - workflow path trigger uncommented and corrected
+#   - Enterprise scans preserved as comments
 # =====================================================
 
 name: One-Meristem Web App CI for Staging Env
@@ -18,11 +26,43 @@ on:
     paths:
       - 'web-app/**'
       - 'charts/**'
-      #- '.github/workflows/Stag_CI_PR.yml'
+      - '.github/workflows/ci-stag.yaml'
 
+# =============================================================================
+# GLOBAL ENV
+# All secrets and variables declared here for visibility.
+# Secrets — set in: Settings → Secrets and variables → Actions → Secrets tab
+# Variables — set in: Settings → Secrets and variables → Actions → Variables tab
+# =============================================================================
 env:
+  # -------------------------------------------------------
+  # Helm paths — hardcoded, never change per environment
+  # -------------------------------------------------------
   HELM_WEB_REPO_PATH: charts/mobile-web
   VALUES_FILE: values-stag_env.yaml
+
+  # =====================================================
+  # GITHUB VARIABLES
+  # =====================================================
+  WEB_APP_APP_NAME: ${{ vars.WEB_APP_APP_NAME }}
+
+  # =====================================================
+  # GITHUB SECRETS — Huawei SWR (Container Registry)
+  # Used by build_and_push to login, tag and push image
+  # =====================================================
+  SWR_REGISTRY_URL: ${{ secrets.SWR_REGISTRY_URL }}
+  SWR_ORGANIZATION_NAME: ${{ secrets.SWR_ORGANIZATION_NAME }}
+  HUAWEI_SWR_USERNAME: ${{ secrets.HUAWEI_SWR_USERNAME }}
+  HUAWEI_SWR_PASSWORD: ${{ secrets.HUAWEI_SWR_PASSWORD }}
+
+  # =====================================================
+  # GITHUB SECRETS — Next.js Build-time Variables
+  # NEXT_PUBLIC_* vars are baked into the static bundle
+  # at Docker build time — NOT runtime env vars.
+  # They are passed as --build-arg to docker build.
+  # =====================================================
+  NEXT_PUBLIC_API_BASE_URL: ${{ secrets.NEXT_PUBLIC_API_BASE_URL }}
+
 
 jobs:
 
@@ -34,7 +74,6 @@ jobs:
     name: Detect Changes
     runs-on: self-hosted
     environment: stag
-
     outputs:
       webapp_changed: ${{ steps.check_changes.outputs.webapp_changed }}
       helm_changed: ${{ steps.check_changes.outputs.helm_changed }}
@@ -45,6 +84,7 @@ jobs:
         uses: actions/checkout@v4.1.0
         with:
           fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Show Commit Info
         run: |
@@ -98,11 +138,12 @@ jobs:
           echo "| Area | Changed |" >> $GITHUB_STEP_SUMMARY
           echo "|---|---|" >> $GITHUB_STEP_SUMMARY
           echo "| web-app source | ${{ steps.check_changes.outputs.webapp_changed }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Helm chart | ${{ steps.check_changes.outputs.helm_changed }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Helm chart     | ${{ steps.check_changes.outputs.helm_changed }} |" >> $GITHUB_STEP_SUMMARY
+
 
   # =====================================================
   # JOB 2: Test — runs in parallel with helm_lint
-  # ESLint, Jest, npm audit 
+  # ESLint, Jest, npm audit
   # Gated by webapp_changed
   # =====================================================
   test:
@@ -122,6 +163,7 @@ jobs:
         uses: actions/checkout@v4.1.0
         with:
           fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Node.js 22
         uses: actions/setup-node@v4
@@ -143,7 +185,7 @@ jobs:
 
       # -------------------------------------------------------
       # ESLint — JSON + HTML reports
-      # continue-on-error so format warnings don't kill pipeline
+      # continue-on-error: reported but does not block pipeline
       # -------------------------------------------------------
       - name: Run ESLint
         id: eslint
@@ -163,6 +205,7 @@ jobs:
 
       # -------------------------------------------------------
       # Jest — unit tests + coverage
+      # continue-on-error: reported but does not block pipeline
       # -------------------------------------------------------
       - name: Run Jest Tests
         id: jest
@@ -185,7 +228,7 @@ jobs:
 
       # -------------------------------------------------------
       # npm audit — dependency vulnerability scan
-      # Equivalent of NuGet audit / OWASP for Node
+      # continue-on-error: reported but does not block pipeline
       # -------------------------------------------------------
       - name: NPM Dependency Audit
         id: audit
@@ -195,7 +238,6 @@ jobs:
           echo "Running dependency audit..."
           npm audit --json > audit-report.json || true
 
-          # Surface high/critical count for summary
           HIGH=$(cat audit-report.json | grep -o '"high":[0-9]*' | grep -o '[0-9]*' | head -1 || echo "0")
           CRITICAL=$(cat audit-report.json | grep -o '"critical":[0-9]*' | grep -o '[0-9]*' | head -1 || echo "0")
           echo "audit_high=$HIGH" >> "$GITHUB_OUTPUT"
@@ -222,18 +264,18 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| Check | Status |" >> $GITHUB_STEP_SUMMARY
           echo "|---|---|" >> $GITHUB_STEP_SUMMARY
-          echo "| ESLint | ${{ steps.eslint.outcome }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Jest | ${{ steps.jest.outcome }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| ESLint    | ${{ steps.eslint.outcome }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Jest      | ${{ steps.jest.outcome }} |" >> $GITHUB_STEP_SUMMARY
           echo "| npm audit | ${{ steps.audit.outcome }} |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| Audit Severity | Count |" >> $GITHUB_STEP_SUMMARY
           echo "|---|---|" >> $GITHUB_STEP_SUMMARY
-          echo "| High | ${{ steps.audit.outputs.audit_high }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| High     | ${{ steps.audit.outputs.audit_high }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Critical | ${{ steps.audit.outputs.audit_critical }} |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "> All checks are reported — none block the pipeline yet. Tighten gates once baseline is clean."
+          echo "> All checks are reported — none block the pipeline yet. Tighten gates once baseline is clean." >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "> Enterprise scans (CodeQL for JavaScript, Secret Scanning) are commented out — uncomment when GitHub Enterprise is activated."
+          echo "> Enterprise scans (CodeQL for JavaScript, Secret Scanning) are commented out — uncomment when GitHub Enterprise is activated." >> $GITHUB_STEP_SUMMARY
 
       # =======================================================
       # ENTERPRISE CODE SCANS — uncomment when GitHub Enterprise
@@ -244,8 +286,6 @@ jobs:
 
       # -------------------------------------------------------
       # Secret Scanning — GitHub Advanced Security
-      # Scans the entire repository for accidentally committed
-      # secrets, API keys, tokens and credentials.
       # -------------------------------------------------------
       # - name: Secret Scanning
       #   uses: github/secret-scanning-action@v1
@@ -270,8 +310,6 @@ jobs:
 
       # -------------------------------------------------------
       # CodeQL Static Analysis — GitHub Advanced Security
-      # Deep semantic code analysis for JavaScript/TypeScript
-      # (Next.js). Results appear in the Security tab.
       # Language is 'javascript' — covers both JS and TS files
       # -------------------------------------------------------
       # - name: Initialize CodeQL
@@ -301,6 +339,7 @@ jobs:
       #     path: codeql-html/codeql-report.html
       #     retention-days: 2
 
+
   # =====================================================
   # JOB 3: Helm Lint — runs in parallel with test
   # Only lints charts/mobile-web/web-app/ if it changed
@@ -316,6 +355,7 @@ jobs:
         uses: actions/checkout@v4.1.0
         with:
           fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Ensure Helm is Installed
         run: |
@@ -348,12 +388,17 @@ jobs:
           echo "|---|---|" >> $GITHUB_STEP_SUMMARY
           echo "| web-app | \`${{ env.HELM_WEB_REPO_PATH }}/web-app\` |" >> $GITHUB_STEP_SUMMARY
 
+
   # =====================================================
   # JOB 4: Build & Push to Huawei SWR
   # Needs test + helm_lint (both must pass or be skipped)
   # Delegates all build logic to:
   #   scripts/webapp-scripts/build-push-swr.sh
   # Script handles: login → build → tag → push → image_map.csv
+  #
+  # NEXT_PUBLIC_API_BASE_URL is baked into the static bundle
+  # at docker build time — passed as --build-arg, not runtime.
+  # No argocd app set needed in CD for this value.
   # =====================================================
   build_and_push:
     name: Build & Push Web App to Huawei SWR
@@ -377,6 +422,7 @@ jobs:
         uses: actions/checkout@v4.1.0
         with:
           fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set Image Tag
         id: set_tag
@@ -389,31 +435,22 @@ jobs:
       - name: Make Build Script Executable
         run: chmod +x ./scripts/webapp-scripts/build-push-swr.sh
 
-      # -------------------------------------------------------
-      # Delegate all build + push + image_map logic to script
-      # Job only sets env vars — script owns the execution
-      # -------------------------------------------------------
       - name: Build & Push Web App
         env:
           IMAGE_TAG: ${{ env.IMAGE_TAG }}
-          SWR_REGISTRY_URL: ${{ secrets.SWR_REGISTRY_URL }}
-          SWR_ORGANIZATION_NAME: ${{ secrets.SWR_ORGANIZATION_NAME }}
-          HUAWEI_SWR_USERNAME: ${{ secrets.HUAWEI_SWR_USERNAME }}
-          HUAWEI_SWR_PASSWORD: ${{ secrets.HUAWEI_SWR_PASSWORD }}
-          NEXT_PUBLIC_API_BASE_URL: ${{ secrets.NEXT_PUBLIC_API_BASE_URL }}
+          SWR_REGISTRY_URL: ${{ env.SWR_REGISTRY_URL }}
+          SWR_ORGANIZATION_NAME: ${{ env.SWR_ORGANIZATION_NAME }}
+          HUAWEI_SWR_USERNAME: ${{ env.HUAWEI_SWR_USERNAME }}
+          HUAWEI_SWR_PASSWORD: ${{ env.HUAWEI_SWR_PASSWORD }}
+          NEXT_PUBLIC_API_BASE_URL: ${{ env.NEXT_PUBLIC_API_BASE_URL }}
         run: bash ./scripts/webapp-scripts/build-push-swr.sh
 
-      # -------------------------------------------------------
-      # Commit image_map.csv written by the script
-      # Verifies the file exists before committing
-      # -------------------------------------------------------
       - name: Commit Image Map for CD
         run: |
           IMAGE_TAG="${{ steps.set_tag.outputs.image_tag }}"
 
           mkdir -p .github/ci-artifacts
 
-          # image_metadata.env
           echo "IMAGE_TAG=${IMAGE_TAG}"                > .github/ci-artifacts/image_metadata.env
           echo "RUN_NUMBER=${{ github.run_number }}"  >> .github/ci-artifacts/image_metadata.env
           echo "COMMIT_SHA=${{ github.sha }}"         >> .github/ci-artifacts/image_metadata.env
@@ -448,7 +485,9 @@ jobs:
           echo "| Field | Value |" >> $GITHUB_STEP_SUMMARY
           echo "|---|---|" >> $GITHUB_STEP_SUMMARY
           echo "| Image Tag | \`${{ steps.set_tag.outputs.image_tag }}\` |" >> $GITHUB_STEP_SUMMARY
-          echo "| Image | \`web-app\` |" >> $GITHUB_STEP_SUMMARY
-          echo "| Registry | \`${{ secrets.SWR_REGISTRY_URL }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Image     | \`web-app\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Registry  | \`${{ env.SWR_REGISTRY_URL }}\` |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "> Before merging, run an image scan on Huawei SWR for the built image."
+          echo "> Before merging, run an image scan on Huawei SWR for the built image." >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "> ℹ NEXT_PUBLIC_API_BASE_URL is baked into the bundle at build time — no CD injection needed." >> $GITHUB_STEP_SUMMARY
