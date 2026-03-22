@@ -1,0 +1,226 @@
+"use client";
+
+import { Bell, Menu, Clock } from "lucide-react";
+import Image from "next/image";
+import { motion } from "motion/react";
+import { headerSlideDown, marketStatusPulse } from "./animation-variants";
+import { useUser } from "@/hooks/use-user";
+import { useSidebar } from "@/components/ui/sidebar";
+import { useSyncExternalStore, useCallback, useRef } from "react";
+
+function getGreetingForHour(hour: number) {
+  if (hour < 12) return { text: "Good Morning", emoji: "🌤️" };
+  if (hour < 17) return { text: "Good Afternoon", emoji: "☀️" };
+  return { text: "Good Evening", emoji: "🌙" };
+}
+
+const emptySubscribe = () => () => {};
+
+function useGreeting() {
+  const isClient = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+
+  if (!isClient) {
+    return { text: "Hello", emoji: "👋" };
+  }
+
+  return getGreetingForHour(new Date().getHours());
+}
+
+function calculateMarketStatus() {
+  const now = new Date();
+  const day = now.getDay();
+  const hours = now.getHours();
+  const minutes = now.getMinutes();
+  const currentTime = hours * 60 + minutes;
+
+  const marketOpen = 10 * 60;
+  const marketClose = 14 * 60 + 30;
+
+  const isWeekday = day >= 1 && day <= 5;
+  const isDuringTradingHours =
+    currentTime >= marketOpen && currentTime <= marketClose;
+
+  return isWeekday && isDuringTradingHours;
+}
+
+function useMarketStatus() {
+  const listeners = useRef(new Set<() => void>());
+  const cachedStatus = useRef(false);
+
+  const subscribe = useCallback((callback: () => void) => {
+    listeners.current.add(callback);
+
+    const interval = setInterval(() => {
+      const newStatus = calculateMarketStatus();
+      if (newStatus !== cachedStatus.current) {
+        cachedStatus.current = newStatus;
+        listeners.current.forEach((listener) => listener());
+      }
+    }, 60000);
+
+    return () => {
+      listeners.current.delete(callback);
+      clearInterval(interval);
+    };
+  }, []);
+
+  const getSnapshot = useCallback(() => {
+    cachedStatus.current = calculateMarketStatus();
+    return cachedStatus.current;
+  }, []);
+
+  const getServerSnapshot = useCallback(() => false, []);
+
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+}
+
+function MeristemLogo() {
+  return (
+    <div className="relative h-8 w-24 lg:hidden">
+      <Image
+        src="/images/meristem-logo-dark.svg"
+        alt="Meristem"
+        fill
+        className="object-contain dark:hidden"
+        priority
+      />
+      <Image
+        src="/images/meristem-logo-light.svg"
+        alt="Meristem"
+        fill
+        className="hidden object-contain dark:block"
+        priority
+      />
+    </div>
+  );
+}
+
+function MarketStatus({ isMarketOpen }: { isMarketOpen: boolean }) {
+  return (
+    <div className="hidden items-center gap-2 lg:flex">
+      {isMarketOpen ? (
+        <>
+          <motion.div
+            className="flex size-6 items-center justify-center rounded-full bg-msbl-green-50 dark:bg-msbl-green/20"
+            {...marketStatusPulse}
+          >
+            <Clock className="size-3.5 text-msbl-green" />
+          </motion.div>
+          <span className="text-sm font-medium text-msbl-green">
+            Market Open
+          </span>
+        </>
+      ) : (
+        <>
+          <div className="flex size-6 items-center justify-center rounded-full bg-error-50 dark:bg-error/20">
+            <Clock className="size-3.5 text-error" />
+          </div>
+          <span className="text-sm font-medium text-error">Market Closed</span>
+        </>
+      )}
+    </div>
+  );
+}
+
+function NotificationButton({ isMobile }: { isMobile: boolean }) {
+  return (
+    <button
+      className={`relative flex items-center justify-center ${
+        isMobile
+          ? "size-10"
+          : "size-10 rounded-full bg-meristem-green-50 dark:bg-meristem-green/20 lg:size-12"
+      }`}
+      aria-label="Notifications"
+    >
+      <Bell
+        className={`${
+          isMobile
+            ? "size-6 text-meristem-grey-600 dark:text-meristem-grey-300"
+            : "size-5 text-meristem-green dark:text-dark-green-200 lg:size-6"
+        }`}
+      />
+      <span
+        className={`absolute flex items-center justify-center rounded-full bg-error ${
+          isMobile
+            ? "right-0.5 top-0.5 size-2.5"
+            : "right-1 top-1 size-3 lg:size-4"
+        }`}
+      >
+        <span
+          className={`rounded-full bg-white ${
+            isMobile ? "size-1" : "size-1.5 lg:size-2"
+          }`}
+        />
+      </span>
+    </button>
+  );
+}
+
+function UserAvatar() {
+  return (
+    <button className="flex items-center" aria-label="User menu">
+      <div className="relative size-10 overflow-hidden rounded-full lg:size-12">
+        <Image
+          src="/images/default-avatar.png"
+          alt="User avatar"
+          fill
+          className="object-cover"
+        />
+      </div>
+    </button>
+  );
+}
+
+function MobileMenuButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className="flex size-10 items-center justify-center rounded-lg hover:bg-meristem-grey-100 dark:hover:bg-meristem-grey-800 lg:hidden"
+      aria-label="Toggle menu"
+    >
+      <Menu className="size-6 text-meristem-grey-600 dark:text-meristem-grey-300" />
+    </button>
+  );
+}
+
+export function DashboardHeader() {
+  const { user, isLoading } = useUser();
+  const { toggleSidebar, isMobile } = useSidebar();
+  const isMarketOpen = useMarketStatus();
+  const greeting = useGreeting();
+
+  const firstName = isLoading ? "" : user?.firstName || "User";
+
+  return (
+    <motion.header
+      className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-meristem-grey-150 bg-white px-4 dark:border-dark-300 dark:bg-dark-800 lg:h-20 lg:px-8"
+      {...headerSlideDown}
+    >
+      <div className="flex items-center gap-4">
+        {isMobile ? (
+          <MeristemLogo />
+        ) : (
+          <div className="flex items-center gap-2">
+            <h1 className="text-lg font-medium text-meristem-grey-500 dark:text-dark-100 lg:text-xl">
+              {greeting.text}, {firstName}
+            </h1>
+            <span className="text-xl" role="img" aria-label="greeting">
+              {greeting.emoji}
+            </span>
+          </div>
+        )}
+      </div>
+
+      <div className="flex items-center gap-3 lg:gap-6">
+        <MarketStatus isMarketOpen={isMarketOpen} />
+        <NotificationButton isMobile={isMobile} />
+        <UserAvatar />
+        {isMobile && <MobileMenuButton onClick={toggleSidebar} />}
+      </div>
+    </motion.header>
+  );
+}
