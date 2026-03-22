@@ -1,0 +1,69 @@
+"use client";
+
+import { getSubsidiaryConfig } from "@/lib/config/subsidiaries";
+import { SubsidiaryConfig, SubsidiaryId } from "@/lib/types/subsidiary";
+import { createContext, useContext, ReactNode, useMemo } from "react";
+
+interface SubsidiaryContextValue {
+  subsidiary: SubsidiaryConfig;
+  subsidiaryId: SubsidiaryId;
+}
+
+const SubsidiaryContext = createContext<SubsidiaryContextValue | null>(null);
+
+export function useSubsidiary() {
+  const context = useContext(SubsidiaryContext);
+  if (!context) {
+    throw new Error("useSubsidiary must be used within a SubsidiaryProvider");
+  }
+  return context;
+}
+
+interface SubsidiaryProviderProps {
+  subsidiaryId: SubsidiaryId;
+  children: ReactNode;
+}
+
+export function SubsidiaryProvider({
+  subsidiaryId,
+  children,
+}: SubsidiaryProviderProps) {
+  const subsidiary = useMemo(
+    () => getSubsidiaryConfig(subsidiaryId),
+    [subsidiaryId]
+  );
+
+  const value = useMemo(
+    () => ({
+      subsidiary,
+      subsidiaryId,
+    }),
+    [subsidiary, subsidiaryId]
+  );
+
+  return (
+    <SubsidiaryContext.Provider value={value}>
+      <div
+        style={
+          {
+            "--subsidiary-primary": subsidiary.colors.primary,
+            "--subsidiary-primary-dark": subsidiary.colors.primaryDark,
+            "--subsidiary-accent": subsidiary.colors.accent,
+            "--subsidiary-accent-dark": subsidiary.colors.accentDark,
+            "--subsidiary-50": subsidiary.colors[50],
+            "--subsidiary-100": subsidiary.colors[100],
+            "--subsidiary-200": subsidiary.colors[200],
+            "--subsidiary-300": subsidiary.colors[300],
+            "--subsidiary-400": subsidiary.colors[400],
+            "--subsidiary-500": subsidiary.colors[500],
+            "--subsidiary-600": subsidiary.colors[600],
+            "--subsidiary-700": subsidiary.colors[700],
+            "--subsidiary-800": subsidiary.colors[800],
+          } as React.CSSProperties
+        }
+      >
+        {children}
+      </div>
+    </SubsidiaryContext.Provider>
+  );
+}
