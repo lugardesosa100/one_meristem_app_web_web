@@ -8,7 +8,7 @@
   --breakpoint-xs: 512px;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-poppins);
+  --font-sans: var(--font-outfit);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -80,8 +80,10 @@
   /* MSBL Green */
   --color-msbl-green: #28b67a;
   --color-msbl-green-50: #eaf8f2;
+  --color-msbl-green-75: #16A34A;
   --color-msbl-green-100: #dff4eb;
   --color-msbl-green-200: #bce8d6;
+  --color-msbl-green-250: #338363;
   --color-msbl-green-300: #24a46e;
   --color-msbl-green-400: #209262;
   --color-msbl-green-500: #1e895c;
@@ -107,6 +109,7 @@
   --color-mcl-red-100: #f4b8bf;
   --color-mcl-red-200: #ee96a1;
   --color-mcl-red-300: #e66676;
+  --color-mcl-red-350: #FF3333;
   --color-mcl-red-400: #e1485b;
   --color-mcl-red-500: #da1a32;
   --color-mcl-red-550: #dc1752;
@@ -139,6 +142,7 @@
   --color-secondary-purple-600: #583261;
   --color-secondary-purple-700: #422548;
   --color-secondary-purple-800: #331d38;
+  --color-secondary-purple-900: #282429;
 
   /* Error Red */
   --color-error: #ff0000;
@@ -170,19 +174,24 @@
   --color-meristem-grey-100: #d9e8e2;
   --color-meristem-grey-120: #f4f4f4;
   --color-meristem-grey-150: #edeeef;
+  --color-meristem-grey-175: #DADBDD;
   --color-meristem-grey-200: #acb1b7;
   --color-meristem-grey-250: #e8e8e8;
+  --color-meristem-grey-275: #8F9299;
   --color-meristem-grey-300: #868d96;
   --color-meristem-grey-350: #fbfbfb;
   --color-meristem-grey-400: #6f7782;
+  --color-meristem-grey-425: #696D77;
   --color-meristem-grey-450: #efefef;
   --color-meristem-grey-500: #4b5563;
   --color-meristem-grey-550: #f3f3f3;
   --color-meristem-grey-600: #444d5a;
+  --color-meristem-grey-650: #444955;
   --color-meristem-grey-700: #353c46;
   --color-meristem-grey-800: #292f36;
   --color-meristem-grey-850: #5f676f;
   --color-meristem-grey-900: #20242a;
+  --color-meristem-grey-920: #d6d6d6;
   --color-meristem-grey-950: #000000;
 
   /* Meristem Purple */
@@ -202,9 +211,12 @@
   --color-neutral-100: #fbfbfb;
   --color-neutral-200: #f3f3f3;
   --color-neutral-300: #ececec;
+  --color-neutral-350: #ececee;
   --color-neutral-400: #eeeeee;
   --color-neutral-500: #e5e5e5;
   --color-neutral-600: #f4f4f4;
+  --color-neutral-700: #1a1a1a;
+  --color-neutral-800: #FBFBFB;
 
   /* Dark Mode Scale (lightest to darkest) */
   --color-dark-50: #f2f2f2;
@@ -220,7 +232,7 @@
   --color-dark-600: #1b2521;
   --color-dark-650: #191919;
   --color-dark-700: #181818;
-  --color-dark-750: #282e33;
+  --color-dark-750: #19191B;
   --color-dark-800: #0f0e13;
   --color-dark-850: #1a1a1a;
 

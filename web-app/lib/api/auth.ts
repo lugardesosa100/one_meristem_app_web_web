@@ -1,10 +1,12 @@
 import { axiosInstance } from "../axios";
+import { OtpType, PasswordSetType } from "../enums";
 import { TokenManager } from "../token-manager";
 
 export interface BvnQueryPayload {
-  bvn: string;
+  idNumber: string;
   idType: "BVN";
   country: "NG";
+  isPrimary: boolean;
 }
 
 export interface BvnQueryResponse {
@@ -13,6 +15,7 @@ export interface BvnQueryResponse {
   message: string;
   data: {
     firstName: string;
+    middleName?: string;
     lastName: string;
     phoneNumber: string;
     email: string;
@@ -38,28 +41,25 @@ export interface SignUpPayload {
   bvn: string;
   email: string;
   firstName: string;
+  middleName?: string;
   lastName: string;
   phoneNumber: string;
+  sourceOfIncome: string;
+  occupation: string;
+  employerName: string;
+  referralCode?: string;
 }
 
 export interface SignUpResponse {
-  timestamp: string;
-  status: string;
   message: string;
-  data: {
-    status: number;
-    id: number;
-    email: string;
-    firstName: string;
-    lastName: string;
-    phoneNumber: string;
-  };
+  success: boolean;
 }
 
 export interface SetPasswordPayload {
   email: string;
   password: string;
   confirmPassword: string;
+  passwordSetType: PasswordSetType;
 }
 
 export interface SetPasswordResponse {
@@ -95,6 +95,8 @@ export interface SignInPayload {
 
 export interface SendOtpPayload {
   recipient: string;
+  otpType: OtpType;
+  messageMedium?: number;
 }
 
 export interface SendOtpResponse {
@@ -111,6 +113,7 @@ export interface SendOtpResponse {
 export interface VerifyOtpPayload {
   otp: string;
   recipient: string;
+  otpType: OtpType;
 }
 
 export interface VerifyOtpResponse {
@@ -118,7 +121,7 @@ export interface VerifyOtpResponse {
   status: string;
   message: string;
   data: {
-    status: boolean;
+    success: boolean;
     message: string;
   };
 }
@@ -138,6 +141,111 @@ export interface UpdateEmailResponse {
   };
 }
 
+export interface JointAccountHolderPayload {
+  bvn: string;
+  firstName: string;
+  middleName?: string;
+  lastName: string;
+  email: string;
+  phoneNumber: string;
+  sourceOfIncome: string;
+  occupation: string;
+  employerName: string;
+  referralCode?: string;
+}
+
+export interface JointAccountPayload {
+  mandateType: string;
+  primary: JointAccountHolderPayload;
+  secondary: JointAccountHolderPayload;
+}
+
+export interface JointAccountResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    message: string;
+    success: boolean;
+  };
+}
+
+export interface CreatePinPayload {
+  newPin: string;
+  oldPin: string;
+  isNew: 0 | 1;
+}
+
+export interface CreatePinResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    status: boolean;
+    message: string;
+  };
+  metadata: Record<string, unknown>;
+}
+
+export interface VerifyPinPayload {
+  pin: string;
+  userId: number;
+}
+
+export interface VerifyPinResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    message: string;
+    success: boolean;
+  };
+  metadata: Record<string, unknown>;
+}
+
+export interface ExistingCustomerPayload {
+  idNumber: string;
+}
+
+export interface ExistingCustomerResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    id: number;
+    accountId: string;
+    customerId: string;
+    accountName: string;
+    role: number;
+    mandateType: number;
+  };
+}
+
+export interface DropdownOption {
+  id: number;
+  name: string;
+}
+
+export interface SourceOfIncomeResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    sourceOfIncome: DropdownOption[];
+  };
+  metadata: Record<string, unknown>;
+}
+
+export interface OccupationsResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    occupations: DropdownOption[];
+  };
+  metadata: Record<string, unknown>;
+}
+
 export const authApi = {
   async queryBvn(payload: BvnQueryPayload): Promise<BvnQueryResponse> {
     const hasToken = TokenManager.getOnboardingToken();
@@ -146,12 +254,8 @@ export const authApi = {
     }
 
     const response = await axiosInstance.post<BvnQueryResponse>(
-      "users/onboard/bvn-query",
-      {
-        bvn: "00000000000",
-        idType: payload.idType,
-        country: payload.country,
-      }
+      "users/onboard/id-query",
+      payload
     );
 
     return response.data;
@@ -222,7 +326,7 @@ export const authApi = {
     }
 
     const response = await axiosInstance.post<SignUpResponse>(
-      "users/base",
+      "users/base/individual",
       payload
     );
 
@@ -259,7 +363,7 @@ export const authApi = {
     return response.data;
   },
 
-  async sendSignUpOtp(payload: SendOtpPayload): Promise<SendOtpResponse> {
+  async sendOtp(payload: SendOtpPayload): Promise<SendOtpResponse> {
     const hasToken = TokenManager.getOnboardingToken();
     if (!hasToken || TokenManager.isTokenExpired()) {
       await authApi.getOnboardingToken();
@@ -268,16 +372,16 @@ export const authApi = {
     const response = await axiosInstance.post<SendOtpResponse>(
       "users/notification/otp",
       {
-        otpType: 1,
+        otpType: payload.otpType,
         recipient: payload.recipient,
-        messageMedium: 1,
+        messageMedium: payload.messageMedium ?? 1,
       }
     );
 
     return response.data;
   },
 
-  async verifySignUpOtp(payload: VerifyOtpPayload): Promise<VerifyOtpResponse> {
+  async verifyOtp(payload: VerifyOtpPayload): Promise<VerifyOtpResponse> {
     const hasToken = TokenManager.getOnboardingToken();
     if (!hasToken || TokenManager.isTokenExpired()) {
       await authApi.getOnboardingToken();
@@ -287,56 +391,34 @@ export const authApi = {
       "users/notification/otp/verify",
       {
         otp: parseInt(payload.otp, 10),
-        otpType: 1,
+        otpType: payload.otpType,
         recipient: payload.recipient,
       }
     );
 
-    if (response.data.data.status === false) {
+    if (response.data.data.success === false) {
       throw new Error(response.data.data.message);
     }
 
     return response.data;
   },
 
-  async sendPasswordResetOtp(
-    payload: SendOtpPayload
-  ): Promise<SendOtpResponse> {
+  async verifyEmail(payload: VerifyOtpPayload): Promise<VerifyOtpResponse> {
     const hasToken = TokenManager.getOnboardingToken();
     if (!hasToken || TokenManager.isTokenExpired()) {
       await authApi.getOnboardingToken();
     }
 
-    const response = await axiosInstance.post<SendOtpResponse>(
-      "users/notification/otp",
-      {
-        otpType: 2,
-        recipient: payload.recipient,
-        messageMedium: 1,
-      }
-    );
-
-    return response.data;
-  },
-
-  async verifyPasswordResetOtp(
-    payload: VerifyOtpPayload
-  ): Promise<VerifyOtpResponse> {
-    const hasToken = TokenManager.getOnboardingToken();
-    if (!hasToken || TokenManager.isTokenExpired()) {
-      await authApi.getOnboardingToken();
-    }
-
-    const response = await axiosInstance.post<VerifyOtpResponse>(
-      "users/notification/otp/verify",
+    const response = await axiosInstance.put<VerifyOtpResponse>(
+      "users/base/verify-email",
       {
         otp: parseInt(payload.otp, 10),
-        otpType: 2,
+        otpType: payload.otpType,
         recipient: payload.recipient,
       }
     );
 
-    if (response.data.data.status === false) {
+    if (response.data.data.success === false) {
       throw new Error(response.data.data.message);
     }
 
@@ -386,6 +468,78 @@ export const authApi = {
 
     const response = await axiosInstance.put<UpdateEmailResponse>(
       "users/base/update-email",
+      payload
+    );
+
+    return response.data;
+  },
+
+  async getSourceOfIncome(): Promise<SourceOfIncomeResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.get<SourceOfIncomeResponse>(
+      "users/onboard/source_of_income"
+    );
+
+    return response.data;
+  },
+
+  async getOccupations(): Promise<OccupationsResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.get<OccupationsResponse>(
+      "users/onboard/occupations"
+    );
+
+    return response.data;
+  },
+
+  async createPin(payload: CreatePinPayload): Promise<CreatePinResponse> {
+    const response = await axiosInstance.put<CreatePinResponse>(
+      "users/base/pin-update",
+      payload
+    );
+
+    return response.data;
+  },
+
+  async createJointAccount(payload: JointAccountPayload): Promise<JointAccountResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.post<JointAccountResponse>(
+      "users/base/joint",
+      payload
+    );
+
+    return response.data;
+  },
+
+  async queryExistingUser(payload: ExistingCustomerPayload): Promise<ExistingCustomerResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.post<ExistingCustomerResponse>(
+      "users/base/query-existing",
+      payload
+    );
+
+    return response.data;
+  },
+
+  async verifyPin(payload: VerifyPinPayload): Promise<VerifyPinResponse> {
+    const response = await axiosInstance.put<VerifyPinResponse>(
+      "users/base/verify-pin",
       payload
     );
 
