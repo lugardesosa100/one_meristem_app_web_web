@@ -133,7 +133,11 @@ export function SubsidiaryInfoModal({
 
   function handleProceed() {
     onOpenChange(false);
-    router.push(subsidiaryHref);
+    if (subsidiaryHref === "/msbl") {
+      router.push("/msbl-setup");
+    } else {
+      router.push(subsidiaryHref);
+    }
   }
 
   function handleOpenChange(value: boolean) {
