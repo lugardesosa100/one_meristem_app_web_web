@@ -1,301 +1,312 @@
 "use client";
 
 import { motion } from "motion/react";
-import { useSubsidiary } from "@/components/providers/subsidiary-provider";
-import { PiggyBank, TrendingUp, Target, Calendar, Clock } from "lucide-react";
+import { Plus, History, RefreshCw, CirclePlus } from "lucide-react";
 import { WealthPortfolioCard } from "@/components/dashboard/wealth/wealth-portfolio-card";
-import { ActionCard } from "@/components/dashboard/wealth/action-card";
-import { RatesCard } from "@/components/dashboard/wealth/rates-card";
+import { TodaysRatesSlider } from "@/components/dashboard/wealth/todays-rates-slider";
+import { MyInvestments } from "@/components/dashboard/wealth/my-investments";
+import { WealthActionButton } from "@/components/dashboard/wealth/wealth-action-button";
+import { TransactionHistory } from "@/components/dashboard/wealth/transaction-history";
+import type { WealthChartDataByPeriod } from "@/components/dashboard/wealth/wealth-portfolio-card";
 
 const portfolioData = {
-  balance: "4,477,530.60",
-  profit: 40304.08,
+  balance: "200,000,983.24",
+  profit: 4293.3,
   profitPercentage: 4.82,
+  valueChange: "+₦4,293.30 today",
 };
 
-const actionItems = [
-  { label: "Investment Options", icon: null },
-  { label: "Fund History", icon: null },
-  { label: "Auto Investment", icon: null },
-];
+const chartData: WealthChartDataByPeriod = {
+  "7D": [
+    { date: "Apr 14", value: 5200 },
+    { date: "Apr 15", value: 5800 },
+    { date: "Apr 16", value: 7200 },
+    { date: "Apr 17", value: 5500 },
+    { date: "Apr 18", value: 4800 },
+    { date: "Apr 19", value: 5600 },
+    { date: "Apr 20", value: 3200 },
+  ],
+  "1M": [
+    { date: "Week 1", value: 4200 },
+    { date: "Week 2", value: 6100 },
+    { date: "Week 3", value: 5300 },
+    { date: "Week 4", value: 7800 },
+  ],
+  "3M": [
+    { date: "Jan", value: 3800 },
+    { date: "Feb", value: 5200 },
+    { date: "Mar", value: 6800 },
+  ],
+  "6M": [
+    { date: "Nov", value: 2100 },
+    { date: "Dec", value: 3500 },
+    { date: "Jan", value: 4200 },
+    { date: "Feb", value: 5200 },
+    { date: "Mar", value: 6100 },
+    { date: "Apr", value: 5500 },
+  ],
+  "1Y": [
+    { date: "May '24", value: 1800 },
+    { date: "Jul '24", value: 3200 },
+    { date: "Sep '24", value: 2500 },
+    { date: "Nov '24", value: 4100 },
+    { date: "Jan '25", value: 5800 },
+    { date: "Mar '25", value: 5500 },
+  ],
+  All: [
+    { date: "2021", value: 800 },
+    { date: "2022", value: 2500 },
+    { date: "2023", value: 3800 },
+    { date: "2024", value: 4200 },
+    { date: "2025", value: 5500 },
+  ],
+};
 
 const todaysRates = [
   {
-    name: "Equity Market Fund",
+    id: "1",
+    fundName: "Equity Market Fund",
+    price: "120.07",
+    currency: "₦",
     tenor: "30 Days",
     rate: "15.03%",
     riskLevel: "Medium" as const,
   },
   {
-    name: "Money Market Fund",
+    id: "2",
+    fundName: "Money Market Fund",
+    price: "98.50",
+    currency: "₦",
     tenor: "90 Days",
-    rate: "12.5%",
+    rate: "12.50%",
     riskLevel: "Low" as const,
   },
   {
-    name: "Bond Fund",
+    id: "3",
+    fundName: "Bond Fund",
+    price: "145.20",
+    currency: "₦",
     tenor: "180 Days",
-    rate: "14.8%",
+    rate: "14.80%",
     riskLevel: "High" as const,
   },
 ];
 
-const fundsOverview = [
+const myInvestments = [
   {
-    name: "Meristem Money Market Fund",
-    value: "₦15,000,000.00",
-    return: "+8.5%",
-    icon: PiggyBank,
+    id: "1",
+    fundName: "Money Market Fund",
+    status: "Ongoing" as const,
+    amount: "500,000.90",
+    currency: "₦",
+    portfolioWeight: "43.80%",
   },
   {
-    name: "Meristem Equity Market Fund",
-    value: "₦20,000,000.00",
-    return: "+12.3%",
-    icon: TrendingUp,
+    id: "2",
+    fundName: "Dollar Mutual Fund",
+    status: "Ongoing" as const,
+    amount: "9,500",
+    currency: "$",
+    portfolioWeight: "56.20%",
+  },
+];
+
+const transactionHistory = [
+  {
+    id: "1",
+    date: "August 26, 2025",
+    time: "3:24 AM",
+    description: "Q3, 2025 Dividend Reinvestment",
+    amount: "2,000.90",
+    currency: "₦",
+    status: "Failed" as const,
+    type: "credit" as const,
   },
   {
-    name: "Meristem Value Fund",
-    value: "₦10,000,000.00",
-    return: "+5.2%",
-    icon: Target,
+    id: "2",
+    date: "July 10, 2025",
+    time: "3:24 AM",
+    description: "Sold 8,020 units @ 1.44",
+    amount: "15,900.45",
+    currency: "₦",
+    status: "Successful" as const,
+    type: "debit" as const,
+  },
+  {
+    id: "3",
+    date: "July 1, 2025",
+    time: "3:24 AM",
+    description: "Bought 3,000 units @ 2.90",
+    amount: "20,200.89",
+    currency: "₦",
+    status: "Successful" as const,
+    type: "credit" as const,
+  },
+  {
+    id: "4",
+    date: "June 30, 2025",
+    time: "3:24 AM",
+    description: "Q2, 2025 Dividend Reinvestment",
+    amount: "280,549.01",
+    currency: "₦",
+    status: "Failed" as const,
+    type: "credit" as const,
+  },
+  {
+    id: "5",
+    date: "June 12, 2025",
+    time: "3:24 AM",
+    description: "Q2, 2025 Dividend Reinvestment",
+    amount: "280,549.01",
+    currency: "₦",
+    status: "Pending" as const,
+    type: "credit" as const,
   },
 ];
 
 export function MWMLHomeContent() {
-  const { subsidiary } = useSubsidiary();
-
-  const handleViewBreakdown = () => {
-    console.log("View portfolio breakdown");
+  const handleInvest = () => {
+    console.log("Invest clicked");
   };
 
-  const handleAction = (action: string) => {
-    console.log(`Action clicked: ${action}`);
+  const handleAutoInvest = () => {
+    console.log("Auto-invest clicked");
   };
 
-  const handleRateCardClick = (fund: string) => {
-    console.log(`Rate card clicked: ${fund}`);
+  const handleFundHistory = () => {
+    console.log("Fund history clicked");
+  };
+
+  const handleViewAllInvestments = () => {
+    console.log("View all investments");
   };
 
   return (
     <div className="space-y-6">
-      {/* Portfolio Balance Card */}
-      <WealthPortfolioCard
-        portfolioBalance={portfolioData.balance}
-        profit={portfolioData.profit}
-        profitPercentage={portfolioData.profitPercentage}
-        currency="NGN"
-        onViewBreakdown={handleViewBreakdown}
-      />
-
-      {/* Quick Action Cards */}
-      <motion.div
-        className="space-y-3"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.1 }}
-      >
-        {actionItems.map((item, index) => (
-          <ActionCard
-            key={item.label}
-            label={item.label}
-            onClick={() => handleAction(item.label)}
-            variant={index === 0 ? "primary" : "primary"}
+      {/* Main Two-Column Layout */}
+      <div className="flex flex-col gap-6 lg:flex-row">
+        {/* Left Column - Portfolio + Chart + Actions */}
+        <div className="flex-1 space-y-6">
+          {/* Portfolio Balance Card */}
+          <WealthPortfolioCard
+            portfolioBalance={portfolioData.balance}
+            profit={portfolioData.profit}
+            profitPercentage={portfolioData.profitPercentage}
+            currency="NGN"
+            valueChange={portfolioData.valueChange}
+            chartData={chartData}
           />
-        ))}
-      </motion.div>
 
-      {/* Today's Rates Section */}
-      <motion.div
-        className="space-y-4"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.2 }}
-      >
-        <div className="flex items-center justify-between px-1">
-          <h3 className="font-semibold text-meristem-grey-800 dark:text-white">
-            Today&apos;s Rates 📈
-          </h3>
-          <span className="text-xs text-meristem-grey-500 dark:text-meristem-grey-400">
-            12/12/2025
-          </span>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {todaysRates.map((rate, index) => (
-            <RatesCard
-              key={rate.name}
-              fundName={rate.name}
-              tenor={rate.tenor}
-              rate={rate.rate}
-              riskLevel={rate.riskLevel}
-              onClick={() => handleRateCardClick(rate.name)}
+          {/* Action Buttons - Mobile: Invest full-width, then 2 side-by-side */}
+          <motion.div
+            className="space-y-3 lg:hidden"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.1 }}
+          >
+            <WealthActionButton
+              icon={<CirclePlus className="h-5 w-5" />}
+              label="Invest"
+              onClick={handleInvest}
+              variant="primary"
+              color="#15803D"
+              className="w-full text-white"
             />
-          ))}
-        </div>
-      </motion.div>
-
-      {/* My Investments & Global Portfolio */}
-      <motion.div
-        className="grid grid-cols-2 gap-3 sm:gap-4"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.3 }}
-      >
-        <button className="rounded-lg bg-[#8B5FB8] px-4 py-3 font-medium text-white shadow-md transition-all hover:shadow-lg sm:px-6 sm:py-4">
-          My Investments
-        </button>
-        <button className="rounded-lg border border-meristem-grey-200 px-4 py-3 font-medium text-meristem-grey-700 transition-all hover:border-meristem-grey-300 dark:border-meristem-grey-700 dark:text-meristem-grey-300 dark:hover:border-meristem-grey-600 sm:px-6 sm:py-4">
-          Global Portfolio
-        </button>
-      </motion.div>
-
-      {/* Your Funds Section */}
-      <motion.div
-        className="rounded-xl bg-white p-6 shadow-sm dark:bg-meristem-grey-900"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.4 }}
-      >
-        <h3 className="font-semibold text-meristem-grey-800 dark:text-white">
-          Your Funds
-        </h3>
-        <div className="mt-4 space-y-4">
-          {fundsOverview.map((fund, index) => {
-            const Icon = fund.icon;
-            return (
-              <motion.div
-                key={fund.name}
-                className="flex items-center justify-between rounded-lg border border-meristem-grey-100 p-4 transition-all hover:border-[var(--subsidiary-primary)] dark:border-meristem-grey-800 dark:hover:border-[var(--subsidiary-primary)]"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.3, delay: 0.1 * (index + 1) }}
-              >
-                <div className="flex items-center gap-4">
-                  <div
-                    className="rounded-lg p-2.5"
-                    style={{ backgroundColor: "var(--subsidiary-accent)" }}
-                  >
-                    <Icon
-                      className="size-5"
-                      style={{ color: "var(--subsidiary-primary)" }}
-                    />
-                  </div>
-                  <div>
-                    <p className="font-medium text-meristem-grey-800 dark:text-white">
-                      {fund.name}
-                    </p>
-                    <p className="text-sm text-meristem-grey-500 dark:text-meristem-grey-400">
-                      {fund.value}
-                    </p>
-                  </div>
-                </div>
-                <span
-                  className="text-sm font-semibold"
-                  style={{ color: "var(--subsidiary-primary)" }}
-                >
-                  {fund.return}
-                </span>
-              </motion.div>
-            );
-          })}
-        </div>
-      </motion.div>
-
-      {/* Investment Assessment Banner */}
-      <motion.div
-        className="relative overflow-hidden rounded-lg bg-gradient-to-r from-teal-600 to-teal-500 p-6 text-white shadow-md sm:p-8"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.5 }}
-      >
-        <div className="relative z-10 space-y-3 sm:space-y-4">
-          <h3 className="text-base font-semibold sm:text-lg">
-            Find Your Investment Style
-          </h3>
-          <p className="text-sm opacity-90 sm:text-base">
-            Know your risk profile and unlock personalized fund options.
-          </p>
-          <button className="mt-3 flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 font-medium transition-all hover:bg-slate-800 sm:mt-4 sm:px-5 sm:py-2.5">
-            <span>Take Assessment</span>
-            <svg
-              className="h-4 w-4"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M13 7l5 5m0 0l-5 5m5-5H6"
+            <div className="grid grid-cols-2 gap-3">
+              <WealthActionButton
+                icon={<History className="h-5 w-5" />}
+                label="Fund History"
+                onClick={handleFundHistory}
+                variant="secondary"
+                color="#15803D"
+                className="w-full text-white"
               />
-            </svg>
-          </button>
-        </div>
-        <div className="absolute right -20 top -20 h-40 w-40 rounded-full bg-white/10" />
-      </motion.div>
+              <WealthActionButton
+                icon={<RefreshCw className="h-5 w-5" />}
+                label="Auto-invest"
+                onClick={handleAutoInvest}
+                variant="secondary"
+                color="#15803D"
+                className="w-full text-white"
+              />
+            </div>
+          </motion.div>
 
-      {/* Recent Activities Section */}
+          {/* Action Buttons - Desktop: 3 side-by-side */}
+          <motion.div
+            className="hidden grid-cols-3 gap-3 lg:grid"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.1 }}
+          >
+            <WealthActionButton
+              icon={<CirclePlus className="h-5 w-5" />}
+              label="Invest"
+              onClick={handleInvest}
+              variant="primary"
+              color="#15803D"
+              className="w-full text-white"
+            />
+            <WealthActionButton
+              icon={<RefreshCw className="h-5 w-5" />}
+              label="Auto-invest"
+              onClick={handleAutoInvest}
+              variant="secondary"
+              color="#15803D"
+              className="w-full text-white"
+            />
+            <WealthActionButton
+              icon={<History className="h-5 w-5" />}
+              label="Fund History"
+              onClick={handleFundHistory}
+              variant="secondary"
+              color="#15803D"
+              className="w-full text-white"
+            />
+          </motion.div>
+
+          {/* Transaction History - Desktop only inline, mobile below */}
+          <motion.div
+            className="hidden lg:block"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.2 }}
+          >
+            <TransactionHistory transactions={transactionHistory} />
+          </motion.div>
+        </div>
+
+        {/* Right Column - Today's Rates + My Investments */}
+        <div className="w-full space-y-6 lg:w-[340px] xl:w-[380px]">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.15 }}
+          >
+            <TodaysRatesSlider rates={todaysRates} />
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.2 }}
+          >
+            <MyInvestments
+              investments={myInvestments}
+              onViewAll={handleViewAllInvestments}
+            />
+          </motion.div>
+        </div>
+      </div>
+
+      {/* Transaction History - Mobile */}
       <motion.div
-        className="rounded-xl bg-white p-6 shadow-sm dark:bg-meristem-grey-900"
+        className="lg:hidden"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.6 }}
+        transition={{ duration: 0.4, delay: 0.25 }}
       >
-        <div className="flex items-center justify-between">
-          <h3 className="font-semibold text-meristem-grey-800 dark:text-white">
-            Recent Activities 📊
-          </h3>
-          <button className="text-xs font-medium text-meristem-green hover:text-meristem-green-100 dark:text-meristem-green-300">
-            See More
-          </button>
-        </div>
-        <div className="mt-4 space-y-3">
-          {[
-            {
-              title: "Wallet Funded",
-              date: "Apr 25, 2025 3:24 AM",
-              amount: "₦2,500.24",
-              status: "Successful",
-              statusColor: "text-green-600 dark:text-green-400",
-            },
-            {
-              title: "Wallet Withdrawal",
-              date: "Apr 25, 2025 3:24 AM",
-              amount: "₦2,500.24",
-              status: "Pending",
-              statusColor: "text-amber-600 dark:text-amber-400",
-            },
-            {
-              title: "Wallet Withdrawal",
-              date: "Apr 22, 2025 3:24 AM",
-              amount: "₦2,500.24",
-              status: "Failed",
-              statusColor: "text-red-600 dark:text-red-400",
-            },
-          ].map((activity, index) => (
-            <div
-              key={index}
-              className="flex items-center justify-between rounded-lg border border-meristem-grey-100 p-3 dark:border-meristem-grey-800"
-            >
-              <div className="flex-1">
-                <p className="font-medium text-meristem-grey-800 dark:text-white">
-                  {activity.title}
-                </p>
-                <p className="text-xs text-meristem-grey-500 dark:text-meristem-grey-400">
-                  {activity.date}
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="font-semibold text-meristem-grey-900 dark:text-white">
-                  {activity.amount}
-                </p>
-                <p className={`text-xs font-medium ${activity.statusColor}`}>
-                  {activity.status}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
+        <TransactionHistory transactions={transactionHistory} />
       </motion.div>
     </div>
   );

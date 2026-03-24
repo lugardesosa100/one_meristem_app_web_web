@@ -5,3 +5,5 @@ export { RegistrarIcon } from "./registrar-icon";
 export { FinanceIcon } from "./finance-icon";
 export { StarLightIcon } from "./star-light-icon";
 export { PlayIcon } from "./play-icon";
+export { ArrowUpIcon } from "./arrow-up-icon";
+export { ArrowDownIcon } from "./arrow-down-icon";

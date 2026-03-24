@@ -2,21 +2,57 @@
 
 import { motion } from "motion/react";
 import Image from "next/image";
-import { Eye, EyeOff, ChevronDown, TrendingUp, TrendingDown, ArrowUp, ArrowDown } from "lucide-react";
+import { Eye, EyeOff, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { useTheme } from "next-themes";
-import { useSubsidiary } from "@/components/providers/subsidiary-provider";
 import { formatNumber } from "@/lib/utils";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
+import { Area, AreaChart, XAxis, YAxis, CartesianGrid } from "recharts";
+
+type TimePeriod = "7D" | "1M" | "3M" | "6M" | "1Y" | "All";
+
+interface ChartDataPoint {
+  date: string;
+  value: number;
+}
+
+type ChartDataByPeriod = Partial<Record<TimePeriod, ChartDataPoint[]>>;
+
+const TIME_PERIODS: { label: string; value: TimePeriod }[] = [
+  { label: "Last 7 days", value: "7D" },
+  { label: "1 Month", value: "1M" },
+  { label: "3 Months", value: "3M" },
+  { label: "6 Months", value: "6M" },
+  { label: "1 Year", value: "1Y" },
+  { label: "All", value: "All" },
+];
+
+interface CurrencyOption {
+  code: string;
+  flag: string;
+  label: string;
+}
+
+const CURRENCY_OPTIONS: CurrencyOption[] = [
+  { code: "NGN", flag: "/svgs/nigeria-flag-icon.svg", label: "NGN" },
+  { code: "USD", flag: "/svgs/usa-flag-icon.svg", label: "USD" },
+  { code: "GBP", flag: "/svgs/britain-flag-icon.svg", label: "GBP" },
+];
 
 interface WealthPortfolioCardProps {
   portfolioBalance: string;
   profit: number;
   profitPercentage: number;
   currency?: string;
-  onViewBreakdown?: () => void;
   isVisible?: boolean;
   onToggleVisibility?: () => void;
   valueChange?: string;
+  chartData?: ChartDataByPeriod;
+  defaultPeriod?: TimePeriod;
 }
 
 export function WealthPortfolioCard({
@@ -24,165 +60,228 @@ export function WealthPortfolioCard({
   profit,
   profitPercentage,
   currency = "NGN",
-  onViewBreakdown,
   isVisible = true,
   onToggleVisibility,
   valueChange,
+  chartData,
+  defaultPeriod = "7D",
 }: WealthPortfolioCardProps) {
-  const { subsidiary } = useSubsidiary();
   const { theme } = useTheme();
   const [showBalance, setShowBalance] = useState(isVisible);
+  const [selectedCurrency, setSelectedCurrency] = useState(currency);
+  const [selectedPeriod, setSelectedPeriod] = useState<TimePeriod>(defaultPeriod);
+  const [showPeriodDropdown, setShowPeriodDropdown] = useState(false);
   const isProfitPositive = profitPercentage > 0;
+
+  const currentChartData = chartData?.[selectedPeriod] || [];
+  const selectedPeriodLabel =
+    TIME_PERIODS.find((p) => p.value === selectedPeriod)?.label || "Last 7 days";
+
+  const chartConfig = {
+    value: {
+      label: "Portfolio Value",
+      color: "#28b67a",
+    },
+  };
+
+  const formatChartCurrency = (value: number) => {
+    if (value >= 1000) {
+      return `${(value / 1000).toFixed(0)}K`;
+    }
+    return `${value}`;
+  };
 
   return (
     <motion.div
-      className={`relative overflow-hidden rounded-2xl shadow-lg ${ theme === "dark" ? "bg-[var(--color-secondary-purple-900)]" : "bg-[var(--color-secondary-purple-100)]" }`}
+      className="relative overflow-hidden rounded-xl border-2 border-meristem-grey-350 bg-white pb-4 dark:border-dark-500 dark:bg-dark-700"
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
-      suppressHydrationWarning
     >
-      {/* Background Pattern */}
-      <div
-        className="absolute inset-0 rounded-2xl"
-        style={{
-          backgroundImage: theme === "dark" ? `url('/images/wealth-background-dark-mode.svg')` : `url('/images/wealth-background.svg')`,
-          backgroundPosition: "center",
-          backgroundRepeat: "no-repeat",
-          backgroundSize: "cover",
-          backgroundBlendMode: "overlay",
-        }}
-        suppressHydrationWarning
-      />
-
-      {/* Content Overlay */}
-      <div className="relative z-10 flex flex-col p-6 text-slate-800 lg:p-8 pb-20" style={{ minHeight: "280px" }}>
-        <div className="flex items-center justify-between mb-2">
-          <p className="text-xs font-medium sm:text-sm text-meristem-grey-500 dark:text-dark-200">Portfolio Balance</p>
-          <div className="flex items-center gap-2 sm:gap-3 ">
-            <button className="flex items-center gap-1 rounded-3xl bg-neutral-100 px-2 py-1.5 text-xs font-medium transition-colors hover:bg-neutral-300 sm:px-2 sm:py-1.5 sm:text-sm dark:bg-neutral-700 text-meristem-grey-400 dark:text-meristem-grey-920">
-              {/* <span className="inline-block h-4 w-5 rounded bg-gradient-to-b from-green-400 to-green-600" /> */}
-              <Image
-                src="/images/nigeria-flag-icon.svg"
-                alt="Naira"
-                width={16}
-                height={16}
-                className="h-4 w-4"
-                suppressHydrationWarning
-              />
-              {currency}
-              <ChevronDown className="h-3 w-3 sm:h-4 sm:w-4" />
-            </button>
+      {/* Content */}
+      <div className="flex flex-col p-5 pb-0 lg:p-6 lg:pb-0">
+        {/* Header: Portfolio Balance + Currency Tabs */}
+        <div className="mb-4 flex items-center justify-between">
+          <p className="text-xs font-normal text-meristem-grey-400 dark:text-dark-200">
+            Portfolio Balance
+          </p>
+          <div className="flex items-center gap-1.5">
+            {CURRENCY_OPTIONS.map((opt) => (
+              <button
+                key={opt.code}
+                onClick={() => setSelectedCurrency(opt.code)}
+                className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-all ${
+                  selectedCurrency === opt.code
+                    ? "bg-meristem-grey-75 border border-meristem-grey-200 text-meristem-grey-400 dark:bg-dark-400 dark:border-dark-300 dark:text-dark-200"
+                    : "bg-transparent border border-meristem-grey-150  text-meristem-grey-400 hover:bg-meristem-grey-150 dark:bg-dark-400 dark:text-dark-200"
+                }`}
+              >
+                <Image
+                  src={opt.flag}
+                  alt={opt.code}
+                  width={14}
+                  height={14}
+                  className="h-3.5 w-3.5 rounded-full"
+                />
+                {opt.label}
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Balance Section */}
-        <motion.div
-          className="mb-0 flex items-center mb-4 gap-3"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: showBalance ? 1 : 0.3 }}
-          transition={{ duration: 0.3 }}
-          style={{backgroundColor: ""}}
-        >
-          <Image
+        {/* Balance */}
+        <div className="mb-1 flex items-center gap-2">
+          {/* <Image
             src={theme === "dark" ? "/images/naira-icon-dark-mode.svg" : "/images/naira-icon.svg"}
             alt="Naira"
-            width={32}
-            height={32}
-            className="h-8 w-8"
+            width={28}
+            height={28}
+            className="h-7 w-7"
             suppressHydrationWarning
-          />
-          <h2 className="text-4xl font-bold lg:text-5xl tracking-tight text-meristem-grey-600 dark:text-dark-100">
-            {showBalance ? portfolioBalance : "••••••••••"}
+          /> */}
+          <h2 className="text-4xl font-semibold tracking-tight text-meristem-grey-600 dark:text-dark-100 lg:text-4xl">
+            <span className="mr-1">₦</span>{showBalance ? portfolioBalance : "••••••••••"}
           </h2>
-          {/* Eye toggle */}
           <button
             onClick={() => {
               setShowBalance(!showBalance);
               onToggleVisibility?.();
             }}
-            className="rounded-md bg-black/5 p-1.5  transition-colors hover:bg-black/10 sm:p-2 ml-auto"
+            className="ml-1 rounded-full p-1 text-meristem-grey-400 transition-colors hover:bg-meristem-grey-100 dark:hover:bg-dark-400"
           >
             {showBalance ? (
-              <Eye color={""} className="h-4 w-4 sm:h-5 sm:w-5" />
+              <Eye className="h-4 w-4" />
             ) : (
-              <EyeOff className="h-4 w-4 sm:h-5 sm:w-5" />
+              <EyeOff className="h-4 w-4" />
             )}
           </button>
-        </motion.div>
+        </div>
 
-        {/* Day Change Section - Percentage and Value */}
-        <div className="flex flex-col  gap-4 mb-8">
-          {!showBalance ? (
-            <div className="inline-flex rounded-full bg-black/5 px-4 py-2 w-fit">
-              <span className="text-xs font-medium">•••••</span>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          {showBalance ? (
+            <div className="flex items-center gap-2">
+              {isProfitPositive ? (
+                <span className="flex items-center gap-1 text-xs font-normal text-msbl-green-750">
+                  <Image src="/svgs/up-vector.svg" alt="up" width={12} height={8} />
+                  {valueChange || `+₦${formatNumber(profit)}`}
+                </span>
+              ) : (
+                <span className="flex items-center gap-1 text-xs font-normal text-error">
+                  <Image src="/svgs/down-vector.svg" alt="down" width={12} height={8} className="rotate-180" />
+                  {valueChange || `-₦${formatNumber(Math.abs(profit))}`}
+                </span>
+              )}
             </div>
           ) : (
-            <div className="flex items-center gap-3">
-              {/* Value Change Row */}
-              <div className="flex items-center gap-2">
-                {/* {isProfitPositive ? (
-                  <TrendingUp className="h-5 w-5 text-slate-600" />
-                ) : (
-                  <TrendingDown className="h-5 w-5 text-red-600" />
-                )} */}
-                {
-                  isProfitPositive ?( 
-                     <span className="text-sm sm:text-base font-medium text-meristem-grey-500 dark:text-dark-200">
-                      Your profit is <span className="text-msbl-green-500 "> {valueChange || formatNumber(profit)} </span>
-                     </span>
-                  ) : (
-                    <span className="text-sm sm:text-base font-medium text-red-600">
-                      {valueChange || formatNumber(profit)}
-                    </span>
-                  )
-                }
-               
-              </div>
+            <span className="text-xs text-meristem-grey-400">•••••</span>
+          )}
 
-              {/* Percentage Pill */}
-              <div
-                className={`inline-flex items-center rounded-full px-3 py-1.5 text-xs font-semibold ${
-                  isProfitPositive
-                    ? "bg-msbl-green-100 text-msbl-green-300"
-                    : "bg-meristem-red-50 text-error"
-                }`}
+          {/* Period Dropdown */}
+          {chartData && (
+            <div className="relative">
+              <button
+                onClick={() => setShowPeriodDropdown(!showPeriodDropdown)}
+                className="flex items-center gap-1 rounded border border-meristem-grey-150 px-3 py-1.5 text-xs font-medium text-meristem-grey-500 bg-meristem-grey-75 transition-colors hover:bg-meristem-grey-75 dark:border-dark-400 dark:text-dark-200 dark:hover:bg-dark-400"
               >
-                {
-                  isProfitPositive ? (
-                    <ArrowUp strokeWidth={2} className="mr-1 h-3.5 w-3.5 text-msbl-green-300" />
-                  ) : (
-                    <ArrowDown strokeWidth={2} className="mr-1 h-3.5 w-3.5 text-error" />
-                  )
-                }
-                {formatNumber(profitPercentage)}%
-              </div>
+                {selectedPeriodLabel}
+                <ChevronDown className="h-3 w-3" />
+              </button>
+              {showPeriodDropdown && (
+                <div className="absolute right-0 top-full z-20 mt-1 w-36 rounded border border-meristem-grey-150 bg-white py-1 shadow-lg dark:border-dark-400 dark:bg-dark-700">
+                  {TIME_PERIODS.map((period) => (
+                    <button
+                      key={period.value}
+                      onClick={() => {
+                        setSelectedPeriod(period.value);
+                        setShowPeriodDropdown(false);
+                      }}
+                      className={`w-full px-3 py-1.5 text-left text-xs transition-colors ${
+                        selectedPeriod === period.value
+                          ? "bg-msbl-green-50 font-semibold text-msbl-green-300 dark:bg-dark-400"
+                          : "text-meristem-grey-500 hover:bg-meristem-grey-75 dark:text-dark-200 dark:hover:bg-dark-400"
+                      }`}
+                    >
+                      {period.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>
 
-        {/* View Portfolio Breakdown Button - Full Width at Bottom */}
-        <motion.button
-          onClick={onViewBreakdown}
-          className="absolute bottom-0 left-0 right-0 rounded-bl-2xl rounded-br-2xl px-6 py-4 font-medium text-white transition-all hover:shadow-lg active:scale-95"
-          style={{ backgroundColor: subsidiary.colors.primaryDark }}
-          whileHover={{ scale: 1.01 }}
-          whileTap={{ scale: 0.98 }}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-sm sm:text-base">View Portfolio Breakdown</span>
-            <div className="flex items-center justify-center border p-2 rounded-full bg-white transition-colors group-hover:bg-white/30">
-              <Image 
-                src="/images/right-arrow.svg" 
-                alt="Arrow right" 
-                width={6}
-                height={6}
-                className="h-3 w-3"
-              />
-            </div>
+        {/* Chart */}
+        {chartData && currentChartData.length > 0 && (
+          <div className="h-[180px] w-full lg:h-[220px]">
+            <ChartContainer config={chartConfig} className="h-full w-full">
+              <AreaChart
+                data={currentChartData}
+                margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
+              >
+                <defs>
+                  <linearGradient
+                    id="wealthPortfolioGradient"
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop offset="0%" stopColor="#28b67a" stopOpacity={0.2} />
+                    <stop offset="100%" stopColor="#28b67a" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  horizontal={true}
+                  vertical={false}
+                  stroke={theme === "dark" ? "rgba(255,255,255,0.06)" : "#f0f0f0"}
+                />
+                <XAxis
+                  dataKey="date"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fontSize: 11, fill: theme === "dark" ? "#9e9e9e" : "#acb1b7" }}
+                  tickMargin={8}
+                />
+                <YAxis
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fontSize: 11, fill: theme === "dark" ? "#9e9e9e" : "#acb1b7" }}
+                  tickMargin={4}
+                  tickFormatter={formatChartCurrency}
+                />
+                <ChartTooltip
+                  content={
+                    <ChartTooltipContent
+                      formatter={(value) =>
+                        `$${Number(value).toLocaleString("en-US", {
+                          minimumFractionDigits: 0,
+                        })}`
+                      }
+                    />
+                  }
+                />
+                <Area
+                  type="monotone"
+                  dataKey="value"
+                  stroke="#28b67a"
+                  strokeWidth={2}
+                  fill="url(#wealthPortfolioGradient)"
+                  dot={false}
+                  activeDot={{
+                    r: 5,
+                    fill: "#28b67a",
+                    stroke: "#fff",
+                    strokeWidth: 2,
+                  }}
+                />
+              </AreaChart>
+            </ChartContainer>
           </div>
-        </motion.button>
+        )}
       </div>
     </motion.div>
   );
 }
+
+export type { ChartDataByPeriod as WealthChartDataByPeriod, ChartDataPoint as WealthChartDataPoint, TimePeriod as WealthTimePeriod };
