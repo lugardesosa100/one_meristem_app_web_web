@@ -2,6 +2,7 @@
 
 import { motion } from "motion/react";
 import Link from "next/link";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 interface Investment {
   id: string;
@@ -38,6 +39,8 @@ export function MyInvestments({
   onViewAll,
   className = "",
 }: MyInvestmentsProps) {
+  const isMobile = useIsMobile();
+  const visibleInvestments = isMobile ? investments.slice(0, 1) : investments;
   return (
     <div className={`rounded-2xl bg-white p-5 shadow-sm dark:bg-dark-750 ${className}`}>
       {/* Header */}
@@ -64,7 +67,7 @@ export function MyInvestments({
 
       {/* Investment Cards */}
       <div className="space-y-3">
-        {investments.map((investment, index) => (
+        {visibleInvestments.map((investment, index) => (
           <motion.div
             key={investment.id}
             className="rounded-xl border border-meristem-grey-150 p-4 transition-colors hover:border-[var(--subsidiary-200)] dark:border-dark-300 dark:hover:border-dark-200"

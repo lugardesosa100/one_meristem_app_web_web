@@ -82,6 +82,7 @@
   --color-msbl-green-50: #eaf8f2;
   --color-msbl-green-75: #16A34A;
   --color-msbl-green-100: #dff4eb;
+  --color-msbl-green-150: #EEF8E9;  
   --color-msbl-green-200: #bce8d6;
   --color-msbl-green-250: #338363;
   --color-msbl-green-300: #24a46e;
@@ -149,6 +150,7 @@
   /* Error Red */
   --color-error: #ff0000;
   --color-error-50: #ffe6e6;
+  --color-error-75: #FFE5E5;
   --color-error-100: #ffd9d9;
   --color-error-200: #ffb0b0;
   --color-error-300: #e60000;

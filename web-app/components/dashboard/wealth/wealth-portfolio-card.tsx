@@ -105,12 +105,12 @@ export function WealthPortfolioCard({
           <p className="text-xs font-normal text-meristem-grey-400 dark:text-dark-200">
             Portfolio Balance
           </p>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1 lg:gap-1.5">
             {CURRENCY_OPTIONS.map((opt) => (
               <button
                 key={opt.code}
                 onClick={() => setSelectedCurrency(opt.code)}
-                className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-all ${
+                className={`flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-medium transition-all lg:gap-1 lg:px-2.5 lg:py-1 lg:text-xs ${
                   selectedCurrency === opt.code
                     ? "bg-meristem-grey-75 border border-meristem-grey-200 text-meristem-grey-400 dark:bg-dark-400 dark:border-dark-300 dark:text-dark-200"
                     : "bg-transparent border border-meristem-grey-150  text-meristem-grey-400 hover:bg-meristem-grey-150 dark:bg-dark-400 dark:text-dark-200"
@@ -121,7 +121,7 @@ export function WealthPortfolioCard({
                   alt={opt.code}
                   width={14}
                   height={14}
-                  className="h-3.5 w-3.5 rounded-full"
+                  className="h-3 w-3 rounded-full lg:h-3.5 lg:w-3.5"
                 />
                 {opt.label}
               </button>
@@ -139,7 +139,7 @@ export function WealthPortfolioCard({
             className="h-7 w-7"
             suppressHydrationWarning
           /> */}
-          <h2 className="text-4xl font-semibold tracking-tight text-meristem-grey-600 dark:text-dark-100 lg:text-4xl">
+          <h2 className="text-2xl font-semibold tracking-tight text-meristem-grey-600 dark:text-dark-100 lg:text-4xl">
             <span className="mr-1">₦</span>{showBalance ? portfolioBalance : "••••••••••"}
           </h2>
           <button

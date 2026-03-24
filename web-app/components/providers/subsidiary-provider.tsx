@@ -59,6 +59,17 @@ export function SubsidiaryProvider({
             "--subsidiary-600": subsidiary.colors[600],
             "--subsidiary-700": subsidiary.colors[700],
             "--subsidiary-800": subsidiary.colors[800],
+            "--subsidiary-general-green-50": subsidiary.colors.generalColor?.green[50],
+            "--subsidiary-general-green-100": subsidiary.colors.generalColor?.green[100],
+            "--subsidiary-general-green-200": subsidiary.colors.generalColor?.green[200],
+            "--subsidiary-general-green-300": subsidiary.colors.generalColor?.green[300],
+            "--subsidiary-general-green-400": subsidiary.colors.generalColor?.green[400],
+            "--subsidiary-general-green-500": subsidiary.colors.generalColor?.green[500],
+            "--subsidiary-general-green-600": subsidiary.colors.generalColor?.green[600],
+            "--subsidiary-general-green-700": subsidiary.colors.generalColor?.green[700],
+            "--subsidiary-general-green-800": subsidiary.colors.generalColor?.green[800],
+            "--subsidiary-background": subsidiary.colors.background,
+            "--subsidiary-background-dark": subsidiary.colors.backgroundDark,
           } as React.CSSProperties
         }
       >

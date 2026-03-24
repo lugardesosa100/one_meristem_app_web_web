@@ -68,6 +68,19 @@ export const SUBSIDIARY_CONFIGS: Record<SubsidiaryId, SubsidiaryConfig> = {
     colors: {
       primary: "#9253a1",
       primaryDark: "#834b91",
+      generalColor: {
+        green: {
+          50: "#eaf8f2",
+          100: "#dff4eb",
+          200: "#bce8d6",
+          300: "#24a46e",
+          400: "#15803D",
+          500: "#1e895c",
+          600: "#186d49",
+          700: "#125237",
+          800: "#0e402b",
+        }
+      },
       accent: "#f4eef6",
       accentDark: "#6e3e79",
       50: "#f4eef6",
@@ -83,7 +96,7 @@ export const SUBSIDIARY_CONFIGS: Record<SubsidiaryId, SubsidiaryConfig> = {
       backgroundDark: "#0F0E13",
     },
     navigationItems: [
-      { id: "home", label: "Home", href: "/mwml", icon: Home },
+      { id: "home", label: "Dashboard", href: "/mwml", icon: Home },
       { id: "wallet", label: "Wallet", href: "/mwml/wallet", icon: Wallet },
       { id: "learn", label: "Learn", href: "/mwml/learn", icon: GraduationCap },
       {

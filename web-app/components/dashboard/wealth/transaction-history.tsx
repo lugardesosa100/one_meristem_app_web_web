@@ -29,13 +29,13 @@ function getStatusStyles(status: TransactionStatus) {
   switch (status) {
     case "Successful":
       return {
-        text: "text-msbl-green-300",
-        bg: "bg-msbl-green-50",
+        text: "text-msbl-green-750",
+        bg: "bg-msbl-green-150",
       };
     case "Failed":
       return {
         text: "text-error",
-        bg: "bg-error-50",
+        bg: "bg-error-75",
       };
     case "Pending":
       return {
@@ -48,13 +48,13 @@ function getStatusStyles(status: TransactionStatus) {
 function getTypeIcon(type: TransactionType) {
   if (type === "credit") {
     return (
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-msbl-green-50 dark:bg-msbl-green/20">
-        <ArrowDownLeft className="h-4 w-4 text-msbl-green-300" />
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-msbl-green-150 dark:bg-msbl-green/20">
+        <ArrowDownLeft className="h-4 w-4 text-msbl-green-750" />
       </div>
     );
   }
   return (
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-error-50 dark:bg-error/20">
+    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-error-75 dark:bg-error/20">
       <ArrowUpRight className="h-4 w-4 text-error" />
     </div>
   );
@@ -70,20 +70,20 @@ export function TransactionHistory({
     <div className={`${className}`}>
       {/* Header */}
       <div className="mb-5 flex items-center justify-between">
-        <h3 className="text-base font-semibold text-meristem-grey-800 dark:text-white">
+        <h3 className="text-base font-normal text-meristem-grey-650 dark:text-white">
           Transaction History
         </h3>
         {onViewAll ? (
           <button
             onClick={onViewAll}
-            className="text-xs font-medium text-[var(--subsidiary-primary)] hover:underline"
+            className="text-xs font-medium underline text-[var(--subsidiary-general-green-400)] hover:underline"
           >
             View All
           </button>
         ) : (
           <Link
             href={viewAllHref}
-            className="text-xs font-medium text-[var(--subsidiary-primary)] hover:underline"
+            className="text-xs underline font-medium text-[var(--subsidiary-general-green-400)] hover:underline"
           >
             View All
           </Link>
@@ -94,17 +94,17 @@ export function TransactionHistory({
       <div className="hidden overflow-hidden rounded-xl border border-meristem-grey-150 dark:border-dark-300 lg:block">
         <table className="w-full">
           <thead>
-            <tr className="border-b border-meristem-grey-150 bg-meristem-grey-75 dark:border-dark-300 dark:bg-dark-700">
-              <th className="px-5 py-3.5 text-left text-xs font-semibold text-meristem-grey-500 dark:text-dark-200">
+            <tr className="border-b border-meristem-grey-150 bg-neutral dark:border-dark-300 dark:bg-dark-700">
+              <th className="px-5 py-3.5 text-left text-xs font-normal text-meristem-grey-500 dark:text-dark-200">
                 Date
               </th>
-              <th className="px-5 py-3.5 text-left text-xs font-semibold text-meristem-grey-500 dark:text-dark-200">
+              <th className="px-5 py-3.5 text-left text-xs font-normal text-meristem-grey-500 dark:text-dark-200">
                 Description
               </th>
-              <th className="px-5 py-3.5 text-right text-xs font-semibold text-meristem-grey-500 dark:text-dark-200">
+              <th className="px-5 py-3.5 text-right text-xs font-normal text-meristem-grey-500 dark:text-dark-200">
                 Amount
               </th>
-              <th className="px-5 py-3.5 text-right text-xs font-semibold text-meristem-grey-500 dark:text-dark-200">
+              <th className="px-5 py-3.5 text-right text-xs font-normal text-meristem-grey-500 dark:text-dark-200">
                 Status
               </th>
             </tr>
@@ -124,28 +124,28 @@ export function TransactionHistory({
                     <div className="flex items-center gap-3">
                       {getTypeIcon(tx.type)}
                       <div>
-                        <p className="text-sm font-medium text-meristem-grey-700 dark:text-white">
+                        <p className="text-sm font-light text-meristem-grey-600 dark:text-white">
                           {tx.date}
                         </p>
-                        <p className="text-xs text-meristem-grey-400 dark:text-dark-200">
+                        <p className="text-xs font-light text-meristem-grey-400 dark:text-dark-200">
                           {tx.time}
                         </p>
                       </div>
                     </div>
                   </td>
                   <td className="px-5 py-4">
-                    <p className="text-sm text-meristem-grey-600 dark:text-dark-150">
+                    <p className="text-sm font-light text-meristem-grey-425 dark:text-dark-150">
                       {tx.description}
                     </p>
                   </td>
                   <td className="px-5 py-4 text-right">
-                    <p className="text-sm font-semibold text-meristem-grey-800 dark:text-white">
+                    <p className="text-sm font-normal text-meristem-grey-425 dark:text-white">
                       {tx.currency} {tx.amount}
                     </p>
                   </td>
                   <td className="px-5 py-4 text-right">
                     <span
-                      className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${statusStyles.bg} ${statusStyles.text}`}
+                      className={`inline-block rounded-full px-3 py-1 text-xs font-light ${statusStyles.bg} ${statusStyles.text}`}
                     >
                       {tx.status}
                     </span>
@@ -169,30 +169,32 @@ export function TransactionHistory({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.2, delay: index * 0.03 }}
             >
-              <div className="mb-2 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  {getTypeIcon(tx.type)}
-                  <div>
-                    <p className="text-sm font-medium text-meristem-grey-700 dark:text-white">
-                      {tx.date}
+              <div className="flex items-center gap-2.5">
+                {getTypeIcon(tx.type)}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-sm text-meristem-grey-500 dark:text-dark-200">
+                      {tx.description}
                     </p>
-                    <p className="text-xs text-meristem-grey-400 dark:text-dark-200">
-                      {tx.time}
+                    <p className="shrink-0 text-sm font-normal text-meristem-grey-500 dark:text-white">
+                      {tx.currency} {tx.amount}
                     </p>
                   </div>
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <p className="text-xs font-normal text-meristem-grey-425 dark:text-white">
+                      {tx.date}
+                      <span className="ml-2 text-xs font-light text-meristem-grey-400 dark:text-dark-200">
+                        {tx.time}
+                      </span>
+                    </p>
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-light ${statusStyles.bg} ${statusStyles.text}`}
+                    >
+                      {tx.status}
+                    </span>
+                  </div>
                 </div>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${statusStyles.bg} ${statusStyles.text}`}
-                >
-                  {tx.status}
-                </span>
               </div>
-              <p className="mb-1 text-xs text-meristem-grey-500 dark:text-dark-200">
-                {tx.description}
-              </p>
-              <p className="text-sm font-bold text-meristem-grey-800 dark:text-white">
-                {tx.currency} {tx.amount}
-              </p>
             </motion.div>
           );
         })}
