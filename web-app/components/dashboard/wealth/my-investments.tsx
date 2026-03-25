@@ -23,7 +23,7 @@ interface MyInvestmentsProps {
 function getStatusStyles(status: string) {
   switch (status) {
     case "Ongoing":
-      return "bg-msbl-green-50 text-msbl-green-300";
+      return "bg-mwml-purple-50 text-meristem-grey-975";
     case "Matured":
       return "bg-secondary-purple-50 text-secondary-purple-500";
     case "Pending":
@@ -78,28 +78,28 @@ export function MyInvestments({
             {/* Top row: Fund Name, Status, Amount */}
             <div className="flex items-center justify-between gap-2 px-3.5 pt-3 pb-2">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="truncate text-sm font-medium text-meristem-grey-700 dark:text-white">
+                <span className="truncate text-sm font-light text-meristem-grey-700 dark:text-white">
                   {investment.fundName}
                 </span>
                 <span
-                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${getStatusStyles(
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-light ${getStatusStyles(
                     investment.status
                   )}`}
                 >
                   {investment.status}
                 </span>
               </div>
-              <span className="shrink-0 text-sm font-bold text-meristem-grey-800 dark:text-white">
+              <span className="shrink-0 text-sm font-normal text-meristem-grey-975 dark:text-white">
                 {investment.currency} {investment.amount}
               </span>
             </div>
 
             {/* Bottom row: Portfolio Weight with neutral bg */}
-            <div className="flex items-center m-1.5 gap-1.5 rounded-lg bg-neutral-100 px-3.5 py-2 dark:bg-dark-500">
-              <span className="text-xs text-meristem-grey-400 dark:text-dark-200">
+            <div className="flex items-center justify-between m-1.5 gap-1.5 rounded-lg bg-neutral-100 px-3.5 py-2 dark:bg-dark-500">
+              <span className="text-xs text-meristem-grey-425 dark:text-dark-200">
                 Portfolio Weight
               </span>
-              <span className="text-xs font-semibold text-meristem-grey-700 dark:text-dark-100">
+              <span className="text-xs font-normal text-meristem-grey-425 dark:text-dark-100">
                 {investment.portfolioWeight}
               </span>
             </div>
