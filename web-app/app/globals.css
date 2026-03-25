@@ -94,6 +94,13 @@
   --color-msbl-green-800: #0e402b;
   --color-msbl-green-850: #15803D;
 
+  /* MWML Purple */
+  --color-mwml-purple: #9253a1;
+  --color-mwml-purple-50: #F4EDF5;
+  --color-mwml-purple-100: #EDE4EF;
+  --color-mwml-purple-200: #DDBCE0;
+  --color-mwml-purple-300: #834B91;   
+
   /* MRPSL Orange */
   --color-mrpsl-orange-50: #fff7ee;
   --color-mrpsl-orange-100: #fee7ca;
@@ -197,6 +204,7 @@
   --color-meristem-grey-900: #20242a;
   --color-meristem-grey-920: #d6d6d6;
   --color-meristem-grey-950: #000000;
+  --color-meristem-grey-975: #363A44;
 
   /* Meristem Purple */
   --color-meristem-purple-50: #e0e0e0;

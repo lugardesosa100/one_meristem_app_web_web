@@ -40,25 +40,25 @@ export function MyInvestments({
   className = "",
 }: MyInvestmentsProps) {
   const isMobile = useIsMobile();
-  const visibleInvestments = isMobile ? investments.slice(0, 1) : investments;
+  const visibleInvestments = isMobile ? investments.slice(0, 1) : investments.slice(0, 2);
   return (
-    <div className={`rounded-2xl bg-white p-5 shadow-sm dark:bg-dark-750 ${className}`}>
+    <div className={`${className}`}>
       {/* Header */}
-      <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-meristem-grey-800 dark:text-white">
+      <div className="mb-3 flex items-center justify-between">
+        <h3 className="text-sm font-normal text-meristem-grey-800 dark:text-white">
           My Investments
         </h3>
         {onViewAll ? (
           <button
             onClick={onViewAll}
-            className="text-xs font-medium text-[var(--subsidiary-primary)] hover:underline"
+            className="text-xs font-normal underline text-[var(--subsidiary-general-green-400)] hover:underline"
           >
             View All
           </button>
         ) : (
           <Link
             href={viewAllHref}
-            className="text-xs font-medium text-[var(--subsidiary-primary)] hover:underline"
+            className="text-xs font-medium text-[var(--subsidiary-general-green-400)] hover:underline"
           >
             View All
           </Link>
@@ -66,36 +66,36 @@ export function MyInvestments({
       </div>
 
       {/* Investment Cards */}
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         {visibleInvestments.map((investment, index) => (
           <motion.div
             key={investment.id}
-            className="rounded-xl border border-meristem-grey-150 p-4 transition-colors hover:border-[var(--subsidiary-200)] dark:border-dark-300 dark:hover:border-dark-200"
+            className="overflow-hidden rounded-xl border border-meristem-grey-150 transition-colors hover:border-[var(--subsidiary-200)] dark:border-dark-300 dark:hover:border-dark-200"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: index * 0.05 }}
           >
-            {/* Fund Name & Status */}
-            <div className="mb-3 flex items-center justify-between">
-              <span className="text-sm font-medium text-meristem-grey-700 dark:text-white">
-                {investment.fundName}
-              </span>
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${getStatusStyles(
-                  investment.status
-                )}`}
-              >
-                {investment.status}
+            {/* Top row: Fund Name, Status, Amount */}
+            <div className="flex items-center justify-between gap-2 px-3.5 pt-3 pb-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="truncate text-sm font-medium text-meristem-grey-700 dark:text-white">
+                  {investment.fundName}
+                </span>
+                <span
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${getStatusStyles(
+                    investment.status
+                  )}`}
+                >
+                  {investment.status}
+                </span>
+              </div>
+              <span className="shrink-0 text-sm font-bold text-meristem-grey-800 dark:text-white">
+                {investment.currency} {investment.amount}
               </span>
             </div>
 
-            {/* Amount */}
-            <div className="mb-2 text-base font-bold text-meristem-grey-800 dark:text-white">
-              {investment.currency} {investment.amount}
-            </div>
-
-            {/* Portfolio Weight */}
-            <div className="flex items-center gap-1">
+            {/* Bottom row: Portfolio Weight with neutral bg */}
+            <div className="flex items-center m-1.5 gap-1.5 rounded-lg bg-neutral-100 px-3.5 py-2 dark:bg-dark-500">
               <span className="text-xs text-meristem-grey-400 dark:text-dark-200">
                 Portfolio Weight
               </span>

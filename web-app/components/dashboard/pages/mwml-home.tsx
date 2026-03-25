@@ -1,12 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import { motion } from "motion/react";
-import { Plus, History, RefreshCw, CirclePlus } from "lucide-react";
+import { History, RefreshCw, CirclePlus } from "lucide-react";
 import { WealthPortfolioCard } from "@/components/dashboard/wealth/wealth-portfolio-card";
 import { TodaysRatesSlider } from "@/components/dashboard/wealth/todays-rates-slider";
 import { MyInvestments } from "@/components/dashboard/wealth/my-investments";
 import { WealthActionButton } from "@/components/dashboard/wealth/wealth-action-button";
 import { TransactionHistory } from "@/components/dashboard/wealth/transaction-history";
+import { InvestmentsSideDialog } from "@/components/dashboard/wealth/investments-side-dialog";
 import type { WealthChartDataByPeriod } from "@/components/dashboard/wealth/wealth-portfolio-card";
 
 const portfolioData = {
@@ -165,6 +167,8 @@ const transactionHistory = [
 ];
 
 export function MWMLHomeContent() {
+  const [investmentsOpen, setInvestmentsOpen] = useState(false);
+
   const handleInvest = () => {
     console.log("Invest clicked");
   };
@@ -178,16 +182,15 @@ export function MWMLHomeContent() {
   };
 
   const handleViewAllInvestments = () => {
-    console.log("View all investments");
+    setInvestmentsOpen(true);
   };
 
   return (
     <div className="space-y-6">
-      {/* Main Two-Column Layout */}
+      {/* Top Section: Portfolio + Today's Rates + My Investments */}
       <div className="flex flex-col gap-6 lg:flex-row">
-        {/* Left Column - Portfolio + Chart + Actions */}
-        <div className="flex-1 space-y-6">
-          {/* Portfolio Balance Card */}
+        {/* Left Column - Portfolio Card with Chart */}
+        <div className="flex-1">
           <WealthPortfolioCard
             portfolioBalance={portfolioData.balance}
             profit={portfolioData.profit}
@@ -196,84 +199,6 @@ export function MWMLHomeContent() {
             valueChange={portfolioData.valueChange}
             chartData={chartData}
           />
-
-          {/* Action Buttons - Mobile: Invest full-width, then 2 side-by-side */}
-          <motion.div
-            className="space-y-3 lg:hidden"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.1 }}
-          >
-            <WealthActionButton
-              icon={<CirclePlus className="h-5 w-5" />}
-              label="Invest"
-              onClick={handleInvest}
-              variant="primary"
-              color="#15803D"
-              className="w-full text-white"
-            />
-            <div className="grid grid-cols-2 gap-3">
-              <WealthActionButton
-                icon={<History className="h-5 w-5" />}
-                label="Fund History"
-                onClick={handleFundHistory}
-                variant="secondary"
-                color="#15803D"
-                className="w-full text-white"
-              />
-              <WealthActionButton
-                icon={<RefreshCw className="h-5 w-5" />}
-                label="Auto-invest"
-                onClick={handleAutoInvest}
-                variant="secondary"
-                color="#15803D"
-                className="w-full text-white"
-              />
-            </div>
-          </motion.div>
-
-          {/* Action Buttons - Desktop: 3 side-by-side */}
-          <motion.div
-            className="hidden grid-cols-3 gap-3 lg:grid"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.1 }}
-          >
-            <WealthActionButton
-              icon={<CirclePlus className="h-5 w-5" />}
-              label="Invest"
-              onClick={handleInvest}
-              variant="primary"
-              color="#15803D"
-              className="w-full text-white"
-            />
-            <WealthActionButton
-              icon={<RefreshCw className="h-5 w-5" />}
-              label="Auto-invest"
-              onClick={handleAutoInvest}
-              variant="secondary"
-              color="#15803D"
-              className="w-full text-white"
-            />
-            <WealthActionButton
-              icon={<History className="h-5 w-5" />}
-              label="Fund History"
-              onClick={handleFundHistory}
-              variant="secondary"
-              color="#15803D"
-              className="w-full text-white"
-            />
-          </motion.div>
-
-          {/* Transaction History - Desktop only inline, mobile below */}
-          <motion.div
-            className="hidden lg:block"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.2 }}
-          >
-            <TransactionHistory transactions={transactionHistory} />
-          </motion.div>
         </div>
 
         {/* Right Column - Today's Rates + My Investments */}
@@ -299,15 +224,89 @@ export function MWMLHomeContent() {
         </div>
       </div>
 
-      {/* Transaction History - Mobile */}
+      {/* Action Buttons - Mobile: Invest full-width, then 2 side-by-side */}
       <motion.div
-        className="lg:hidden"
+        className="space-y-3 lg:hidden"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.25 }}
+        transition={{ duration: 0.4, delay: 0.1 }}
+      >
+        <WealthActionButton
+          icon={<CirclePlus className="h-5 w-5" />}
+          label="Invest"
+          onClick={handleInvest}
+          variant="primary"
+          color="#15803D"
+          className="w-full text-white"
+        />
+        <div className="grid grid-cols-2 gap-3">
+          <WealthActionButton
+            icon={<History className="h-5 w-5" />}
+            label="Fund History"
+            onClick={handleFundHistory}
+            variant="secondary"
+            color="#15803D"
+            className="w-full text-white"
+          />
+          <WealthActionButton
+            icon={<RefreshCw className="h-5 w-5" />}
+            label="Auto-invest"
+            onClick={handleAutoInvest}
+            variant="secondary"
+            color="#15803D"
+            className="w-full text-white"
+          />
+        </div>
+      </motion.div>
+
+      {/* Action Buttons - Desktop: 3 side-by-side, full width */}
+      <motion.div
+        className="hidden grid-cols-3 gap-3 lg:grid"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.1 }}
+      >
+        <WealthActionButton
+          icon={<CirclePlus className="h-5 w-5" />}
+          label="Invest"
+          onClick={handleInvest}
+          variant="primary"
+          color="#15803D"
+          className="w-full text-white"
+        />
+        <WealthActionButton
+          icon={<RefreshCw className="h-5 w-5" />}
+          label="Auto-invest"
+          onClick={handleAutoInvest}
+          variant="secondary"
+          color="#15803D"
+          className="w-full text-white"
+        />
+        <WealthActionButton
+          icon={<History className="h-5 w-5" />}
+          label="Fund History"
+          onClick={handleFundHistory}
+          variant="secondary"
+          color="#15803D"
+          className="w-full text-white"
+        />
+      </motion.div>
+
+      {/* Transaction History - Full width */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.2 }}
       >
         <TransactionHistory transactions={transactionHistory} />
       </motion.div>
+
+      {/* View All Investments Side Dialog */}
+      <InvestmentsSideDialog
+        open={investmentsOpen}
+        onOpenChange={setInvestmentsOpen}
+        investments={myInvestments}
+      />
     </div>
   );
 }

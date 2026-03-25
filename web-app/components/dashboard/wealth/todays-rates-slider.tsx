@@ -71,9 +71,9 @@ export function TodaysRatesSlider({
   const currentRate = rates[activeIndex];
 
   return (
-    <div className={`rounded-2xl bg-white p-5 shadow-sm dark:bg-dark-750 ${className}`}>
-      {/* Header */}
-      <div className="mb-4 flex items-center justify-between">
+    <div className={`${className}`}>
+      {/* Header - outside border */}
+      <div className="mb-3 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-meristem-grey-800 dark:text-white">
           Today&apos;s Rates
         </h3>
@@ -94,8 +94,9 @@ export function TodaysRatesSlider({
         </div>
       </div>
 
-      {/* Rate Card Content */}
-      <div className="relative min-h-[120px] overflow-hidden">
+      {/* Bordered card content */}
+      <div className="rounded-xl border border-meristem-grey-150 bg-white p-3.5 dark:border-dark-300 dark:bg-dark-750">
+        <div className="relative min-h-[90px] overflow-hidden">
         <AnimatePresence mode="wait">
           <motion.div
             key={activeIndex}
@@ -105,8 +106,8 @@ export function TodaysRatesSlider({
             transition={{ duration: 0.3, ease: "easeInOut" }}
           >
             {/* Fund Name & Price */}
-            <div className="mb-4 flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-meristem-grey-75 dark:bg-dark-400">
+            <div className="mb-3 flex items-center gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-meristem-grey-75 dark:bg-dark-400">
                 <svg
                   width="20"
                   height="20"
@@ -131,7 +132,7 @@ export function TodaysRatesSlider({
             </div>
 
             {/* Metrics Row */}
-            <div className="flex items-center gap-2 rounded-xl border border-meristem-grey-150 px-4 py-3 dark:border-dark-300">
+            <div className="flex items-center gap-2 rounded-lg border border-meristem-grey-150 px-3 py-2.5 dark:border-dark-300">
               <div className="flex flex-1 items-center gap-1">
                 <span className="text-xs text-meristem-grey-400 dark:text-dark-200">
                   Tenor:
@@ -161,6 +162,7 @@ export function TodaysRatesSlider({
             </div>
           </motion.div>
         </AnimatePresence>
+      </div>
       </div>
     </div>
   );
