@@ -20,6 +20,19 @@ export const SUBSIDIARY_CONFIGS: Record<SubsidiaryId, SubsidiaryConfig> = {
     colors: {
       primary: "#28b67a",
       primaryDark: "#24a46e",
+      generalColor: {
+        green: {
+          50: "#eaf8f2",
+          100: "#dff4eb",
+          200: "#bce8d6",
+          300: "#24a46e",
+          400: "#15803D",
+          500: "#1e895c",
+          600: "#186d49",
+          700: "#125237",
+          800: "#00643C",
+        }
+      },
       accent: "#eaf8f2",
       accentDark: "#1e895c",
       50: "#eaf8f2",
@@ -78,7 +91,7 @@ export const SUBSIDIARY_CONFIGS: Record<SubsidiaryId, SubsidiaryConfig> = {
           500: "#1e895c",
           600: "#186d49",
           700: "#125237",
-          800: "#0e402b",
+          800: "#00643C",
         }
       },
       accent: "#f4eef6",
@@ -129,6 +142,19 @@ export const SUBSIDIARY_CONFIGS: Record<SubsidiaryId, SubsidiaryConfig> = {
     colors: {
       primary: "#5091cd",
       primaryDark: "#4883b9",
+      generalColor: {
+        green: {
+          50: "#eaf8f2",
+          100: "#dff4eb",
+          200: "#bce8d6",
+          300: "#24a46e",
+          400: "#15803D",
+          500: "#1e895c",
+          600: "#186d49",
+          700: "#125237",
+          800: "#00643C",
+        }
+      },
       accent: "#eef4fa",
       accentDark: "#3c6d9a",
       50: "#eef4fa",

@@ -16,7 +16,7 @@ export function ChatButton() {
   const backgroundColor = useMemo(() => {
     const subsidiaryId = getSubsidiaryFromPath(pathname);
     if (subsidiaryId) {
-      return SUBSIDIARY_CONFIGS[subsidiaryId].colors.primary;
+      return SUBSIDIARY_CONFIGS[subsidiaryId].colors.generalColor?.green[800] || SUBSIDIARY_CONFIGS[subsidiaryId].colors.primary;
     }
     return DEFAULT_COLOR;
   }, [pathname]);

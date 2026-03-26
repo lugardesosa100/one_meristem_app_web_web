@@ -20,6 +20,7 @@ interface Transaction {
 
 interface TransactionHistoryProps {
   transactions: Transaction[];
+  title?: string;
   viewAllHref?: string;
   onViewAll?: () => void;
   className?: string;
@@ -62,6 +63,7 @@ function getTypeIcon(type: TransactionType) {
 
 export function TransactionHistory({
   transactions,
+  title = "Transaction History",
   viewAllHref = "#",
   onViewAll,
   className = "",
@@ -71,7 +73,7 @@ export function TransactionHistory({
       {/* Header */}
       <div className="mb-5 flex items-center justify-between">
         <h3 className="text-base font-normal text-meristem-grey-650 dark:text-white">
-          Transaction History
+          {title}
         </h3>
         {onViewAll ? (
           <button
