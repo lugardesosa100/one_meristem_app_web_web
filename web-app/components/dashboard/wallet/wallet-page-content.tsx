@@ -7,6 +7,7 @@ import { Eye, EyeOff, CirclePlus, MinusCircle, FileText, Minus, MinusIcon } from
 import { TransactionHistory } from "@/components/dashboard/wealth/transaction-history";
 import { WealthActionButton } from "@/components/dashboard/wealth/wealth-action-button";
 import { WalletStatementDialog } from "./wallet-statement-dialog";
+import { FundWalletDialog } from "./fund-wallet-dialog";
 import { formatNumber } from "@/lib/utils";
 
 type WalletCurrency = "NGN" | "USD" | "GBP";
@@ -94,6 +95,7 @@ export function WalletPageContent({
   walletData = { ngn: 200000983.24, usd: 3610, gbp: 0 },
 }: WalletPageContentProps) {
   const [isStatementDialogOpen, setIsStatementDialogOpen] = useState(false);
+  const [isFundWalletDialogOpen, setIsFundWalletDialogOpen] = useState(false);
   const [selectedCurrency, setSelectedCurrency] = useState<WalletCurrency>("NGN");
   const [showBalance, setShowBalance] = useState(true);
 
@@ -111,7 +113,7 @@ export function WalletPageContent({
   const formattedBalance = formatNumber(getBalance());
 
   const handleFundWallet = () => {
-    console.log("Fund wallet clicked");
+    setIsFundWalletDialogOpen(true);
   };
 
   const handleWithdraw = () => {
@@ -268,6 +270,14 @@ export function WalletPageContent({
         open={isStatementDialogOpen}
         onOpenChange={setIsStatementDialogOpen}
         walletBalances={walletData}
+      />
+
+      {/* Fund Wallet Dialog */}
+      <FundWalletDialog
+        open={isFundWalletDialogOpen}
+        onOpenChange={setIsFundWalletDialogOpen}
+        currency={selectedCurrency === "USD" ? "USD" : "NGN"}
+        ngnBalance={walletData.ngn}
       />
     </div>
   );

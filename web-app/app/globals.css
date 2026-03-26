@@ -79,6 +79,7 @@
 
   /* MSBL Green */
   --color-msbl-green: #28b67a;
+  --color-msbl-green-25: #E6F7ED;
   --color-msbl-green-50: #eaf8f2;
   --color-msbl-green-75: #16A34A;
   --color-msbl-green-100: #dff4eb;
@@ -223,7 +224,7 @@
   --color-neutral-100: #fbfbfb;
   --color-neutral-200: #f3f3f3;
   --color-neutral-300: #ececec;
-  --color-neutral-350: #ececee;
+  --color-neutral-350: #ECECEE;
   --color-neutral-400: #eeeeee;
   --color-neutral-500: #e5e5e5;
   --color-neutral-600: #f4f4f4;

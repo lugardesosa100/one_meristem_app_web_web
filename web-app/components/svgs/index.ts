@@ -7,3 +7,5 @@ export { StarLightIcon } from "./star-light-icon";
 export { PlayIcon } from "./play-icon";
 export { ArrowUpIcon } from "./arrow-up-icon";
 export { ArrowDownIcon } from "./arrow-down-icon";
+export { NairaIcon } from "./naira-icon";
+export { DollarIcon } from "./dollar-icon";
