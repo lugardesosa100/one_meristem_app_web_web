@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { motion } from "motion/react";
 import Image from "next/image";
 import { Eye, EyeOff, CirclePlus, MinusCircle, FileText, Minus, MinusIcon } from "lucide-react";
@@ -8,6 +8,8 @@ import { TransactionHistory } from "@/components/dashboard/wealth/transaction-hi
 import { WealthActionButton } from "@/components/dashboard/wealth/wealth-action-button";
 import { WalletStatementDialog } from "./wallet-statement-dialog";
 import { FundWalletDialog } from "./fund-wallet-dialog";
+import { FundNairaWalletDialog } from "./fund-naira-wallet-dialog";
+import { useWallet } from "@/hooks/use-wallet";
 import { formatNumber } from "@/lib/utils";
 
 type WalletCurrency = "NGN" | "USD" | "GBP";
@@ -28,85 +30,46 @@ const CURRENCY_SYMBOLS: Record<WalletCurrency, string> = {
   GBP: "£",
 };
 
-const walletTransactions = [
-  {
-    id: "1",
-    date: "August 26, 2025",
-    time: "3:24 AM",
-    description: "Q3, 2025 Dividend Reinvestment",
-    amount: "2,000.90",
-    currency: "₦",
-    status: "Failed" as const,
-    type: "credit" as const,
-  },
-  {
-    id: "2",
-    date: "July 10, 2025",
-    time: "3:24 AM",
-    description: "Sold 8,020 units @ 1.44",
-    amount: "15,900.45",
-    currency: "₦",
-    status: "Successful" as const,
-    type: "debit" as const,
-  },
-  {
-    id: "3",
-    date: "July 1, 2025",
-    time: "3:24 AM",
-    description: "Bought 3,000 units @ 2.90",
-    amount: "20,200.89",
-    currency: "₦",
-    status: "Successful" as const,
-    type: "credit" as const,
-  },
-  {
-    id: "4",
-    date: "June 30, 2025",
-    time: "3:24 AM",
-    description: "Q2, 2025 Dividend Reinvestment",
-    amount: "280,549.01",
-    currency: "₦",
-    status: "Failed" as const,
-    type: "credit" as const,
-  },
-  {
-    id: "5",
-    date: "June 12, 2025",
-    time: "3:24 AM",
-    description: "Q2, 2025 Dividend Reinvestment",
-    amount: "280,549.01",
-    currency: "₦",
-    status: "Pending" as const,
-    type: "credit" as const,
-  },
-];
-
-interface WalletData {
-  ngn: number;
-  usd: number;
-  gbp?: number;
-}
-
-interface WalletPageContentProps {
-  walletData?: WalletData;
-}
-
-export function WalletPageContent({
-  walletData = { ngn: 200000983.24, usd: 3610, gbp: 0 },
-}: WalletPageContentProps) {
+export function WalletPageContent() {
+  const { availableBalance, bankAccountDetails, transactions, isLoading } = useWallet();
   const [isStatementDialogOpen, setIsStatementDialogOpen] = useState(false);
   const [isFundWalletDialogOpen, setIsFundWalletDialogOpen] = useState(false);
+  const [isFundNairaWalletOpen, setIsFundNairaWalletOpen] = useState(false);
   const [selectedCurrency, setSelectedCurrency] = useState<WalletCurrency>("NGN");
   const [showBalance, setShowBalance] = useState(true);
+
+  const walletTransactions = useMemo(() => {
+    return transactions.map((tx) => {
+      const dateObj = new Date(tx.effectiveDate);
+      return {
+        id: String(tx.transactionNumber),
+        date: dateObj.toLocaleDateString("en-US", {
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+        }),
+        time: dateObj.toLocaleTimeString("en-US", {
+          hour: "numeric",
+          minute: "2-digit",
+          hour12: true,
+        }),
+        description: tx.transactionDescription,
+        amount: formatNumber(tx.transactionAmount),
+        currency: tx.currencyId === "NGN" ? "₦" : tx.currencyId,
+        status: "Successful" as const,
+        type: tx.transactionType === "Debit" ? ("debit" as const) : ("credit" as const),
+      };
+    });
+  }, [transactions]);
 
   const getBalance = () => {
     switch (selectedCurrency) {
       case "NGN":
-        return walletData.ngn;
+        return availableBalance;
       case "USD":
-        return walletData.usd;
+        return 0;
       case "GBP":
-        return walletData.gbp ?? 0;
+        return 0;
     }
   };
 
@@ -176,10 +139,14 @@ export function WalletPageContent({
 
         {/* Balance */}
         <div className="mb-6 flex items-center gap-2 lg:mb-8">
-          <h2 className="text-2xl font-semibold tracking-tight text-white lg:text-4xl">
-            <span className="mr-1">{CURRENCY_SYMBOLS[selectedCurrency]}</span>
-            {showBalance ? formattedBalance : "••••••••••"}
-          </h2>
+          {isLoading ? (
+            <div className="h-8 w-48 animate-pulse rounded-lg bg-dark-600 lg:h-10 lg:w-64" />
+          ) : (
+            <h2 className="text-2xl font-semibold tracking-tight text-white lg:text-4xl">
+              <span className="mr-1">{CURRENCY_SYMBOLS[selectedCurrency]}</span>
+              {showBalance ? formattedBalance : "••••••••••"}
+            </h2>
+          )}
           <button
             onClick={() => setShowBalance(!showBalance)}
             className="ml-1 rounded-full p-1 text-meristem-grey-400 transition-colors hover:bg-dark-600"
@@ -269,7 +236,7 @@ export function WalletPageContent({
       <WalletStatementDialog
         open={isStatementDialogOpen}
         onOpenChange={setIsStatementDialogOpen}
-        walletBalances={walletData}
+        walletBalances={{ ngn: availableBalance, usd: 0 }}
       />
 
       {/* Fund Wallet Dialog */}
@@ -277,7 +244,18 @@ export function WalletPageContent({
         open={isFundWalletDialogOpen}
         onOpenChange={setIsFundWalletDialogOpen}
         currency={selectedCurrency === "USD" ? "USD" : "NGN"}
-        ngnBalance={walletData.ngn}
+        ngnBalance={availableBalance}
+        onFundNairaWallet={() => {
+          setIsFundWalletDialogOpen(false);
+          setIsFundNairaWalletOpen(true);
+        }}
+      />
+
+      {/* Fund Naira Wallet - Virtual Accounts */}
+      <FundNairaWalletDialog
+        open={isFundNairaWalletOpen}
+        onOpenChange={setIsFundNairaWalletOpen}
+        bankAccountDetails={bankAccountDetails}
       />
     </div>
   );

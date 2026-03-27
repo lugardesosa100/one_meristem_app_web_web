@@ -29,6 +29,7 @@ export const useUserProfile = () => {
         lastName: profile.lastName,
         phoneNumber: profile.phoneNumber,
         status: profile.status,
+        middlewareCustomerId: profile.middlewareCustomerId,
         referralCode: profile.referralCode,
         passwordSet: profile.passwordSet,
         emailVerified: profile.emailVerified,

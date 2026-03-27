@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 import Link from "next/link";
-import { ArrowUpRight, ArrowDownLeft } from "lucide-react";
+import { ArrowUpRight, ArrowDownLeft, Inbox } from "lucide-react";
 
 type TransactionStatus = "Successful" | "Failed" | "Pending";
 type TransactionType = "credit" | "debit";
@@ -75,28 +75,45 @@ export function TransactionHistory({
         <h3 className="text-base font-normal text-meristem-grey-650 dark:text-white">
           {title}
         </h3>
-        {onViewAll ? (
-          <button
-            onClick={onViewAll}
-            className="text-xs font-medium underline text-[var(--subsidiary-general-green-400)] hover:underline"
-          >
-            View All
-          </button>
-        ) : (
-          <Link
-            href={viewAllHref}
-            className="text-xs underline font-medium text-[var(--subsidiary-general-green-400)] hover:underline"
-          >
-            View All
-          </Link>
+        {transactions.length > 0 && (
+          onViewAll ? (
+            <button
+              onClick={onViewAll}
+              className="text-xs font-medium underline text-[var(--subsidiary-general-green-400)] hover:underline"
+            >
+              View All
+            </button>
+          ) : (
+            <Link
+              href={viewAllHref}
+              className="text-xs underline font-medium text-[var(--subsidiary-general-green-400)] hover:underline"
+            >
+              View All
+            </Link>
+          )
         )}
       </div>
 
+      {transactions.length === 0 ? (
+        <div className="flex flex-col items-center justify-center rounded-xl border border-meristem-grey-150 py-16 dark:border-dark-300">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-meristem-grey-75 dark:bg-dark-600">
+            <Inbox className="h-6 w-6 text-meristem-grey-400 dark:text-dark-200" />
+          </div>
+          <p className="mt-4 text-sm font-medium text-meristem-grey-500 dark:text-dark-200">
+            No transactions yet
+          </p>
+          <p className="mt-1 text-xs text-meristem-grey-400 dark:text-dark-300">
+            Your transaction history will appear here
+          </p>
+        </div>
+      ) : (
+        <>
       {/* Desktop Table */}
       <div className="hidden overflow-hidden rounded-xl border border-meristem-grey-150 dark:border-dark-300 lg:block">
         <table className="w-full">
           <thead>
             <tr className="border-b border-meristem-grey-150 bg-neutral dark:border-dark-300 dark:bg-dark-700">
+              <th className="w-10 px-5 py-3.5"></th>
               <th className="px-5 py-3.5 text-left text-xs font-normal text-meristem-grey-500 dark:text-dark-200">
                 Date
               </th>
@@ -122,17 +139,17 @@ export function TransactionHistory({
                   animate={{ opacity: 1 }}
                   transition={{ duration: 0.2, delay: index * 0.03 }}
                 >
+                  <td className="w-10 px-5 py-4">
+                    {getTypeIcon(tx.type)}
+                  </td>
                   <td className="px-5 py-4">
-                    <div className="flex items-center gap-3">
-                      {getTypeIcon(tx.type)}
-                      <div>
-                        <p className="text-sm font-light text-meristem-grey-600 dark:text-white">
-                          {tx.date}
-                        </p>
-                        <p className="text-xs font-light text-meristem-grey-400 dark:text-dark-200">
-                          {tx.time}
-                        </p>
-                      </div>
+                    <div>
+                      <p className="text-sm font-light text-meristem-grey-600 dark:text-white">
+                        {tx.date}
+                      </p>
+                      <p className="text-xs font-light text-meristem-grey-400 dark:text-dark-200">
+                        {tx.time}
+                      </p>
                     </div>
                   </td>
                   <td className="px-5 py-4">
@@ -201,6 +218,8 @@ export function TransactionHistory({
           );
         })}
       </div>
+      </>
+      )}
     </div>
   );
 }

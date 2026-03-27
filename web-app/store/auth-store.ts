@@ -22,6 +22,7 @@ export interface User {
   lastName: string;
   phoneNumber: string;
   status: number;
+  middlewareCustomerId?: string;
   roles?: string[];
   referralCode?: string;
   passwordSet?: boolean;

@@ -2,16 +2,8 @@
 
 import { useState, useMemo } from "react";
 import { motion } from "motion/react";
-import { ArrowUpRight, ArrowDownLeft } from "lucide-react";
-import { cn } from "@/lib/utils";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { ArrowUpRight, ArrowDownLeft, Inbox } from "lucide-react";
+import { cn, formatNumber } from "@/lib/utils";
 import {
   Pagination,
   PaginationContent,
@@ -27,6 +19,7 @@ import {
   staggerChildren,
   transactionRowVariant,
 } from "@/components/dashboard/animation-variants";
+import { useWallet } from "@/hooks/use-wallet";
 
 type TransactionStatus = "Successful" | "Failed" | "Pending";
 type TransactionType = "credit" | "debit";
@@ -41,109 +34,6 @@ interface Transaction {
   status: TransactionStatus;
   type: TransactionType;
 }
-
-const allTransactions: Transaction[] = [
-  {
-    id: "1",
-    date: "August 26, 2025",
-    time: "3:24 AM",
-    description: "Q3, 2025 Dividend Reinvestment",
-    amount: "2,000.90",
-    currency: "₦",
-    status: "Failed",
-    type: "credit",
-  },
-  {
-    id: "2",
-    date: "July 10, 2025",
-    time: "3:24 AM",
-    description: "Sold 8,020 units @ 1.44",
-    amount: "15,900.45",
-    currency: "₦",
-    status: "Successful",
-    type: "debit",
-  },
-  {
-    id: "3",
-    date: "July 1, 2025",
-    time: "3:24 AM",
-    description: "Bought 3,000 units @ 2.90",
-    amount: "20,200.89",
-    currency: "₦",
-    status: "Successful",
-    type: "credit",
-  },
-  {
-    id: "4",
-    date: "June 30, 2025",
-    time: "3:24 AM",
-    description: "Q2, 2025 Dividend Reinvestment",
-    amount: "280,549.01",
-    currency: "₦",
-    status: "Failed",
-    type: "credit",
-  },
-  {
-    id: "5",
-    date: "June 12, 2025",
-    time: "3:24 AM",
-    description: "Q2, 2025 Dividend Reinvestment",
-    amount: "280,549.01",
-    currency: "₦",
-    status: "Pending",
-    type: "credit",
-  },
-  {
-    id: "6",
-    date: "July 1, 2025",
-    time: "3:24 AM",
-    description: "Bought 3,000 units @ 2.90",
-    amount: "20,200.89",
-    currency: "₦",
-    status: "Successful",
-    type: "credit",
-  },
-  {
-    id: "7",
-    date: "June 12, 2025",
-    time: "3:24 AM",
-    description: "Q2, 2025 Dividend Reinvestment",
-    amount: "280,549.01",
-    currency: "₦",
-    status: "Pending",
-    type: "credit",
-  },
-  {
-    id: "8",
-    date: "July 1, 2025",
-    time: "3:24 AM",
-    description: "Bought 3,000 units @ 2.90",
-    amount: "20,200.89",
-    currency: "₦",
-    status: "Successful",
-    type: "credit",
-  },
-  {
-    id: "9",
-    date: "July 1, 2025",
-    time: "3:24 AM",
-    description: "Bought 3,000 units @ 2.90",
-    amount: "20,200.89",
-    currency: "₦",
-    status: "Successful",
-    type: "credit",
-  },
-  {
-    id: "10",
-    date: "July 10, 2025",
-    time: "3:24 AM",
-    description: "Sold 8,020 units @ 1.44",
-    amount: "15,900.45",
-    currency: "₦",
-    status: "Successful",
-    type: "debit",
-  },
-];
 
 function getStatusStyles(status: TransactionStatus) {
   switch (status) {
@@ -183,14 +73,39 @@ function getTypeIcon(type: TransactionType) {
 const PAGE_SIZE = 10;
 
 export function WalletTransactionHistoryContent() {
+  const { transactions: rawTransactions } = useWallet();
   const [currentPage, setCurrentPage] = useState(1);
+
+  const allTransactions = useMemo(() => {
+    return rawTransactions.map((tx): Transaction => {
+      const dateObj = new Date(tx.effectiveDate);
+      return {
+        id: String(tx.transactionNumber),
+        date: dateObj.toLocaleDateString("en-US", {
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+        }),
+        time: dateObj.toLocaleTimeString("en-US", {
+          hour: "numeric",
+          minute: "2-digit",
+          hour12: true,
+        }),
+        description: tx.transactionDescription,
+        amount: formatNumber(tx.transactionAmount),
+        currency: tx.currencyId === "NGN" ? "₦" : tx.currencyId,
+        status: "Successful",
+        type: tx.transactionType === "Debit" ? "debit" : "credit",
+      };
+    });
+  }, [rawTransactions]);
 
   const totalPages = Math.ceil(allTransactions.length / PAGE_SIZE);
 
   const paginatedTransactions = useMemo(() => {
     const start = (currentPage - 1) * PAGE_SIZE;
     return allTransactions.slice(start, start + PAGE_SIZE);
-  }, [currentPage]);
+  }, [currentPage, allTransactions]);
 
   const getVisiblePages = () => {
     const pages: (number | "ellipsis")[] = [];
@@ -225,6 +140,23 @@ export function WalletTransactionHistoryContent() {
         />
       </motion.div>
 
+      {allTransactions.length === 0 ? (
+        <motion.div
+          variants={contentFadeIn}
+          className="flex flex-col items-center justify-center rounded-xl border border-meristem-grey-150 py-16 dark:border-dark-300"
+        >
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-meristem-grey-75 dark:bg-dark-600">
+            <Inbox className="h-6 w-6 text-meristem-grey-400 dark:text-dark-200" />
+          </div>
+          <p className="mt-4 text-sm font-medium text-meristem-grey-500 dark:text-dark-200">
+            No transactions yet
+          </p>
+          <p className="mt-1 text-xs text-meristem-grey-400 dark:text-dark-300">
+            Your transaction history will appear here
+          </p>
+        </motion.div>
+      ) : (
+        <>
       {/* Desktop Table */}
       <motion.div
         variants={contentFadeIn}
@@ -233,6 +165,7 @@ export function WalletTransactionHistoryContent() {
         <table className="w-full">
           <thead>
             <tr className="border-b border-meristem-grey-150 bg-neutral dark:border-dark-300 dark:bg-dark-700">
+              <th className="w-10 px-5 py-3.5"></th>
               <th className="px-5 py-3.5 text-left text-xs font-normal text-meristem-grey-500 dark:text-dark-200">
                 Date
               </th>
@@ -259,17 +192,17 @@ export function WalletTransactionHistoryContent() {
                   animate="animate"
                   custom={index}
                 >
+                  <td className="w-10 px-5 py-4">
+                    {getTypeIcon(tx.type)}
+                  </td>
                   <td className="px-5 py-4">
-                    <div className="flex items-center gap-3">
-                      {getTypeIcon(tx.type)}
-                      <div>
-                        <p className="text-sm font-light text-meristem-grey-600 dark:text-white">
-                          {tx.date}
-                        </p>
-                        <p className="text-xs font-light text-meristem-grey-400 dark:text-dark-200">
-                          {tx.time}
-                        </p>
-                      </div>
+                    <div>
+                      <p className="text-sm font-light text-meristem-grey-600 dark:text-white">
+                        {tx.date}
+                      </p>
+                      <p className="text-xs font-light text-meristem-grey-400 dark:text-dark-200">
+                        {tx.time}
+                      </p>
                     </div>
                   </td>
                   <td className="px-5 py-4">
@@ -339,6 +272,8 @@ export function WalletTransactionHistoryContent() {
           );
         })}
       </motion.div>
+      </>
+      )}
 
       {/* Pagination */}
       {totalPages > 1 && (

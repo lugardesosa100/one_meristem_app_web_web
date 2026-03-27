@@ -15,6 +15,7 @@ export interface UserOptionResponse {
 }
 
 export interface UserProfile {
+  middlewareCustomerId?: string;
   status: number;
   id: number;
   email: string;

@@ -9,3 +9,4 @@ export { ArrowUpIcon } from "./arrow-up-icon";
 export { ArrowDownIcon } from "./arrow-down-icon";
 export { NairaIcon } from "./naira-icon";
 export { DollarIcon } from "./dollar-icon";
+export { CautionIcon } from "./caution-icon";

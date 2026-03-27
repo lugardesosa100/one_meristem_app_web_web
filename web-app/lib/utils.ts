@@ -12,7 +12,7 @@ export function cn(...inputs: ClassValue[]) {
  * @returns Formatted string with comma separators
  */
 export function formatNumber(value: number, decimals: number = 2): string {
-  return value.toLocaleString("en-US", {
+  return (value ?? 0).toLocaleString("en-US", {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   })

@@ -73,6 +73,7 @@ interface FundWalletDialogProps {
   onOpenChange: (open: boolean) => void;
   currency: "NGN" | "USD";
   ngnBalance: number;
+  onFundNairaWallet?: () => void;
 }
 
 export function FundWalletDialog({
@@ -80,6 +81,7 @@ export function FundWalletDialog({
   onOpenChange,
   currency,
   ngnBalance,
+  onFundNairaWallet,
 }: FundWalletDialogProps) {
   const isNGN = currency === "NGN";
 
@@ -89,7 +91,7 @@ export function FundWalletDialog({
       title: "Fund your Naira Wallet",
       subtitle: "Instant transfer into your virtual account",
       onClick: () => {
-        // TODO: Navigate to fund via virtual account flow
+        onFundNairaWallet?.();
       },
     },
     {
