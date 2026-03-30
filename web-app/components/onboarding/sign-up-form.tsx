@@ -17,7 +17,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { FormPanel } from "@/components/onboarding/form-panel";
 import { AnimatedFormField } from "@/components/onboarding/animated-form";
 import { staggerContainer, staggerItem } from "@/components/onboarding/animation-variants";
-import { useBvnQuery, useSignUp, useSendOtp, useSourceOfIncome, useOccupations } from "@/hooks/use-auth";
+import { useSignUp, useSendOtp, useSourceOfIncome, useOccupations } from "@/hooks/use-auth";
 import { OtpType } from "@/lib/enums";
 import { useAuthStore } from "@/store";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -25,7 +25,7 @@ import { EyeClosed, EyeOff } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 
@@ -50,7 +50,6 @@ const step1Schema = z.object({
     .string()
     .min(10, "Phone number must be at least 10 digits")
     .regex(/^[+0-9]+$/, "Phone number should only contain digits and +"),
-  referralCode: z.string().optional(),
   termsAccepted: z.boolean().refine((val) => val === true, {
     message: "You must agree to the Terms of Use and Privacy Policy",
   }),
@@ -60,6 +59,7 @@ const step2Schema = z.object({
   sourceOfIncome: z.string().min(1, "Source of funds is required"),
   occupation: z.string().min(1, "Occupation is required"),
   employerName: z.string().min(1, "Employer name is required"),
+  referralCode: z.string().optional(),
 });
 
 type Step1FormValues = z.infer<typeof step1Schema>;
@@ -72,7 +72,6 @@ interface Step1Data {
   lastName: string;
   email: string;
   phoneNumber: string;
-  referralCode?: string;
 }
 
 function Step1Form({
@@ -82,9 +81,13 @@ function Step1Form({
   onComplete: (data: Step1Data) => void;
   defaultValues?: Partial<Step1Data>;
 }) {
-  const { mutate: queryBvn, isPending: isBvnLoading } = useBvnQuery();
+  const router = useRouter();
   const [showBvn, setShowBvn] = useState(false);
-  const [bvnVerified, setBvnVerified] = useState(!!defaultValues?.firstName);
+  const smileIdData = useAuthStore((state) => state.smileIdData);
+  const tempBvn = useAuthStore((state) => state.tempBvn);
+  const setTempBvn = useAuthStore((state) => state.setTempBvn);
+  const setSmileIdData = useAuthStore((state) => state.setSmileIdData);
+  const [bvnVerified, setBvnVerified] = useState(!!defaultValues?.firstName || !!smileIdData);
 
   const {
     register,
@@ -95,13 +98,12 @@ function Step1Form({
   } = useForm<Step1FormValues>({
     resolver: zodResolver(step1Schema),
     defaultValues: {
-      bvn: defaultValues?.bvn || "",
-      firstName: defaultValues?.firstName || "",
-      middleName: defaultValues?.middleName || "",
-      lastName: defaultValues?.lastName || "",
-      email: defaultValues?.email || "",
-      phoneNumber: defaultValues?.phoneNumber || "",
-      referralCode: defaultValues?.referralCode || "",
+      bvn: defaultValues?.bvn || tempBvn || "",
+      firstName: defaultValues?.firstName || smileIdData?.firstName || "",
+      middleName: defaultValues?.middleName || smileIdData?.middleName || "",
+      lastName: defaultValues?.lastName || smileIdData?.lastName || "",
+      email: defaultValues?.email || smileIdData?.email || "",
+      phoneNumber: defaultValues?.phoneNumber || smileIdData?.phoneNumber || "",
       termsAccepted: false,
     },
   });
@@ -109,33 +111,26 @@ function Step1Form({
   const bvnValue = watch("bvn");
   const termsAccepted = watch("termsAccepted");
 
-  const handleBvnQuery = useCallback(() => {
-    queryBvn(
-      { idNumber: bvnValue, idType: "BVN", country: "NG", isPrimary: true },
-      {
-        onSuccess: (data) => {
-          setValue("firstName", data.data.firstName);
-          setValue("middleName", data.data.middleName || "");
-          setValue("lastName", data.data.lastName);
-          setValue("email", data.data.email || "");
-          setValue("phoneNumber", data.data.phoneNumber || "");
-          setBvnVerified(true);
-        },
-      }
-    );
-  }, [bvnValue, queryBvn, setValue]);
-
+  // Clear smileIdData from store after consuming it
   useEffect(() => {
-    if (bvnValue?.length === 11 && !bvnVerified && !isBvnLoading) {
-      handleBvnQuery();
+    if (smileIdData) {
+      setSmileIdData(null);
     }
-  }, [bvnValue, bvnVerified, isBvnLoading, handleBvnQuery]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleBvnChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value.replace(/\D/g, "").slice(0, 11);
     setValue("bvn", value);
     if (value.length !== 11) {
       setBvnVerified(false);
+    }
+  };
+
+  const handleVerifyBvn = () => {
+    if (bvnValue?.length === 11 && termsAccepted) {
+      setTempBvn(bvnValue);
+      router.push("/verify-identity");
     }
   };
 
@@ -147,7 +142,6 @@ function Step1Form({
       lastName: data.lastName,
       email: data.email,
       phoneNumber: data.phoneNumber,
-      referralCode: data.referralCode,
     });
   };
 
@@ -182,12 +176,6 @@ function Step1Form({
                 </button>
               </div>
               <FieldError errors={[errors.bvn]} />
-              {isBvnLoading && (
-                <p className="mt-1 flex items-center gap-1 text-xs text-meristem-grey-300 dark:text-meristem-grey-400">
-                  <Spinner className="size-3" />
-                  Verifying BVN...
-                </p>
-              )}
             </FieldContent>
           </Field>
         </AnimatedFormField>
@@ -315,22 +303,6 @@ function Step1Form({
 
         <AnimatedFormField>
           <Field>
-            <FieldLabel htmlFor="referralCode" className="text-meristem-grey-400 dark:text-dark-200 font-light">
-              Referral Code
-            </FieldLabel>
-            <FieldContent>
-              <Input
-                id="referralCode"
-                type="text"
-                placeholder="Enter Referral Code"
-                {...register("referralCode")}
-              />
-            </FieldContent>
-          </Field>
-        </AnimatedFormField>
-
-        <AnimatedFormField>
-          <Field>
             <div className="flex items-start gap-3">
               <Checkbox
                 id="termsAccepted"
@@ -358,18 +330,12 @@ function Step1Form({
 
         <motion.div variants={staggerItem}>
           <Button
-            type="submit"
+            type={bvnVerified ? "submit" : "button"}
+            onClick={!bvnVerified ? handleVerifyBvn : undefined}
             className="mt-2 h-12 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-175 disabled:opacity-100 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350"
-            disabled={isBvnLoading || !bvnVerified}
+            disabled={!bvnVerified ? (bvnValue?.length !== 11 || !termsAccepted) : false}
           >
-            {isBvnLoading ? (
-              <>
-                <Spinner className="size-4" />
-                Verifying...
-              </>
-            ) : (
-              "Continue"
-            )}
+            Continue
           </Button>
         </motion.div>
       </FieldGroup>
@@ -472,6 +438,22 @@ function Step2Form({
             </Field>
           </AnimatedFormField>
 
+          <AnimatedFormField>
+            <Field>
+              <FieldLabel htmlFor="referralCode" className="text-meristem-grey-400 dark:text-dark-200 font-light">
+                Referral Code
+              </FieldLabel>
+              <FieldContent>
+                <Input
+                  id="referralCode"
+                  type="text"
+                  placeholder="Enter Referral Code"
+                  {...register("referralCode")}
+                />
+              </FieldContent>
+            </Field>
+          </AnimatedFormField>
+
           <motion.div variants={staggerItem}>
             <Button
               type="submit"
@@ -501,6 +483,7 @@ export function SignUpForm() {
   const { mutate: signUp, isPending: isSignUpLoading } = useSignUp();
   const { mutate: sendOtp, isPending: isSendingOtp } = useSendOtp(OtpType.EMAIL_VERIFICATION);
   const setTempEmail = useAuthStore((state) => state.setTempEmail);
+  const setTempPhone = useAuthStore((state) => state.setTempPhone);
   const setPasswordFlowType = useAuthStore((state) => state.setPasswordFlowType);
 
   const handleStep1Complete = (data: Step1Data) => {
@@ -522,12 +505,14 @@ export function SignUpForm() {
         sourceOfIncome: data.sourceOfIncome,
         occupation: data.occupation,
         employerName: data.employerName,
-        referralCode: step1Data.referralCode || undefined,
+        referralCode: data.referralCode || undefined,
       },
       {
         onSuccess: () => {
           const email = step1Data.email;
+          const phone = step1Data.phoneNumber;
           setTempEmail(email);
+          setTempPhone(phone);
           setPasswordFlowType("signup");
           sendOtp(
             { recipient: email },

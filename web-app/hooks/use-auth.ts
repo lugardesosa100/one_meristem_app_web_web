@@ -4,6 +4,8 @@ import {
   BvnQueryResponse,
   CreatePinPayload,
   CreatePinResponse,
+  DataSharingPayload,
+  DataSharingResponse,
   ExistingCustomerPayload,
   ExistingCustomerResponse,
   JointAccountPayload,
@@ -19,15 +21,19 @@ import {
   SignInTokenResponse,
   SignUpPayload,
   SignUpResponse,
+  SmileIDKycPayload,
+  SmileIDKycResponse,
   SourceOfIncomeResponse,
   UpdateEmailPayload,
   UpdateEmailResponse,
+  UpdatePhonePayload,
+  UpdatePhoneResponse,
   VerifyOtpPayload,
   VerifyOtpResponse,
   VerifyPinPayload,
   VerifyPinResponse,
 } from "@/lib/api/auth";
-import { OtpType } from "@/lib/enums";
+import { MessageMedium, OtpType } from "@/lib/enums";
 import { useAuthStore } from "@/store";
 import { ApiError, handleApiError } from "@/lib/axios";
 import { TokenManager } from "@/lib/token-manager";
@@ -63,6 +69,20 @@ export const useBvnQuery = (): UseMutationResult<
 > => {
   return useMutation<BvnQueryResponse, ApiError, BvnQueryPayload>({
     mutationFn: authApi.queryBvn,
+    onError: (error) => {
+      const apiError = handleApiError(error);
+      toast.error(apiError.message);
+    },
+  });
+};
+
+export const useSmileIDKyc = (): UseMutationResult<
+  SmileIDKycResponse,
+  ApiError,
+  SmileIDKycPayload
+> => {
+  return useMutation<SmileIDKycResponse, ApiError, SmileIDKycPayload>({
+    mutationFn: authApi.submitSmileIDKyc,
     onError: (error) => {
       const apiError = handleApiError(error);
       toast.error(apiError.message);
@@ -134,7 +154,7 @@ export const useResetPassword = (): UseMutationResult<
   });
 };
 
-export const useSendOtp = (otpType: OtpType, messageMedium?: number): UseMutationResult<
+export const useSendOtp = (otpType: OtpType, messageMedium?: MessageMedium): UseMutationResult<
   SendOtpResponse,
   ApiError,
   Omit<SendOtpPayload, "otpType" | "messageMedium">
@@ -156,9 +176,14 @@ export const useVerifyOtp = (otpType: OtpType): UseMutationResult<
   ApiError,
   Omit<VerifyOtpPayload, "otpType">
 > => {
-  const verifyFn = otpType === OtpType.PASSWORD_RESET
-    ? authApi.verifyOtp
-    : authApi.verifyEmail;
+  const useVerifyEndpoint = otpType === OtpType.EMAIL_VERIFICATION
+    || otpType === OtpType.JOINT_EMAIL_VERIFICATION
+    || otpType === OtpType.SECONDARY_EMAIL_VERIFICATION
+    || otpType === OtpType.EXISTING_EMAIL_VERIFICATION;
+
+  const verifyFn = useVerifyEndpoint
+    ? authApi.verifyEmail
+    : authApi.verifyOtp;
 
   return useMutation<VerifyOtpResponse, ApiError, Omit<VerifyOtpPayload, "otpType">>({
     mutationFn: (payload) => verifyFn({ ...payload, otpType }),
@@ -224,6 +249,40 @@ export const useUpdateEmail = (): UseMutationResult<
       setTempEmail(variables.newEmail);
       toast.success(data.data.message);
     },
+    onError: (error) => {
+      const apiError = handleApiError(error);
+      toast.error(apiError.message);
+    },
+  });
+};
+
+export const useUpdatePhone = (): UseMutationResult<
+  UpdatePhoneResponse,
+  ApiError,
+  UpdatePhonePayload
+> => {
+  const { setTempPhone } = useAuthStore();
+
+  return useMutation<UpdatePhoneResponse, ApiError, UpdatePhonePayload>({
+    mutationFn: authApi.updatePhone,
+    onSuccess: (data, variables) => {
+      setTempPhone(variables.phoneNumber);
+      toast.success(data.data.message);
+    },
+    onError: (error) => {
+      const apiError = handleApiError(error);
+      toast.error(apiError.message);
+    },
+  });
+};
+
+export const useShareAllData = (): UseMutationResult<
+  DataSharingResponse,
+  ApiError,
+  DataSharingPayload
+> => {
+  return useMutation<DataSharingResponse, ApiError, DataSharingPayload>({
+    mutationFn: authApi.shareAllData,
     onError: (error) => {
       const apiError = handleApiError(error);
       toast.error(apiError.message);

@@ -24,7 +24,7 @@ import {
   useSendOtp,
   useVerifyOtp,
 } from "@/hooks/use-auth";
-import { OtpType } from "@/lib/enums";
+import { MessageMedium, OtpType } from "@/lib/enums";
 import { useAuthStore } from "@/store";
 import { toast } from "sonner";
 
@@ -36,7 +36,7 @@ type OtpFormValues = z.infer<typeof otpSchema>;
 
 export function VerifyOtpForm({ skipAnimatedWrapper = false }: { skipAnimatedWrapper?: boolean } = {}) {
   const router = useRouter();
-  const { tempEmail, passwordFlowType } = useAuthStore();
+  const { tempEmail, tempPhone, passwordFlowType } = useAuthStore();
 
   const isSignUpFlow = passwordFlowType === "signup";
   const isJointAccountFlow = passwordFlowType === "joint-account";
@@ -56,6 +56,7 @@ export function VerifyOtpForm({ skipAnimatedWrapper = false }: { skipAnimatedWra
 
   const { mutate: verifyEmail,  isPending: isVerifying } = useVerifyOtp(otpType);
   const { mutate: resendOtp, isPending: isResending } = useSendOtp(otpType);
+  const { mutate: sendPhoneOtp } = useSendOtp(OtpType.ONBOARDING_VERIFICATION, MessageMedium.SMS);
 
   const isPending = isVerifying;
 
@@ -95,12 +96,24 @@ export function VerifyOtpForm({ skipAnimatedWrapper = false }: { skipAnimatedWra
       {
         otp: data.otp,
         recipient: tempEmail,
+        messageMedium: MessageMedium.EMAIL,
       },
       {
         onSuccess: () => {
-          setTimeout(() => {
-            router.push("/set-password");
-          }, 100);
+          if (isSignUpFlow && tempPhone) {
+            sendPhoneOtp(
+              { recipient: tempPhone },
+              {
+                onSuccess: () => {
+                  router.push("/verify-phone");
+                },
+              }
+            );
+          } else {
+            setTimeout(() => {
+              router.push("/set-password");
+            }, 100);
+          }
         },
       }
     );

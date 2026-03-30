@@ -23,6 +23,7 @@ import { toast } from "sonner";
 import * as z from "zod";
 import { AnimatedFormField } from "./animated-form";
 import { staggerItem } from "./animation-variants";
+import { DataSharingConsentModal } from "./data-sharing-consent-modal";
 
 const setPasswordSchema = z
   .object({
@@ -122,6 +123,7 @@ export function SetPasswordForm() {
     useResetPassword();
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
+  const [showConsentModal, setShowConsentModal] = useState(false);
 
   const isPending = isSettingPassword || isResettingPassword;
   const isForgotPasswordFlow = passwordFlowType === "forgot-password";
@@ -308,13 +310,22 @@ export function SetPasswordForm() {
 
       <SuccessModal
         open={showSuccessModal}
-        title={isExistingCustomerFlow ? "Success!" : "Congratulations"}
+        title={isExistingCustomerFlow ? "Success!" : "Profile created! 🎉"}
         description={successMessage || fallbackDescription}
         buttonText={isExistingCustomerFlow ? "Sign In" : "Continue"}
         onContinue={() => {
           setShowSuccessModal(false);
-          router.push("/sign-in");
+          if (isExistingCustomerFlow) {
+            router.push("/sign-in");
+          } else {
+            setShowConsentModal(true);
+          }
         }}
+      />
+
+      <DataSharingConsentModal
+        open={showConsentModal}
+        onOpenChange={setShowConsentModal}
       />
     </>
   );

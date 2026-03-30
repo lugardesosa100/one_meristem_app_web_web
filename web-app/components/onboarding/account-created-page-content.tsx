@@ -92,14 +92,18 @@ export function AccountCreatedPageContent() {
             transition={{ duration: 0.5, delay: 0.5 }}
           >
             <h1 className="text-2xl font-medium text-meristem-grey-500 dark:text-dark-100 2xl:text-2xl">
-              Your account successfully created
+              Profile created! 🎉
             </h1>
+            <p className="text-sm font-light text-meristem-grey-400 dark:text-meristem-grey-300">
+              Your profile has been created successfully.
+              Complete your profile to start investing.
+            </p>
 
             <Button
               onClick={() => router.push("/sign-in")}
               className="w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 h-12"
             >
-              Go to Login
+              Login
             </Button>
           </motion.div>
         </motion.div>

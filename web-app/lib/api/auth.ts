@@ -1,5 +1,5 @@
 import { axiosInstance } from "../axios";
-import { OtpType, PasswordSetType } from "../enums";
+import { MessageMedium, OtpType, PasswordSetType } from "../enums";
 import { TokenManager } from "../token-manager";
 
 export interface BvnQueryPayload {
@@ -91,12 +91,13 @@ export interface PasswordResetResponse {
 export interface SignInPayload {
   username: string;
   password: string;
+  loginType?: "INDIVIDUAL" | "JOINT";
 }
 
 export interface SendOtpPayload {
   recipient: string;
   otpType: OtpType;
-  messageMedium?: number;
+  messageMedium?: MessageMedium;
 }
 
 export interface SendOtpResponse {
@@ -114,6 +115,7 @@ export interface VerifyOtpPayload {
   otp: string;
   recipient: string;
   otpType: OtpType;
+  messageMedium: MessageMedium;
 }
 
 export interface VerifyOtpResponse {
@@ -138,6 +140,20 @@ export interface UpdateEmailResponse {
   data: {
     message: string;
     success: boolean;
+  };
+}
+
+export interface UpdatePhonePayload {
+  phoneNumber: string;
+}
+
+export interface UpdatePhoneResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    status: boolean;
+    message: string;
   };
 }
 
@@ -246,6 +262,56 @@ export interface OccupationsResponse {
   metadata: Record<string, unknown>;
 }
 
+export interface SmileIDKycPayload {
+  bvn: string;
+  investmentRequirementId: number;
+  images: { image: string; imageTypeId: number }[];
+  partnerParams: {
+    jobType: number;
+    sandboxResult: "0" | "1";
+  };
+}
+
+export interface SmileIDKycResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    message: string;
+    success: boolean;
+  };
+}
+
+export interface SmileIdWebSocketData {
+  message: string;
+  status: boolean;
+  response: {
+    firstName: string;
+    middleName?: string;
+    lastName: string;
+    phoneNumber: string;
+    email: string;
+  };
+}
+
+export interface DataSharingPayload {
+  userEmail: string;
+  dataSharing: boolean;
+  marketingDataSharing: boolean;
+  aiAndAnalyticsDataSharing: boolean;
+}
+
+export interface DataSharingResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    message: string;
+    success: boolean;
+  };
+  metadata: Record<string, unknown>;
+}
+
 export const authApi = {
   async queryBvn(payload: BvnQueryPayload): Promise<BvnQueryResponse> {
     const hasToken = TokenManager.getOnboardingToken();
@@ -295,6 +361,7 @@ export const authApi = {
       scope: "profile",
       username: payload.username,
       password: payload.password,
+      login_type: payload.loginType || "INDIVIDUAL",
     });
 
     const response = await axiosInstance.post<SignInTokenResponse>(
@@ -374,7 +441,7 @@ export const authApi = {
       {
         otpType: payload.otpType,
         recipient: payload.recipient,
-        messageMedium: payload.messageMedium ?? 1,
+        messageMedium: payload.messageMedium ?? MessageMedium.EMAIL,
       }
     );
 
@@ -393,6 +460,7 @@ export const authApi = {
         otp: parseInt(payload.otp, 10),
         otpType: payload.otpType,
         recipient: payload.recipient,
+        messageMedium: payload.messageMedium,
       }
     );
 
@@ -415,6 +483,7 @@ export const authApi = {
         otp: parseInt(payload.otp, 10),
         otpType: payload.otpType,
         recipient: payload.recipient,
+        messageMedium: payload.messageMedium,
       }
     );
 
@@ -468,6 +537,20 @@ export const authApi = {
 
     const response = await axiosInstance.put<UpdateEmailResponse>(
       "users/base/update-email",
+      payload
+    );
+
+    return response.data;
+  },
+
+  async updatePhone(payload: UpdatePhonePayload): Promise<UpdatePhoneResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.put<UpdatePhoneResponse>(
+      "users/base/phone-number",
       payload
     );
 
@@ -540,6 +623,39 @@ export const authApi = {
   async verifyPin(payload: VerifyPinPayload): Promise<VerifyPinResponse> {
     const response = await axiosInstance.put<VerifyPinResponse>(
       "users/base/verify-pin",
+      payload
+    );
+
+    return response.data;
+  },
+
+  async submitSmileIDKyc(payload: SmileIDKycPayload): Promise<SmileIDKycResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.post<SmileIDKycResponse>(
+      "users/onboard/smile-id/web",
+      payload,
+      {
+        headers: {
+          "X-MERISTEM-SUBSIDIARY-ID": "1",
+        },
+      }
+    );
+
+    return response.data;
+  },
+
+  async shareAllData(payload: DataSharingPayload): Promise<DataSharingResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.put<DataSharingResponse>(
+      "users/base/share-all-data",
       payload
     );
 
