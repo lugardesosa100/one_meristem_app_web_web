@@ -1,0 +1,90 @@
+"use client";
+
+import { motion } from "motion/react";
+import { PageBreadcrumb } from "@/components/dashboard/stock/page-breadcrumb";
+import { MWML_INVEST_OPTIONS } from "@/data/mwml-invest-options";
+import {
+  contentFadeIn,
+  staggerChildren,
+} from "@/components/dashboard/animation-variants";
+import { cn } from "@/lib/utils";
+
+function InvestOptionCard({
+  title,
+  description,
+  index,
+}: {
+  title: string;
+  description: string;
+  index: number;
+}) {
+  return (
+    <motion.article
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, delay: index * 0.05 }}
+      className={cn(
+        "relative h-[102px] overflow-hidden rounded-[8px] border border-meristem-grey-150 bg-white p-3 px-4",
+        "dark:border-dark-500 dark:bg-dark-700",
+        "shadow-[0px_1px_2px_rgba(0,0,0,0.04)]",
+      )}
+    >
+      <div className="relative z-10 max-w-[calc(100%-3.25rem)] pr-1">
+        <h2 className="line-clamp-1 font-sans text-base font-normal leading-tight text-meristem-grey-650 md:text-[18px] dark:text-dark-100">
+          {title}
+        </h2>
+        <p className="mt-1 line-clamp-2 font-sans text-sm font-light leading-snug text-meristem-grey-425 md:mt-1.5 md:text-[14px] dark:text-dark-200">
+          {description}
+        </p>
+      </div>
+      <div
+        className="pointer-events-none absolute bottom-0 right-0 z-0"
+        aria-hidden
+      >
+        <img
+          src="/svgs/leaf-icon.svg"
+          alt=""
+          className={cn(
+            "h-[68px] w-[68px] object-contain object-bottom-right opacity-[0.98]",
+            "translate-x-2 translate-y-2 md:translate-x-1.5 md:translate-y-1.5",
+          )}
+          decoding="async"
+        />
+      </div>
+    </motion.article>
+  );
+}
+
+export function MWMLInvestContent() {
+  return (
+    <div
+      className={cn(
+        "-mx-4 min-h-full bg-white px-4 pb-10 lg:-mx-8 lg:px-8 dark:bg-dark-800",
+      )}
+    >
+      <motion.div
+        className="w-full space-y-6 pt-2 sm:space-y-8 sm:pt-4 md:max-w-[816px]"
+        initial="initial"
+        animate="animate"
+        variants={staggerChildren}
+      >
+        <motion.div variants={contentFadeIn}>
+          <PageBreadcrumb homeHref="/mwml" items={[{ label: "Invest" }]} />
+        </motion.div>
+
+        <motion.div variants={contentFadeIn}>
+          <div className="grid grid-cols-1 gap-x-4 gap-y-[28px] md:grid-cols-2">
+            {MWML_INVEST_OPTIONS.map((option, index) => (
+              <InvestOptionCard
+                key={option.id}
+                title={option.title}
+                description={option.description}
+                index={index}
+              />
+            ))}
+          </div>
+        </motion.div>
+      </motion.div>
+    </div>
+  );
+}

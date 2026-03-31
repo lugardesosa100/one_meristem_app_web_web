@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { History, RefreshCw, CirclePlus } from "lucide-react";
 import { WealthPortfolioCard } from "@/components/dashboard/wealth/wealth-portfolio-card";
@@ -167,10 +168,11 @@ const transactionHistory = [
 ];
 
 export function MWMLHomeContent() {
+  const router = useRouter();
   const [investmentsOpen, setInvestmentsOpen] = useState(false);
 
   const handleInvest = () => {
-    console.log("Invest clicked");
+    router.push("/mwml/invest");
   };
 
   const handleAutoInvest = () => {
