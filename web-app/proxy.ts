@@ -36,41 +36,41 @@ function hasValidToken(request: NextRequest): boolean {
 }
 
 export function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  // const { pathname } = request.nextUrl;
 
-  if (
-    pathname.startsWith("/_next") ||
-    pathname.startsWith("/api") ||
-    pathname.startsWith("/images") ||
-    pathname.includes(".")
-  ) {
-    return NextResponse.next();
-  }
+  // if (
+  //   pathname.startsWith("/_next") ||
+  //   pathname.startsWith("/api") ||
+  //   pathname.startsWith("/images") ||
+  //   pathname.includes(".")
+  // ) {
+  //   return NextResponse.next();
+  // }
 
-  const isAuthenticated = hasValidToken(request);
+  // const isAuthenticated = hasValidToken(request);
 
-  if (isProtectedRoute(pathname) && !isAuthenticated) {
-    const signInUrl = new URL(DEFAULT_UNAUTHENTICATED_ROUTE, request.url);
-    signInUrl.searchParams.set("callbackUrl", pathname);
-    return NextResponse.redirect(signInUrl);
-  }
+  // if (isProtectedRoute(pathname) && !isAuthenticated) {
+  //   const signInUrl = new URL(DEFAULT_UNAUTHENTICATED_ROUTE, request.url);
+  //   signInUrl.searchParams.set("callbackUrl", pathname);
+  //   return NextResponse.redirect(signInUrl);
+  // }
 
-  if (isPublicRoute(pathname) && isAuthenticated) {
-    const callbackUrl = request.nextUrl.searchParams.get("callbackUrl");
-    const redirectUrl = new URL(
-      callbackUrl || DEFAULT_AUTHENTICATED_ROUTE,
-      request.url
-    );
-    return NextResponse.redirect(redirectUrl);
-  }
+  // if (isPublicRoute(pathname) && isAuthenticated) {
+  //   const callbackUrl = request.nextUrl.searchParams.get("callbackUrl");
+  //   const redirectUrl = new URL(
+  //     callbackUrl || DEFAULT_AUTHENTICATED_ROUTE,
+  //     request.url
+  //   );
+  //   return NextResponse.redirect(redirectUrl);
+  // }
 
-  if (pathname === "/dashboard") {
-    return NextResponse.redirect(
-      new URL(DEFAULT_AUTHENTICATED_ROUTE, request.url)
-    );
-  }
+  // if (pathname === "/dashboard") {
+  //   return NextResponse.redirect(
+  //     new URL(DEFAULT_AUTHENTICATED_ROUTE, request.url)
+  //   );
+  // }
 
-  return NextResponse.next();
+  // return NextResponse.next();
 }
 
 export const config = {

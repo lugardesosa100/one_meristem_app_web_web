@@ -7,7 +7,8 @@ import { motion } from "motion/react";
 import { headerSlideDown, marketStatusPulse } from "./animation-variants";
 import { useUser } from "@/hooks/use-user";
 import { useSidebar } from "@/components/ui/sidebar";
-import { useSyncExternalStore, useCallback, useRef } from "react";
+import { useSyncExternalStore, useCallback, useRef, useState } from "react";
+import { NotificationsSheet } from "./notifications-sheet";
 
 function getGreetingForHour(hour: number) {
   if (hour < 12) return { text: "Good Morning", emoji: "🌤️" };
@@ -132,9 +133,17 @@ function MarketStatus({ isMarketOpen }: { isMarketOpen: boolean }) {
   );
 }
 
-function NotificationButton({ isMobile }: { isMobile: boolean }) {
+function NotificationButton({
+  isMobile,
+  onClick,
+}: {
+  isMobile: boolean;
+  onClick: () => void;
+}) {
   return (
     <button
+      type="button"
+      onClick={onClick}
       className={`relative flex items-center justify-center ${
         isMobile
           ? "size-10"
@@ -145,8 +154,8 @@ function NotificationButton({ isMobile }: { isMobile: boolean }) {
       <Bell
         className={
           isMobile
-            ? "size-6 text-dark-750"
-            : "size-5 text-dark-750 lg:size-6"
+            ? "size-6 text-dark-750 dark:text-dark-100"
+            : "size-5 text-dark-750 dark:text-dark-100 lg:size-6"
         }
       />
       <span
@@ -199,10 +208,16 @@ export function DashboardHeader() {
   const { toggleSidebar, isMobile } = useSidebar();
   const greeting = useGreeting();
   const showMarketStatus = isMsblDashboardPath(pathname);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   const firstName = isLoading ? "" : user?.firstName || "User";
 
   return (
+    <>
+      <NotificationsSheet
+        open={notificationsOpen}
+        onOpenChange={setNotificationsOpen}
+      />
     <motion.header
       className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-meristem-grey-150 bg-white px-4 dark:border-dark-300 dark:bg-dark-800 lg:h-20 lg:px-8"
       {...headerSlideDown}
@@ -224,10 +239,14 @@ export function DashboardHeader() {
 
       <div className="flex items-center gap-3 lg:gap-6">
         {showMarketStatus && <MsblMarketStatus />}
-        <NotificationButton isMobile={isMobile} />
+        <NotificationButton
+          isMobile={isMobile}
+          onClick={() => setNotificationsOpen(true)}
+        />
         <UserAvatar />
         {isMobile && <MobileMenuButton onClick={toggleSidebar} />}
       </div>
     </motion.header>
+    </>
   );
 }
