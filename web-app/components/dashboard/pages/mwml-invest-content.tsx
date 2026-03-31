@@ -1,8 +1,13 @@
 "use client";
 
+import { useCallback, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { PageBreadcrumb } from "@/components/dashboard/stock/page-breadcrumb";
-import { MWML_INVEST_OPTIONS } from "@/data/mwml-invest-options";
+import { MwmlInvestProductSheet } from "@/components/dashboard/mwml-invest-product-sheet";
+import {
+  MWML_INVEST_OPTIONS,
+  type MwmlInvestOption,
+} from "@/data/mwml-invest-options";
 import {
   contentFadeIn,
   staggerChildren,
@@ -13,20 +18,24 @@ function InvestOptionCard({
   title,
   description,
   index,
+  onClick,
 }: {
   title: string;
   description: string;
   index: number;
+  onClick: () => void;
 }) {
   return (
-    <motion.article
+    <motion.button
+      type="button"
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, delay: index * 0.05 }}
+      onClick={onClick}
       className={cn(
-        "relative h-[102px] overflow-hidden rounded-[8px] border border-meristem-grey-150 bg-white p-3 px-4",
-        "dark:border-dark-500 dark:bg-dark-700",
-        "shadow-[0px_1px_2px_rgba(0,0,0,0.04)]",
+        "relative h-[102px] w-full cursor-pointer overflow-hidden rounded-[8px] border border-meristem-grey-150 bg-white p-3 px-4 text-left",
+        "transition-colors hover:bg-meristem-grey-75/50 dark:border-dark-500 dark:bg-dark-700 dark:hover:bg-dark-550",
+        "shadow-[0px_1px_2px_rgba(0,0,0,0.04)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-msbl-green/30",
       )}
     >
       <div className="relative z-10 max-w-[calc(100%-3.25rem)] pr-1">
@@ -51,17 +60,54 @@ function InvestOptionCard({
           decoding="async"
         />
       </div>
-    </motion.article>
+    </motion.button>
   );
 }
 
 export function MWMLInvestContent() {
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [productSheetOpen, setProductSheetOpen] = useState(false);
+  const [selectedOption, setSelectedOption] = useState<MwmlInvestOption | null>(
+    null,
+  );
+
+  const handleProductSheetOpenChange = useCallback((open: boolean) => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setProductSheetOpen(open);
+    if (!open) {
+      closeTimerRef.current = setTimeout(() => {
+        setSelectedOption(null);
+        closeTimerRef.current = null;
+      }, 350);
+    }
+  }, []);
+
+  const openProductSheet = useCallback((option: MwmlInvestOption) => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setSelectedOption(option);
+    setProductSheetOpen(true);
+  }, []);
+
   return (
     <div
       className={cn(
         "-mx-4 min-h-full bg-white px-4 pb-10 lg:-mx-8 lg:px-8 dark:bg-dark-800",
       )}
     >
+      {selectedOption ? (
+        <MwmlInvestProductSheet
+          open={productSheetOpen}
+          onOpenChange={handleProductSheetOpenChange}
+          option={selectedOption}
+        />
+      ) : null}
+
       <motion.div
         className="w-full space-y-6 pt-2 sm:space-y-8 sm:pt-4 md:max-w-[816px]"
         initial="initial"
@@ -80,6 +126,7 @@ export function MWMLInvestContent() {
                 title={option.title}
                 description={option.description}
                 index={index}
+                onClick={() => openProductSheet(option)}
               />
             ))}
           </div>
