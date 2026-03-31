@@ -4,18 +4,23 @@ import { ArrowLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { PageBreadcrumb } from "@/components/dashboard/stock/page-breadcrumb";
-import type { MwmlInvestOption } from "@/data/mwml-invest-options";
+import type {
+  MwmlInvestOption,
+  MwmlInvestProduct,
+} from "@/data/mwml-invest-options";
 
 interface MwmlInvestProductSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   option: MwmlInvestOption | null;
+  onProductSelect?: (product: MwmlInvestProduct) => void;
 }
 
 export function MwmlInvestProductSheet({
   open,
   onOpenChange,
   option,
+  onProductSelect,
 }: MwmlInvestProductSheetProps) {
   if (!option) {
     return null;
@@ -67,6 +72,7 @@ export function MwmlInvestProductSheet({
                 <button
                   key={product.id}
                   type="button"
+                  onClick={() => onProductSelect?.(product)}
                   className={cn(
                     "flex h-[63px] w-full max-w-[420px] shrink-0 items-center justify-between gap-3 rounded-[8px] border border-meristem-grey-150 bg-meristem-grey-350 px-4 text-left transition-colors",
                     "hover:bg-meristem-grey-120/60 dark:border-dark-500 dark:bg-dark-550 dark:hover:bg-dark-500",

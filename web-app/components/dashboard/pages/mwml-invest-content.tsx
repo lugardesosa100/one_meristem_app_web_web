@@ -4,10 +4,17 @@ import { useCallback, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { PageBreadcrumb } from "@/components/dashboard/stock/page-breadcrumb";
 import { MwmlInvestProductSheet } from "@/components/dashboard/mwml-invest-product-sheet";
+import { MwmlProductInfoDialog } from "@/components/dashboard/mwml-product-info-dialog";
 import {
   MWML_INVEST_OPTIONS,
   type MwmlInvestOption,
+  type MwmlInvestProduct,
 } from "@/data/mwml-invest-options";
+import {
+  getMwmlProductInfo,
+  type MwmlProductInfoDetail,
+} from "@/data/mwml-product-info";
+import { toast } from "sonner";
 import {
   contentFadeIn,
   staggerChildren,
@@ -66,10 +73,14 @@ function InvestOptionCard({
 
 export function MWMLInvestContent() {
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const infoCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [productSheetOpen, setProductSheetOpen] = useState(false);
   const [selectedOption, setSelectedOption] = useState<MwmlInvestOption | null>(
     null,
   );
+  const [infoDialogOpen, setInfoDialogOpen] = useState(false);
+  const [productDetail, setProductDetail] =
+    useState<MwmlProductInfoDetail | null>(null);
 
   const handleProductSheetOpenChange = useCallback((open: boolean) => {
     if (closeTimerRef.current) {
@@ -94,6 +105,34 @@ export function MWMLInvestContent() {
     setProductSheetOpen(true);
   }, []);
 
+  const handleInfoDialogOpenChange = useCallback((open: boolean) => {
+    if (infoCloseTimerRef.current) {
+      clearTimeout(infoCloseTimerRef.current);
+      infoCloseTimerRef.current = null;
+    }
+    setInfoDialogOpen(open);
+    if (!open) {
+      infoCloseTimerRef.current = setTimeout(() => {
+        setProductDetail(null);
+        infoCloseTimerRef.current = null;
+      }, 350);
+    }
+  }, []);
+
+  const handleProductSelect = useCallback((product: MwmlInvestProduct) => {
+    const detail = getMwmlProductInfo(product.id);
+    if (!detail) {
+      toast.error("Product information is not available yet.");
+      return;
+    }
+    if (infoCloseTimerRef.current) {
+      clearTimeout(infoCloseTimerRef.current);
+      infoCloseTimerRef.current = null;
+    }
+    setProductDetail(detail);
+    setInfoDialogOpen(true);
+  }, []);
+
   return (
     <div
       className={cn(
@@ -105,6 +144,15 @@ export function MWMLInvestContent() {
           open={productSheetOpen}
           onOpenChange={handleProductSheetOpenChange}
           option={selectedOption}
+          onProductSelect={handleProductSelect}
+        />
+      ) : null}
+
+      {productDetail ? (
+        <MwmlProductInfoDialog
+          open={infoDialogOpen}
+          onOpenChange={handleInfoDialogOpenChange}
+          detail={productDetail}
         />
       ) : null}
 
