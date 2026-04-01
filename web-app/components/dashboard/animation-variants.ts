@@ -182,3 +182,10 @@ export const cardStaggerItem = {
     },
   }),
 };
+
+/** Seamless clockwise rotation for MWML invest success sheet (background layer only). */
+export const successCheckBackgroundSpinTransition = {
+  duration: 12,
+  repeat: Infinity,
+  ease: "linear" as const,
+} as const;

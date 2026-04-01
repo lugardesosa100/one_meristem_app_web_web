@@ -37,6 +37,10 @@ import {
   type MwmlPerformancePeriod,
 } from "@/data/mwml-product-invest-detail";
 import type { MwmlProductInfoDetail } from "@/data/mwml-product-info";
+import {
+  MwmlInvestTransactionSheet,
+  type MwmlInvestOrderDraft,
+} from "@/components/dashboard/mwml-invest-transaction-sheet";
 
 const WALLET_BALANCE_PLACEHOLDER = 600_000;
 
@@ -72,6 +76,11 @@ export function MwmlProductInvestDialog({
   const [summaryExpanded, setSummaryExpanded] = useState(false);
   const [flowStep, setFlowStep] = useState<"overview" | "amount">("overview");
   const [amountStepKey, setAmountStepKey] = useState(0);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [orderDraft, setOrderDraft] = useState<MwmlInvestOrderDraft | null>(
+    null,
+  );
+  const [checkoutKey, setCheckoutKey] = useState(0);
 
   const handleDialogOpenChange = useCallback(
     (v: boolean) => {
@@ -80,6 +89,9 @@ export function MwmlProductInvestDialog({
         setPeriod("1M");
         setSummaryExpanded(false);
         setFlowStep("overview");
+      } else {
+        setCheckoutOpen(false);
+        setOrderDraft(null);
       }
       onOpenChange(v);
     },
@@ -91,6 +103,11 @@ export function MwmlProductInvestDialog({
     const n = parseInt(raw, 10);
     return Number.isFinite(n) ? n : 10_000;
   }, [invest.minimumInvestment]);
+
+  const fundDisplayName = useMemo(
+    () => `Meristem ${detail.title}`,
+    [detail.title],
+  );
 
   const chartRows = invest.performance[period];
   const chartConfig = {
@@ -111,11 +128,25 @@ export function MwmlProductInvestDialog({
     setFlowStep("amount");
   }, []);
 
-  const handleAmountContinue = (amount: number, reinvestmentPercent: number) => {
-    toast.info("Investment flow coming soon", {
-      description: `${detail.title} — ₦${amount.toLocaleString("en-US")} @ ${reinvestmentPercent}% reinvest`,
-    });
+  const handleAmountContinue = (
+    amount: number,
+    reinvestmentPercent: number,
+  ) => {
+    setOrderDraft({ amount, reinvestmentPercent });
+    setCheckoutKey((k) => k + 1);
+    setCheckoutOpen(true);
   };
+
+  const handleCheckoutOpenChange = useCallback((open: boolean) => {
+    setCheckoutOpen(open);
+    if (!open) setOrderDraft(null);
+  }, []);
+
+  const handleCheckoutSuccessOkay = useCallback(() => {
+    setCheckoutOpen(false);
+    setOrderDraft(null);
+    handleDialogOpenChange(false);
+  }, [handleDialogOpenChange]);
 
   const handleFactSheet = () => {
     toast.info("Fund fact sheet", {
@@ -124,6 +155,7 @@ export function MwmlProductInvestDialog({
   };
 
   return (
+    <>
     <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent
         showCloseButton={flowStep === "overview"}
@@ -470,5 +502,19 @@ export function MwmlProductInvestDialog({
         )}
       </DialogContent>
     </Dialog>
+
+    {orderDraft ? (
+      <MwmlInvestTransactionSheet
+        key={checkoutKey}
+        open={checkoutOpen}
+        onOpenChange={handleCheckoutOpenChange}
+        order={orderDraft}
+        productTitle={detail.title}
+        fundDisplayName={fundDisplayName}
+        navPerUnit={invest.navPerUnit}
+        onSuccessOkay={handleCheckoutSuccessOkay}
+      />
+    ) : null}
+    </>
   );
 }
