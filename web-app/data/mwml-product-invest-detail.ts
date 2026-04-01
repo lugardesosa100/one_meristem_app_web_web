@@ -26,6 +26,8 @@ export interface MwmlProductInvestDetail {
   effectiveYield: string;
   benchmark: string;
   minimumInvestment: string;
+  /** NAV / price per unit; used to derive units from amount (amount ÷ navPerUnit). */
+  navPerUnit: number;
   fundSummary: string;
   assetAllocation: MwmlAssetSlice[];
 }
@@ -77,6 +79,7 @@ const INVEST_BY_PRODUCT: Record<string, MwmlProductInvestDetail> = {
     effectiveYield: "22.06%",
     benchmark: "91-Day T-Bills",
     minimumInvestment: "10,000",
+    navPerUnit: 100,
     fundSummary:
       "The Meristem Money Market Fund (MMMF) is an open-ended mutual fund designed for investors who prioritize safety and easy access to their money. It invests in low-risk, short-term instruments like commercial papers, treasury bills and term deposits—all under the protection of a diversified portfolio strategy aligned with regulatory guidance.",
     assetAllocation: [
@@ -132,6 +135,7 @@ function genericInvestDetail(
     effectiveYield: "—",
     benchmark: "Composite benchmark",
     minimumInvestment: "10,000",
+    navPerUnit: 100,
     fundSummary: `${title} (${short}) is offered by Meristem Wealth Management. This summary is illustrative; refer offering documents for full terms, risks, and objectives before investing.`,
     assetAllocation: [
       { name: "Core allocation", value: 72, color: "#DDD6FE" },

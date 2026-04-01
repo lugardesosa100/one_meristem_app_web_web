@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 import {
   Building2,
   Coins,
@@ -23,6 +23,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { MwmlProductAmountStep } from "@/components/dashboard/mwml-product-amount-step";
 import {
   ChartContainer,
   ChartTooltip,
@@ -36,6 +37,8 @@ import {
   type MwmlPerformancePeriod,
 } from "@/data/mwml-product-invest-detail";
 import type { MwmlProductInfoDetail } from "@/data/mwml-product-info";
+
+const WALLET_BALANCE_PLACEHOLDER = 600_000;
 
 const CHART_STROKE = "#15803D";
 const CHART_FILL_OPACITY = 0.18;
@@ -67,14 +70,27 @@ export function MwmlProductInvestDialog({
   const [tab, setTab] = useState("about");
   const [period, setPeriod] = useState<MwmlPerformancePeriod>("1M");
   const [summaryExpanded, setSummaryExpanded] = useState(false);
+  const [flowStep, setFlowStep] = useState<"overview" | "amount">("overview");
+  const [amountStepKey, setAmountStepKey] = useState(0);
 
-  useEffect(() => {
-    if (open) {
-      setTab("about");
-      setPeriod("1M");
-      setSummaryExpanded(false);
-    }
-  }, [open, detail.productId]);
+  const handleDialogOpenChange = useCallback(
+    (v: boolean) => {
+      if (v) {
+        setTab("about");
+        setPeriod("1M");
+        setSummaryExpanded(false);
+        setFlowStep("overview");
+      }
+      onOpenChange(v);
+    },
+    [onOpenChange],
+  );
+
+  const minInvestmentAmount = useMemo(() => {
+    const raw = invest.minimumInvestment.replace(/\D/g, "");
+    const n = parseInt(raw, 10);
+    return Number.isFinite(n) ? n : 10_000;
+  }, [invest.minimumInvestment]);
 
   const chartRows = invest.performance[period];
   const chartConfig = {
@@ -90,9 +106,14 @@ export function MwmlProductInvestDialog({
     color: a.color,
   }));
 
-  const handleInvest = () => {
+  const handleInvest = useCallback(() => {
+    setAmountStepKey((k) => k + 1);
+    setFlowStep("amount");
+  }, []);
+
+  const handleAmountContinue = (amount: number, reinvestmentPercent: number) => {
     toast.info("Investment flow coming soon", {
-      description: detail.title,
+      description: `${detail.title} — ₦${amount.toLocaleString("en-US")} @ ${reinvestmentPercent}% reinvest`,
     });
   };
 
@@ -103,69 +124,74 @@ export function MwmlProductInvestDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent
-        showCloseButton
+        showCloseButton={flowStep === "overview"}
         closeButtonClassName={cn(
           "top-6 right-6 flex size-10 items-center justify-center rounded-full border-0 bg-meristem-grey-75 p-0 opacity-100 shadow-none hover:bg-meristem-grey-120 hover:opacity-100",
           "dark:bg-dark-600 dark:hover:bg-dark-500 [&_svg]:size-5 [&_svg]:text-meristem-grey-650 dark:[&_svg]:text-dark-100",
         )}
         className={cn(
-          "flex! flex-col! gap-0 border-meristem-grey-150 bg-white p-0 shadow-xl sm:rounded-2xl",
+          "flex! flex-col! gap-0 border-meristem-grey-150 bg-white p-0 shadow-xl sm:rounded-3xl",
           "dark:border-dark-500 dark:bg-dark-800",
           "h-fit max-h-[calc(100dvh-32px)] w-[min(558px,calc(100vw-32px))] max-w-[min(558px,calc(100vw-32px))] overflow-hidden sm:max-w-[min(558px,calc(100vw-32px))]",
           "translate-x-[-50%] translate-y-[-50%] data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
         )}
         aria-describedby={undefined}
       >
-        <DialogTitle className="sr-only">{detail.title} — Invest</DialogTitle>
-        <div
-          className={cn(
-            "max-h-[calc(100dvh-32px)] overflow-y-auto overscroll-contain px-8 pb-8",
-            "pt-[calc(24px+40px+24px)]",
-          )}
-        >
-          <div className="pr-12">
-            <h2
+        {flowStep === "overview" ? (
+          <>
+            <DialogTitle className="sr-only">{detail.title} — Invest</DialogTitle>
+            <div
               className={cn(
-                "font-sans text-xl font-normal text-meristem-grey-650",
-                "md:text-2xl md:leading-normal dark:text-dark-100",
+                "max-h-[calc(100dvh-32px)] overflow-y-auto overscroll-contain px-8 pb-8",
+                "pt-[calc(24px+40px+24px)]",
               )}
             >
-              {detail.title}
-            </h2>
-          </div>
+              <div className="pr-12">
+                <h2
+                  className={cn(
+                    "font-sans text-xl font-normal text-meristem-grey-650",
+                    "md:text-2xl md:leading-normal dark:text-dark-100",
+                  )}
+                >
+                  {detail.title}
+                </h2>
+              </div>
 
-          <Tabs value={tab} onValueChange={setTab} className="mt-6 w-full">
-            <TabsList
-              className={cn(
-                "grid h-auto w-full grid-cols-2 gap-0 rounded-xl bg-meristem-grey-75 p-1",
-                "dark:bg-dark-550",
-              )}
-            >
-              <TabsTrigger
-                value="about"
-                className={cn(
-                  "rounded-lg px-4 py-2.5 font-sans text-sm font-medium text-meristem-grey-425",
-                  "data-[state=active]:bg-white data-[state=active]:text-meristem-grey-650 data-[state=active]:shadow-sm",
-                  "dark:text-dark-200 dark:data-[state=active]:bg-dark-700 dark:data-[state=active]:text-dark-100",
-                )}
-              >
-                About
-              </TabsTrigger>
-              <TabsTrigger
-                value="financials"
-                className={cn(
-                  "rounded-lg px-4 py-2.5 font-sans text-sm font-medium text-meristem-grey-425",
-                  "data-[state=active]:bg-white data-[state=active]:text-meristem-grey-650 data-[state=active]:shadow-sm",
-                  "dark:text-dark-200 dark:data-[state=active]:bg-dark-700 dark:data-[state=active]:text-dark-100",
-                )}
-              >
-                Financials
-              </TabsTrigger>
-            </TabsList>
+              <Tabs value={tab} onValueChange={setTab} className="mt-6 w-full">
+                <TabsList
+                  className={cn(
+                    "grid h-auto w-full grid-cols-2 gap-0 rounded-xl bg-meristem-grey-75 p-1",
+                    "dark:bg-dark-550",
+                  )}
+                >
+                  <TabsTrigger
+                    value="about"
+                    className={cn(
+                      "rounded-lg px-4 py-2.5 font-sans text-sm font-medium text-meristem-grey-425",
+                      "data-[state=active]:bg-white data-[state=active]:text-meristem-grey-650 data-[state=active]:shadow-sm",
+                      "dark:text-dark-200 dark:data-[state=active]:bg-dark-700 dark:data-[state=active]:text-dark-100",
+                    )}
+                  >
+                    About
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="financials"
+                    className={cn(
+                      "rounded-lg px-4 py-2.5 font-sans text-sm font-medium text-meristem-grey-425",
+                      "data-[state=active]:bg-white data-[state=active]:text-meristem-grey-650 data-[state=active]:shadow-sm",
+                      "dark:text-dark-200 dark:data-[state=active]:bg-dark-700 dark:data-[state=active]:text-dark-100",
+                    )}
+                  >
+                    Financials
+                  </TabsTrigger>
+                </TabsList>
 
-            <TabsContent value="about" className="mt-6 space-y-6 outline-none">
+                <TabsContent
+                  value="about"
+                  className="mt-6 space-y-6 outline-none"
+                >
               <p className="font-sans text-sm font-normal text-msbl-green-850 dark:text-msbl-green-300">
                 {invest.trendLabel}
               </p>
@@ -202,7 +228,11 @@ export function MwmlProductInvestDialog({
                     <XAxis dataKey="label" hide />
                     <YAxis hide domain={["auto", "auto"]} />
                     <ChartTooltip
-                      content={<ChartTooltipContent formatter={(v) => v} />}
+                      content={
+                        <ChartTooltipContent
+                          formatter={(value) => String(value)}
+                        />
+                      }
                     />
                     <Area
                       type="linear"
@@ -311,10 +341,10 @@ export function MwmlProductInvestDialog({
               </button>
             </TabsContent>
 
-            <TabsContent
-              value="financials"
-              className="mt-6 space-y-6 outline-none"
-            >
+                <TabsContent
+                  value="financials"
+                  className="mt-6 space-y-6 outline-none"
+                >
               <div
                 className={cn(
                   "rounded-2xl bg-meristem-grey-75 p-4 dark:bg-dark-550",
@@ -422,10 +452,22 @@ export function MwmlProductInvestDialog({
                 )}
               >
                 Invest
-              </button>
-            </TabsContent>
-          </Tabs>
-        </div>
+                </button>
+                </TabsContent>
+              </Tabs>
+            </div>
+          </>
+        ) : (
+          <MwmlProductAmountStep
+            key={`${detail.productId}-${amountStepKey}`}
+            fundTitle={detail.title}
+            minimumAmount={minInvestmentAmount}
+            navPerUnit={invest.navPerUnit}
+            walletBalance={WALLET_BALANCE_PLACEHOLDER}
+            onBack={() => setFlowStep("overview")}
+            onContinue={handleAmountContinue}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );
