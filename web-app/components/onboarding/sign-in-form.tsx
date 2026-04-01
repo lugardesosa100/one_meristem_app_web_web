@@ -20,7 +20,7 @@ import { useAuthStore } from "@/store";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { motion } from "motion/react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 
@@ -36,6 +36,8 @@ type SignInFormValues = z.infer<typeof signInSchema>;
 
 export function SignInForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const loginType = searchParams.get("type") === "joint" ? "JOINT" as const : "INDIVIDUAL" as const;
   const { mutate: signIn, isPending } = useSignIn();
   const { setUser } = useAuthStore();
 
@@ -58,6 +60,7 @@ export function SignInForm() {
       {
         username: data.email,
         password: data.password,
+        loginType,
       },
       {
         onSuccess: async () => {
@@ -98,7 +101,7 @@ export function SignInForm() {
     <FormPanel>
       <div className="mb-6 space-y-2">
         <h1 className="text-2xl font-medium text-meristem-grey-650 dark:text-dark-50">
-          Sign in to continue
+          {loginType === "JOINT" ? "Sign in to Joint Account" : "Sign in to continue"}
         </h1>
         <p className="text-sm font-light text-meristem-grey-425 dark:text-meristem-grey-300">
           Enter your details to continue where you left off

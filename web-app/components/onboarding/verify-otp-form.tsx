@@ -36,13 +36,15 @@ type OtpFormValues = z.infer<typeof otpSchema>;
 
 export function VerifyOtpForm({ skipAnimatedWrapper = false }: { skipAnimatedWrapper?: boolean } = {}) {
   const router = useRouter();
-  const { tempEmail, tempPhone, passwordFlowType } = useAuthStore();
+  const { tempEmail, tempPhone, tempBvn, passwordFlowType } = useAuthStore();
 
   const isSignUpFlow = passwordFlowType === "signup";
   const isJointAccountFlow = passwordFlowType === "joint-account";
   const isSecondaryJointAccountFlow = passwordFlowType === "secondary-joint-account";
   const isExistingCustomerFlow = passwordFlowType === "existing-customer";
   const isCreatePasswordFlow = isSignUpFlow || isJointAccountFlow || isSecondaryJointAccountFlow;
+
+  const needsKey = isSecondaryJointAccountFlow || isExistingCustomerFlow;
 
   const otpType = isExistingCustomerFlow
     ? OtpType.EXISTING_EMAIL_VERIFICATION
@@ -97,10 +99,11 @@ export function VerifyOtpForm({ skipAnimatedWrapper = false }: { skipAnimatedWra
         otp: data.otp,
         recipient: tempEmail,
         messageMedium: MessageMedium.EMAIL,
+        ...(needsKey && tempBvn ? { key: tempBvn } : {}),
       },
       {
         onSuccess: () => {
-          if (isSignUpFlow && tempPhone) {
+          if ((isSignUpFlow || isJointAccountFlow) && tempPhone) {
             sendPhoneOtp(
               { recipient: tempPhone },
               {

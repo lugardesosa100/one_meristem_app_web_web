@@ -45,6 +45,19 @@ export interface SmileIdData {
   email: string;
 }
 
+export interface JointHolderData {
+  bvn: string;
+  firstName: string;
+  middleName?: string;
+  lastName: string;
+  email: string;
+  phoneNumber: string;
+  sourceOfIncome: string;
+  occupation: string;
+  employerName: string;
+  referralCode?: string;
+}
+
 interface AuthState {
   user: User | null;
   isAuthenticated: boolean;
@@ -54,6 +67,10 @@ interface AuthState {
   tempBvn: string | null;
   passwordFlowType: PasswordFlowType;
   smileIdData: SmileIdData | null;
+  secondarySmileIdData: SmileIdData | null;
+  jointHolderType: "primary" | "secondary" | null;
+  jointPrimaryData: JointHolderData | null;
+  jointSecondaryData: JointHolderData | null;
   setUser: (user: User | null) => void;
   setAuthenticated: (isAuthenticated: boolean) => void;
   setOnboarding: (isOnboarding: boolean) => void;
@@ -62,6 +79,10 @@ interface AuthState {
   setTempBvn: (bvn: string | null) => void;
   setPasswordFlowType: (flowType: PasswordFlowType) => void;
   setSmileIdData: (data: SmileIdData | null) => void;
+  setSecondarySmileIdData: (data: SmileIdData | null) => void;
+  setJointHolderType: (type: "primary" | "secondary" | null) => void;
+  setJointPrimaryData: (data: JointHolderData | null) => void;
+  setJointSecondaryData: (data: JointHolderData | null) => void;
   clearPasswordFlow: () => void;
   logout: () => void;
 }
@@ -77,6 +98,10 @@ export const useAuthStore = create<AuthState>()(
       tempBvn: null,
       passwordFlowType: null,
       smileIdData: null,
+      secondarySmileIdData: null,
+      jointHolderType: null,
+      jointPrimaryData: null,
+      jointSecondaryData: null,
       setUser: (user) => set({ user }),
       setAuthenticated: (isAuthenticated) => set({ isAuthenticated }),
       setOnboarding: (isOnboarding) => set({ isOnboarding }),
@@ -85,7 +110,11 @@ export const useAuthStore = create<AuthState>()(
       setTempBvn: (tempBvn) => set({ tempBvn }),
       setPasswordFlowType: (passwordFlowType) => set({ passwordFlowType }),
       setSmileIdData: (smileIdData) => set({ smileIdData }),
-      clearPasswordFlow: () => set({ tempEmail: null, tempPhone: null, tempBvn: null, passwordFlowType: null, smileIdData: null }),
+      setSecondarySmileIdData: (secondarySmileIdData) => set({ secondarySmileIdData }),
+      setJointHolderType: (jointHolderType) => set({ jointHolderType }),
+      setJointPrimaryData: (jointPrimaryData) => set({ jointPrimaryData }),
+      setJointSecondaryData: (jointSecondaryData) => set({ jointSecondaryData }),
+      clearPasswordFlow: () => set({ tempEmail: null, tempPhone: null, tempBvn: null, passwordFlowType: null, smileIdData: null, secondarySmileIdData: null, jointHolderType: null, jointPrimaryData: null, jointSecondaryData: null }),
       logout: () =>
         set({
           user: null,
@@ -96,6 +125,10 @@ export const useAuthStore = create<AuthState>()(
           tempBvn: null,
           passwordFlowType: null,
           smileIdData: null,
+          secondarySmileIdData: null,
+          jointHolderType: null,
+          jointPrimaryData: null,
+          jointSecondaryData: null,
         }),
     }),
     {
@@ -108,6 +141,10 @@ export const useAuthStore = create<AuthState>()(
         tempBvn: state.tempBvn,
         passwordFlowType: state.passwordFlowType,
         smileIdData: state.smileIdData,
+        secondarySmileIdData: state.secondarySmileIdData,
+        jointHolderType: state.jointHolderType,
+        jointPrimaryData: state.jointPrimaryData,
+        jointSecondaryData: state.jointSecondaryData,
       }),
     }
   )

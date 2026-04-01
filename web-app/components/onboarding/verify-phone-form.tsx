@@ -34,6 +34,9 @@ type OtpFormValues = z.infer<typeof otpSchema>;
 export function VerifyPhoneForm() {
   const router = useRouter();
   const tempPhone = useAuthStore((state) => state.tempPhone);
+  const passwordFlowType = useAuthStore((state) => state.passwordFlowType);
+
+  const fallbackPath = passwordFlowType === "joint-account" ? "/joint-account" : "/sign-up";
 
   const { mutate: verifyOtp, isPending: isVerifying } = useVerifyOtp(OtpType.ONBOARDING_VERIFICATION);
   const { mutate: resendOtp, isPending: isResending } = useSendOtp(OtpType.ONBOARDING_VERIFICATION, MessageMedium.SMS);
@@ -55,8 +58,8 @@ export function VerifyPhoneForm() {
 
   const onSubmit = (data: OtpFormValues) => {
     if (!tempPhone) {
-      toast.error("Phone number not found. Please sign up again.");
-      router.push("/sign-up");
+      toast.error("Phone number not found. Please try again.");
+      router.push(fallbackPath);
       return;
     }
 
@@ -80,8 +83,8 @@ export function VerifyPhoneForm() {
     e.preventDefault();
 
     if (!tempPhone) {
-      toast.error("Phone number not found. Please sign up again.");
-      router.push("/sign-up");
+      toast.error("Phone number not found. Please try again.");
+      router.push(fallbackPath);
       return;
     }
 

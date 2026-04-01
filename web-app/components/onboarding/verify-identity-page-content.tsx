@@ -15,28 +15,39 @@ export function VerifyIdentityPageContent() {
   const router = useRouter();
   const tempBvn = useAuthStore((state) => state.tempBvn);
   const setSmileIdData = useAuthStore((state) => state.setSmileIdData);
+  const setSecondarySmileIdData = useAuthStore((state) => state.setSecondarySmileIdData);
+  const jointHolderType = useAuthStore((state) => state.jointHolderType);
+  const passwordFlowType = useAuthStore((state) => state.passwordFlowType);
   const [jobId, setJobId] = useState<string | null>(null);
+
+  const isJointFlow = passwordFlowType === "joint-account";
+  const returnPath = isJointFlow ? "/joint-account" : "/sign-up?type=individual";
 
   useEffect(() => {
     if (!tempBvn) {
-      router.replace("/sign-up?type=individual");
+      router.replace(returnPath);
     }
-  }, [tempBvn, router]);
+  }, [tempBvn, router, returnPath]);
 
   const handleWebSocketMessage = useCallback(
     (data: SmileIdWebSocketData) => {
       if (!data.response) return;
-      setSmileIdData({
+      const smileData = {
         firstName: data.response.firstName,
         middleName: data.response.middleName,
         lastName: data.response.lastName,
         phoneNumber: data.response.phoneNumber,
         email: data.response.email,
-      });
+      };
+      if (isJointFlow && jointHolderType === "secondary") {
+        setSecondarySmileIdData(smileData);
+      } else {
+        setSmileIdData(smileData);
+      }
       toast.success("Identity verified successfully");
-      router.push("/sign-up?type=individual");
+      router.push(returnPath);
     },
-    [setSmileIdData, router]
+    [setSmileIdData, setSecondarySmileIdData, jointHolderType, isJointFlow, router, returnPath]
   );
 
   const handleWebSocketError = useCallback(() => {

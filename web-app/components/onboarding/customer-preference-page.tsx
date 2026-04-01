@@ -2,7 +2,6 @@
 
 import {
   CollapsibleCard,
-  NonCollapsibleCard,
   ExistingCustomerCard,
 } from "@/components/ui/action-cards";
 import {
@@ -63,7 +62,21 @@ export function CustomerPreferencePage() {
               },
             ]}
           />
-          <NonCollapsibleCard title="Login to Account" href="/sign-in" />
+          <CollapsibleCard
+            title="Login to Account"
+            options={[
+              {
+                label: "Individual",
+                href: "/sign-in",
+                icon: <UserRound className="size-4" />,
+              },
+              {
+                label: "Joint",
+                href: "/sign-in?type=joint",
+                icon: <Users className="size-4" />,
+              },
+            ]}
+          />
           <ExistingCustomerCard
             title="Existing Customer"
             options={[

@@ -6,7 +6,6 @@ export interface BvnQueryPayload {
   idNumber: string;
   idType: "BVN";
   country: "NG";
-  isPrimary: boolean;
 }
 
 export interface BvnQueryResponse {
@@ -116,6 +115,7 @@ export interface VerifyOtpPayload {
   recipient: string;
   otpType: OtpType;
   messageMedium: MessageMedium;
+  key?: string;
 }
 
 export interface VerifyOtpResponse {
@@ -477,14 +477,20 @@ export const authApi = {
       await authApi.getOnboardingToken();
     }
 
+    const body: Record<string, unknown> = {
+      otp: parseInt(payload.otp, 10),
+      otpType: payload.otpType,
+      recipient: payload.recipient,
+      messageMedium: payload.messageMedium,
+    };
+
+    if (payload.key) {
+      body.key = payload.key;
+    }
+
     const response = await axiosInstance.put<VerifyOtpResponse>(
       "users/base/verify-email",
-      {
-        otp: parseInt(payload.otp, 10),
-        otpType: payload.otpType,
-        recipient: payload.recipient,
-        messageMedium: payload.messageMedium,
-      }
+      body
     );
 
     if (response.data.data.success === false) {

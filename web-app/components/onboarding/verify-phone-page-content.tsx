@@ -13,7 +13,7 @@ export function VerifyPhonePageContent() {
 
   useEffect(() => {
     if (!tempPhone || !passwordFlowType) {
-      router.replace("/sign-up");
+      router.replace(passwordFlowType === "joint-account" ? "/joint-account" : "/sign-up");
     }
   }, [tempPhone, passwordFlowType, router]);
 

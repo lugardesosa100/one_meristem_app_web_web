@@ -25,7 +25,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { FormPanel } from "@/components/onboarding/form-panel";
 import { AnimatedFormField } from "@/components/onboarding/animated-form";
 import { staggerContainer, staggerItem } from "@/components/onboarding/animation-variants";
-import { useBvnQuery, useSourceOfIncome, useOccupations, useJointAccount, useSendOtp } from "@/hooks/use-auth";
+import { useSourceOfIncome, useOccupations, useJointAccount, useSendOtp, useBvnQuery } from "@/hooks/use-auth";
 import { OtpType } from "@/lib/enums";
 import { useAuthStore } from "@/store";
 import { useRouter } from "next/navigation";
@@ -33,7 +33,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { EyeClosed, EyeOff } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 
@@ -102,11 +102,22 @@ function HolderForm({
   termsAccepted: boolean;
   onTermsChange: (checked: boolean) => void;
 }) {
-  const { mutate: queryBvn, isPending: isBvnLoading } = useBvnQuery();
+  const router = useRouter();
   const { data: sourceOfIncomeData, isLoading: isSourceOfIncomeLoading } = useSourceOfIncome();
   const { data: occupationsData, isLoading: isOccupationsLoading } = useOccupations();
+  const { mutate: queryBvn, isPending: isQueryingBvn } = useBvnQuery();
   const [showBvn, setShowBvn] = useState(false);
-  const [bvnVerified, setBvnVerified] = useState(!!defaultValues?.firstName);
+
+  const smileIdData = useAuthStore((state) => isPrimary ? state.smileIdData : state.secondarySmileIdData);
+  const tempBvn = useAuthStore((state) => state.tempBvn);
+  const jointHolderType = useAuthStore((state) => state.jointHolderType);
+  const setTempBvn = useAuthStore((state) => state.setTempBvn);
+  const setJointHolderType = useAuthStore((state) => state.setJointHolderType);
+  const setPasswordFlowType = useAuthStore((state) => state.setPasswordFlowType);
+  const setSmileIdData = useAuthStore((state) => state.setSmileIdData);
+  const setSecondarySmileIdData = useAuthStore((state) => state.setSecondarySmileIdData);
+
+  const [bvnVerified, setBvnVerified] = useState(!!defaultValues?.firstName || !!smileIdData);
 
   const {
     register,
@@ -117,12 +128,12 @@ function HolderForm({
   } = useForm<HolderFormValues>({
     resolver: zodResolver(holderSchema),
     defaultValues: {
-      bvn: defaultValues?.bvn || "",
-      firstName: defaultValues?.firstName || "",
-      middleName: defaultValues?.middleName || "",
-      lastName: defaultValues?.lastName || "",
-      email: defaultValues?.email || "",
-      phoneNumber: defaultValues?.phoneNumber || "",
+      bvn: defaultValues?.bvn || (jointHolderType === (isPrimary ? "primary" : "secondary") ? tempBvn : null) || "",
+      firstName: defaultValues?.firstName || smileIdData?.firstName || "",
+      middleName: defaultValues?.middleName || smileIdData?.middleName || "",
+      lastName: defaultValues?.lastName || smileIdData?.lastName || "",
+      email: defaultValues?.email || smileIdData?.email || "",
+      phoneNumber: defaultValues?.phoneNumber || smileIdData?.phoneNumber || "",
       sourceOfIncome: defaultValues?.sourceOfIncome || "",
       occupation: defaultValues?.occupation || "",
       employerName: defaultValues?.employerName || "",
@@ -137,33 +148,49 @@ function HolderForm({
   const sourceOfIncomeOptions = sourceOfIncomeData?.data.sourceOfIncome ?? [];
   const occupationsOptions = occupationsData?.data.occupations ?? [];
 
-  const handleBvnQuery = useCallback(() => {
-    queryBvn(
-      { idNumber: bvnValue, idType: "BVN", country: "NG", isPrimary },
-      {
-        onSuccess: (data) => {
-          setValue("firstName", data.data.firstName);
-          setValue("middleName", data.data.middleName || "");
-          setValue("lastName", data.data.lastName);
-          setValue("email", data.data.email || "");
-          setValue("phoneNumber", data.data.phoneNumber || "");
-          setBvnVerified(true);
-        },
-      }
-    );
-  }, [bvnValue, queryBvn, setValue]);
-
+  // Clear smileIdData from store after consuming it
   useEffect(() => {
-    if (bvnValue?.length === 11 && !bvnVerified && !isBvnLoading) {
-      handleBvnQuery();
+    if (smileIdData) {
+      if (isPrimary) {
+        setSmileIdData(null);
+      } else {
+        setSecondarySmileIdData(null);
+      }
     }
-  }, [bvnValue, bvnVerified, isBvnLoading, handleBvnQuery]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleBvnChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value.replace(/\D/g, "").slice(0, 11);
     setValue("bvn", value);
     if (value.length !== 11) {
       setBvnVerified(false);
+    }
+  };
+
+  const handleVerifyBvn = () => {
+    if (bvnValue?.length === 11 && termsAccepted) {
+      if (isPrimary) {
+        setTempBvn(bvnValue);
+        setJointHolderType("primary");
+        setPasswordFlowType("joint-account");
+        router.push("/verify-identity");
+      } else {
+        queryBvn(
+          { idNumber: bvnValue, idType: "BVN", country: "NG" },
+          {
+            onSuccess: (response) => {
+              const { firstName, middleName, lastName, email, phoneNumber } = response.data;
+              setValue("firstName", firstName);
+              setValue("middleName", middleName || "");
+              setValue("lastName", lastName);
+              setValue("email", email);
+              setValue("phoneNumber", phoneNumber);
+              setBvnVerified(true);
+            },
+          }
+        );
+      }
     }
   };
 
@@ -198,12 +225,6 @@ function HolderForm({
                 </button>
               </div>
               <FieldError errors={[errors.bvn]} />
-              {isBvnLoading && (
-                <p className="mt-1 flex items-center gap-1 text-xs text-meristem-grey-300 dark:text-meristem-grey-400">
-                  <Spinner className="size-3" />
-                  Verifying BVN...
-                </p>
-              )}
             </FieldContent>
           </Field>
         </AnimatedFormField>
@@ -441,11 +462,12 @@ function HolderForm({
 
         <motion.div variants={staggerItem}>
           <Button
-            type="submit"
+            type={bvnVerified ? "submit" : "button"}
+            onClick={!bvnVerified ? handleVerifyBvn : undefined}
             className="mt-2 h-12 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-175 disabled:opacity-100 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350"
-            disabled={isBvnLoading || !bvnVerified}
+            disabled={!bvnVerified ? (bvnValue?.length !== 11 || !termsAccepted || isQueryingBvn) : false}
           >
-            {isBvnLoading ? (
+            {isQueryingBvn ? (
               <>
                 <Spinner className="size-4" />
                 Verifying...
@@ -591,37 +613,50 @@ export function JointAccountForm() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<string>(TABS[0]);
   const [currentStep, setCurrentStep] = useState(1);
-  const [primaryData, setPrimaryData] = useState<HolderData | null>(null);
-  const [secondaryData, setSecondaryData] = useState<HolderData | null>(null);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const { mutate: createJointAccount, isPending: isSubmitting } = useJointAccount();
   const { mutate: sendOtp, isPending: isSendingOtp } = useSendOtp(OtpType.JOINT_EMAIL_VERIFICATION);
   const setTempEmail = useAuthStore((state) => state.setTempEmail);
+  const setTempPhone = useAuthStore((state) => state.setTempPhone);
+  const setTempBvn = useAuthStore((state) => state.setTempBvn);
   const setPasswordFlowType = useAuthStore((state) => state.setPasswordFlowType);
+  const jointPrimaryData = useAuthStore((state) => state.jointPrimaryData);
+  const jointSecondaryData = useAuthStore((state) => state.jointSecondaryData);
+  const setJointPrimaryData = useAuthStore((state) => state.setJointPrimaryData);
+  const setJointSecondaryData = useAuthStore((state) => state.setJointSecondaryData);
+
+  // Restore step 2 if both holders already completed
+  const bothHoldersComplete = !!(jointPrimaryData && jointSecondaryData);
+  if (bothHoldersComplete && currentStep !== 2) {
+    setCurrentStep(2);
+  }
 
   const handlePrimaryComplete = (data: HolderData) => {
-    setPrimaryData(data);
+    setJointPrimaryData(data);
     setActiveTab(TABS[1]);
   };
 
   const handleSecondaryComplete = (data: HolderData) => {
-    setSecondaryData(data);
+    setJointSecondaryData(data);
     setCurrentStep(2);
   };
 
   const handleFinalSubmit = (data: MandateFormValues) => {
-    if (!primaryData || !secondaryData) return;
+    if (!jointPrimaryData || !jointSecondaryData) return;
 
     createJointAccount(
       {
         mandateType: data.mandate,
-        primary: { ...primaryData, referralCode: primaryData.referralCode || undefined },
-        secondary: { ...secondaryData, referralCode: secondaryData.referralCode || undefined },
+        primary: { ...jointPrimaryData, referralCode: jointPrimaryData.referralCode || undefined },
+        secondary: { ...jointSecondaryData, referralCode: jointSecondaryData.referralCode || undefined },
       },
       {
         onSuccess: () => {
-          const email = primaryData.email;
+          const email = jointPrimaryData.email;
+          const phone = jointPrimaryData.phoneNumber;
           setTempEmail(email);
+          setTempPhone(phone);
+          setTempBvn(jointPrimaryData.bvn);
           setPasswordFlowType("joint-account");
           sendOtp(
             { recipient: email },
@@ -662,7 +697,7 @@ export function JointAccountForm() {
           <div className={activeTab === TABS[0] ? "block" : "hidden"}>
             <HolderForm
               onComplete={handlePrimaryComplete}
-              defaultValues={primaryData || undefined}
+              defaultValues={jointPrimaryData || undefined}
               isPrimary={true}
               termsAccepted={termsAccepted}
               onTermsChange={setTermsAccepted}
@@ -671,7 +706,7 @@ export function JointAccountForm() {
           <div className={activeTab === TABS[1] ? "block" : "hidden"}>
             <HolderForm
               onComplete={handleSecondaryComplete}
-              defaultValues={secondaryData || undefined}
+              defaultValues={jointSecondaryData || undefined}
               isPrimary={false}
               termsAccepted={termsAccepted}
               onTermsChange={setTermsAccepted}
