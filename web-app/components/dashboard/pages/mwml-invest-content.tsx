@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import { PageBreadcrumb } from "@/components/dashboard/stock/page-breadcrumb";
 import { MwmlInvestProductSheet } from "@/components/dashboard/mwml-invest-product-sheet";
 import { MwmlProductInfoDialog } from "@/components/dashboard/mwml-product-info-dialog";
+import { MwmlProductInvestDialog } from "@/components/dashboard/mwml-product-invest-dialog";
 import {
   MWML_INVEST_OPTIONS,
   type MwmlInvestOption,
@@ -74,12 +75,18 @@ function InvestOptionCard({
 export function MWMLInvestContent() {
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const infoCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const investCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
   const [productSheetOpen, setProductSheetOpen] = useState(false);
   const [selectedOption, setSelectedOption] = useState<MwmlInvestOption | null>(
     null,
   );
   const [infoDialogOpen, setInfoDialogOpen] = useState(false);
   const [productDetail, setProductDetail] =
+    useState<MwmlProductInfoDetail | null>(null);
+  const [investDialogOpen, setInvestDialogOpen] = useState(false);
+  const [investProductDetail, setInvestProductDetail] =
     useState<MwmlProductInfoDetail | null>(null);
 
   const handleProductSheetOpenChange = useCallback((open: boolean) => {
@@ -133,6 +140,28 @@ export function MWMLInvestContent() {
     setInfoDialogOpen(true);
   }, []);
 
+  const handleInvestDialogOpenChange = useCallback((open: boolean) => {
+    if (investCloseTimerRef.current) {
+      clearTimeout(investCloseTimerRef.current);
+      investCloseTimerRef.current = null;
+    }
+    setInvestDialogOpen(open);
+    if (!open) {
+      investCloseTimerRef.current = setTimeout(() => {
+        setInvestProductDetail(null);
+        investCloseTimerRef.current = null;
+      }, 350);
+    }
+  }, []);
+
+  const handleStartInvestingFromInfo = useCallback(
+    (detail: MwmlProductInfoDetail) => {
+      setInvestProductDetail(detail);
+      setInvestDialogOpen(true);
+    },
+    [],
+  );
+
   return (
     <div
       className={cn(
@@ -153,6 +182,15 @@ export function MWMLInvestContent() {
           open={infoDialogOpen}
           onOpenChange={handleInfoDialogOpenChange}
           detail={productDetail}
+          onStartInvesting={handleStartInvestingFromInfo}
+        />
+      ) : null}
+
+      {investProductDetail ? (
+        <MwmlProductInvestDialog
+          open={investDialogOpen}
+          onOpenChange={handleInvestDialogOpenChange}
+          detail={investProductDetail}
         />
       ) : null}
 

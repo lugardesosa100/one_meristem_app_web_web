@@ -19,16 +19,23 @@ interface MwmlProductInfoDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   detail: MwmlProductInfoDetail;
+  onStartInvesting?: (detail: MwmlProductInfoDetail) => void;
 }
 
 export function MwmlProductInfoDialog({
   open,
   onOpenChange,
   detail,
+  onStartInvesting,
 }: MwmlProductInfoDialogProps) {
   const embedSrc = youtubeWatchUrlToEmbed(getMwmlProductVideoUrl(detail));
 
   const handleStartInvesting = () => {
+    if (onStartInvesting) {
+      onStartInvesting(detail);
+      onOpenChange(false);
+      return;
+    }
     toast.info("Investment flow coming soon", {
       description: detail.title,
     });

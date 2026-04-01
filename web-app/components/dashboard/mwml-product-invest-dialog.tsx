@@ -1,0 +1,432 @@
+"use client";
+
+import { useEffect, useId, useMemo, useState } from "react";
+import {
+  Building2,
+  Coins,
+  FileText,
+  LineChart as LineChartIcon,
+} from "lucide-react";
+import { toast } from "sonner";
+import {
+  Area,
+  AreaChart,
+  Cell,
+  Pie,
+  PieChart,
+  XAxis,
+  YAxis,
+} from "recharts";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
+import { cn } from "@/lib/utils";
+import {
+  getMwmlProductInvestDetail,
+  MWML_INVEST_ACCENT,
+  MWML_PERFORMANCE_PERIOD_LABELS,
+  type MwmlPerformancePeriod,
+} from "@/data/mwml-product-invest-detail";
+import type { MwmlProductInfoDetail } from "@/data/mwml-product-info";
+
+const CHART_STROKE = "#15803D";
+const CHART_FILL_OPACITY = 0.18;
+
+const PERFORMANCE_ORDER: MwmlPerformancePeriod[] = [
+  "TODAY",
+  "1M",
+  "3M",
+  "6M",
+  "1Y",
+];
+
+interface MwmlProductInvestDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  detail: MwmlProductInfoDetail;
+}
+
+export function MwmlProductInvestDialog({
+  open,
+  onOpenChange,
+  detail,
+}: MwmlProductInvestDialogProps) {
+  const gradId = useId().replace(/:/g, "");
+  const invest = useMemo(
+    () => getMwmlProductInvestDetail(detail.productId),
+    [detail.productId],
+  );
+  const [tab, setTab] = useState("about");
+  const [period, setPeriod] = useState<MwmlPerformancePeriod>("1M");
+  const [summaryExpanded, setSummaryExpanded] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setTab("about");
+      setPeriod("1M");
+      setSummaryExpanded(false);
+    }
+  }, [open, detail.productId]);
+
+  const chartRows = invest.performance[period];
+  const chartConfig = {
+    value: {
+      label: "Performance",
+      color: CHART_STROKE,
+    },
+  };
+
+  const pieData = invest.assetAllocation.map((a) => ({
+    name: a.name,
+    value: a.value,
+    color: a.color,
+  }));
+
+  const handleInvest = () => {
+    toast.info("Investment flow coming soon", {
+      description: detail.title,
+    });
+  };
+
+  const handleFactSheet = () => {
+    toast.info("Fund fact sheet", {
+      description: "Download will be available soon.",
+    });
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        showCloseButton
+        closeButtonClassName={cn(
+          "top-6 right-6 flex size-10 items-center justify-center rounded-full border-0 bg-meristem-grey-75 p-0 opacity-100 shadow-none hover:bg-meristem-grey-120 hover:opacity-100",
+          "dark:bg-dark-600 dark:hover:bg-dark-500 [&_svg]:size-5 [&_svg]:text-meristem-grey-650 dark:[&_svg]:text-dark-100",
+        )}
+        className={cn(
+          "flex! flex-col! gap-0 border-meristem-grey-150 bg-white p-0 shadow-xl sm:rounded-2xl",
+          "dark:border-dark-500 dark:bg-dark-800",
+          "h-fit max-h-[calc(100dvh-32px)] w-[min(558px,calc(100vw-32px))] max-w-[min(558px,calc(100vw-32px))] overflow-hidden sm:max-w-[min(558px,calc(100vw-32px))]",
+          "translate-x-[-50%] translate-y-[-50%] data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+        )}
+        aria-describedby={undefined}
+      >
+        <DialogTitle className="sr-only">{detail.title} — Invest</DialogTitle>
+        <div
+          className={cn(
+            "max-h-[calc(100dvh-32px)] overflow-y-auto overscroll-contain px-8 pb-8",
+            "pt-[calc(24px+40px+24px)]",
+          )}
+        >
+          <div className="pr-12">
+            <h2
+              className={cn(
+                "font-sans text-xl font-normal text-meristem-grey-650",
+                "md:text-2xl md:leading-normal dark:text-dark-100",
+              )}
+            >
+              {detail.title}
+            </h2>
+          </div>
+
+          <Tabs value={tab} onValueChange={setTab} className="mt-6 w-full">
+            <TabsList
+              className={cn(
+                "grid h-auto w-full grid-cols-2 gap-0 rounded-xl bg-meristem-grey-75 p-1",
+                "dark:bg-dark-550",
+              )}
+            >
+              <TabsTrigger
+                value="about"
+                className={cn(
+                  "rounded-lg px-4 py-2.5 font-sans text-sm font-medium text-meristem-grey-425",
+                  "data-[state=active]:bg-white data-[state=active]:text-meristem-grey-650 data-[state=active]:shadow-sm",
+                  "dark:text-dark-200 dark:data-[state=active]:bg-dark-700 dark:data-[state=active]:text-dark-100",
+                )}
+              >
+                About
+              </TabsTrigger>
+              <TabsTrigger
+                value="financials"
+                className={cn(
+                  "rounded-lg px-4 py-2.5 font-sans text-sm font-medium text-meristem-grey-425",
+                  "data-[state=active]:bg-white data-[state=active]:text-meristem-grey-650 data-[state=active]:shadow-sm",
+                  "dark:text-dark-200 dark:data-[state=active]:bg-dark-700 dark:data-[state=active]:text-dark-100",
+                )}
+              >
+                Financials
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="about" className="mt-6 space-y-6 outline-none">
+              <p className="font-sans text-sm font-normal text-msbl-green-850 dark:text-msbl-green-300">
+                {invest.trendLabel}
+              </p>
+
+              <div className="h-[200px] w-full">
+                <ChartContainer
+                  config={chartConfig}
+                  className="h-full aspect-auto! w-full [&>div]:h-full"
+                >
+                  <AreaChart
+                    data={chartRows}
+                    margin={{ top: 8, right: 8, left: 8, bottom: 8 }}
+                  >
+                    <defs>
+                      <linearGradient
+                        id={`mwmlPerfGrad-${gradId}`}
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="0%"
+                          stopColor={CHART_STROKE}
+                          stopOpacity={CHART_FILL_OPACITY}
+                        />
+                        <stop
+                          offset="100%"
+                          stopColor={CHART_STROKE}
+                          stopOpacity={0}
+                        />
+                      </linearGradient>
+                    </defs>
+                    <XAxis dataKey="label" hide />
+                    <YAxis hide domain={["auto", "auto"]} />
+                    <ChartTooltip
+                      content={<ChartTooltipContent formatter={(v) => v} />}
+                    />
+                    <Area
+                      type="linear"
+                      dataKey="value"
+                      stroke={CHART_STROKE}
+                      strokeWidth={2}
+                      fill={`url(#mwmlPerfGrad-${gradId})`}
+                      dot={{
+                        r: 4,
+                        fill: CHART_STROKE,
+                        stroke: "#fff",
+                        strokeWidth: 2,
+                      }}
+                      activeDot={{
+                        r: 5,
+                        fill: CHART_STROKE,
+                        stroke: "#fff",
+                        strokeWidth: 2,
+                      }}
+                    />
+                  </AreaChart>
+                </ChartContainer>
+              </div>
+
+              <div
+                className="grid w-full grid-cols-5 gap-1"
+                role="tablist"
+                aria-label="Performance range"
+              >
+                {PERFORMANCE_ORDER.map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    role="tab"
+                    aria-selected={period === p}
+                    onClick={() => setPeriod(p)}
+                    className={cn(
+                      "flex min-h-11 w-full items-center justify-center rounded-lg px-1 py-3 font-sans text-xs font-medium transition-colors",
+                      "hover:bg-meristem-grey-75/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-msbl-green-850/30",
+                      "dark:hover:bg-dark-550 dark:focus-visible:ring-msbl-green-300/30",
+                      period === p
+                        ? "text-msbl-green-850 dark:text-msbl-green-300"
+                        : "text-meristem-grey-425 hover:text-meristem-grey-650 dark:text-dark-200 dark:hover:text-dark-100",
+                    )}
+                  >
+                    {MWML_PERFORMANCE_PERIOD_LABELS[p]}
+                  </button>
+                ))}
+              </div>
+
+              <div
+                className={cn(
+                  "overflow-hidden rounded-2xl bg-meristem-grey-75 dark:bg-dark-550",
+                )}
+              >
+                {[
+                  {
+                    icon: LineChartIcon,
+                    label: "Effective Yield",
+                    value: invest.effectiveYield,
+                  },
+                  {
+                    icon: Building2,
+                    label: "Benchmark",
+                    value: invest.benchmark,
+                  },
+                  {
+                    icon: Coins,
+                    label: "Minimum Investment",
+                    value: invest.minimumInvestment,
+                  },
+                ].map((row, i) => (
+                  <div
+                    key={row.label}
+                    className={cn(
+                      "flex items-center gap-3 px-4 py-3.5",
+                      i > 0 &&
+                        "border-t border-meristem-grey-150 dark:border-dark-500",
+                    )}
+                  >
+                    <row.icon
+                      className="size-5 shrink-0"
+                      style={{ color: MWML_INVEST_ACCENT.purple }}
+                      strokeWidth={1.5}
+                    />
+                    <span className="min-w-0 flex-1 font-sans text-sm font-light text-meristem-grey-650 dark:text-dark-100">
+                      {row.label}
+                    </span>
+                    <span className="shrink-0 font-sans text-sm font-normal text-meristem-grey-650 dark:text-dark-100">
+                      {row.value}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleInvest}
+                className={cn(
+                  "h-[52px] w-full rounded-xl font-sans text-sm font-medium text-white transition-colors",
+                  "bg-dark-750 hover:bg-meristem-grey-900",
+                  "dark:bg-msbl-green-850 dark:hover:bg-msbl-green-700",
+                )}
+              >
+                Invest
+              </button>
+            </TabsContent>
+
+            <TabsContent
+              value="financials"
+              className="mt-6 space-y-6 outline-none"
+            >
+              <div
+                className={cn(
+                  "rounded-2xl bg-meristem-grey-75 p-4 dark:bg-dark-550",
+                )}
+              >
+                <h3 className="font-sans text-base font-semibold text-meristem-grey-650 dark:text-dark-100">
+                  Fund Summary
+                </h3>
+                <p
+                  className={cn(
+                    "mt-3 font-sans text-sm font-light leading-relaxed text-meristem-grey-425 dark:text-dark-200",
+                    !summaryExpanded && "line-clamp-4",
+                  )}
+                >
+                  {invest.fundSummary}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSummaryExpanded((e) => !e)}
+                  className="mt-2 font-sans text-sm font-medium"
+                  style={{ color: MWML_INVEST_ACCENT.purple }}
+                >
+                  {summaryExpanded ? "Read less" : "Read more"}
+                </button>
+              </div>
+
+              <div
+                className={cn(
+                  "rounded-2xl bg-meristem-grey-75 p-4 dark:bg-dark-550",
+                )}
+              >
+                <h3 className="font-sans text-base font-semibold text-meristem-grey-650 dark:text-dark-100">
+                  Asset Allocation
+                </h3>
+                <div className="mx-auto mt-4 flex h-[220px] w-full max-w-[280px] items-center justify-center">
+                  <ChartContainer
+                    config={{}}
+                    className="mx-auto aspect-square! h-full max-h-[220px] w-full max-w-[280px]"
+                  >
+                    <PieChart margin={{ top: 4, right: 4, bottom: 4, left: 4 }}>
+                      <Pie
+                        data={pieData}
+                        dataKey="value"
+                        nameKey="name"
+                        cx="50%"
+                        cy="50%"
+                        innerRadius="58%"
+                        outerRadius="82%"
+                        paddingAngle={5}
+                        cornerRadius={10}
+                        stroke="none"
+                        strokeWidth={0}
+                      >
+                        {pieData.map((entry) => (
+                          <Cell key={entry.name} fill={entry.color} />
+                        ))}
+                      </Pie>
+                    </PieChart>
+                  </ChartContainer>
+                </div>
+                <ul className="mt-4 space-y-3">
+                  {invest.assetAllocation.map((slice) => (
+                    <li
+                      key={slice.name}
+                      className="flex items-center justify-between gap-3 font-sans text-sm"
+                    >
+                      <span className="flex min-w-0 items-center gap-2 font-light text-meristem-grey-650 dark:text-dark-100">
+                        <span
+                          className="size-2.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: slice.color }}
+                        />
+                        <span className="truncate">{slice.name}</span>
+                      </span>
+                      <span className="shrink-0 font-medium tabular-nums text-meristem-grey-650 dark:text-dark-100">
+                        {slice.value.toLocaleString("en-US", {
+                          minimumFractionDigits: 0,
+                          maximumFractionDigits: 2,
+                        })}
+                        %
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleFactSheet}
+                className={cn(
+                  "flex h-[52px] w-full items-center justify-center gap-2 rounded-xl border-2 bg-transparent font-sans text-sm font-medium transition-colors",
+                  "border-[#7C3CF0] text-[#7C3CF0] hover:bg-violet-50",
+                  "dark:border-violet-400 dark:text-violet-300 dark:hover:bg-dark-600",
+                )}
+              >
+                <FileText className="size-5 shrink-0" strokeWidth={1.5} />
+                Fund Fact Sheet
+              </button>
+              <button
+                type="button"
+                onClick={handleInvest}
+                className={cn(
+                  "h-[52px] w-full rounded-xl font-sans text-sm font-medium text-white transition-colors",
+                  "bg-dark-750 hover:bg-meristem-grey-900",
+                  "dark:bg-msbl-green-850 dark:hover:bg-msbl-green-700",
+                )}
+              >
+                Invest
+              </button>
+            </TabsContent>
+          </Tabs>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
