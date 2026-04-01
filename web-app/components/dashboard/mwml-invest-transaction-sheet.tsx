@@ -1,0 +1,236 @@
+"use client";
+
+import { useState } from "react";
+import { X } from "lucide-react";
+import { motion } from "motion/react";
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
+import { successCheckBackgroundSpinTransition } from "@/components/dashboard/animation-variants";
+
+export interface MwmlInvestOrderDraft {
+  amount: number;
+  reinvestmentPercent: number;
+}
+
+interface MwmlInvestTransactionSheetProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  order: MwmlInvestOrderDraft | null;
+  /** e.g. "Money Market Fund" — title becomes "Buy {productTitle}" */
+  productTitle: string;
+  /** Full fund name in summary row */
+  fundDisplayName: string;
+  navPerUnit: number;
+  onSuccessOkay: () => void;
+}
+
+function formatMoney(n: number) {
+  return n.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+export function MwmlInvestTransactionSheet({
+  open,
+  onOpenChange,
+  order,
+  productTitle,
+  fundDisplayName,
+  navPerUnit,
+  onSuccessOkay,
+}: MwmlInvestTransactionSheetProps) {
+  const [phase, setPhase] = useState<"summary" | "success">("summary");
+
+  const handleOpenChange = (next: boolean) => {
+    if (!next) setPhase("summary");
+    onOpenChange(next);
+  };
+
+  const handleSummaryOk = () => {
+    setPhase("success");
+  };
+
+  const handleSuccessOkay = () => {
+    setPhase("summary");
+    onSuccessOkay();
+  };
+
+  if (!order) {
+    return null;
+  }
+
+  const units =
+    navPerUnit > 0 ? order.amount / navPerUnit : 0;
+  const unitsDisplay = units.toLocaleString("en-US", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 4,
+  });
+  const priceDisplay =
+    navPerUnit > 0
+      ? navPerUnit.toLocaleString("en-US", {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 2,
+        })
+      : "—";
+
+  return (
+    <Sheet open={open} onOpenChange={handleOpenChange}>
+      <SheetContent
+        side="right"
+        showCloseButton={false}
+        className={cn(
+          "z-60 gap-0 p-0 shadow-lg",
+          "rounded-tl-[32px] border-meristem-grey-150 bg-white dark:border-dark-300 dark:bg-dark-800",
+          "h-full w-[min(100vw,484px)]! max-w-[min(100vw,484px)]! lg:w-[484px]! lg:min-w-[484px]! lg:max-w-[484px]!",
+        )}
+        aria-describedby={undefined}
+      >
+        <button
+          type="button"
+          onClick={() => handleOpenChange(false)}
+          className={cn(
+            "absolute top-5 z-20 flex size-10 items-center justify-center rounded-full bg-meristem-grey-75 transition-colors",
+            "hover:bg-meristem-grey-120 dark:bg-dark-600 dark:hover:bg-dark-500",
+            phase === "summary" ? "right-5" : "left-5",
+          )}
+          aria-label="Close"
+        >
+          <X className="size-5 text-meristem-grey-650 dark:text-dark-100" />
+        </button>
+
+        {phase === "summary" ? (
+          <>
+            <SheetTitle className="sr-only">
+              Buy {productTitle} — summary
+            </SheetTitle>
+            <div className="flex h-full min-h-0 flex-col">
+              <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4 pt-[92px]">
+                <h2 className="pr-12 font-sans text-2xl font-medium leading-none text-meristem-grey-650 dark:text-dark-100">
+                  Buy {productTitle}
+                </h2>
+
+                <div
+                  className={cn(
+                    "mt-14 overflow-hidden rounded-[8px] bg-meristem-grey-350",
+                    "dark:bg-dark-550",
+                  )}
+                >
+                  {(
+                    [
+                      { label: "Fund Name", value: fundDisplayName, money: false },
+                      { label: "Units", value: unitsDisplay, money: false },
+                      {
+                        label: "Price Per Unit",
+                        value: `₦ ${priceDisplay}`,
+                        money: false,
+                      },
+                      {
+                        label: "Amount",
+                        value: `₦ ${formatMoney(order.amount)}`,
+                        money: false,
+                      },
+                    ] as const
+                  ).map((row, i) => (
+                    <div
+                      key={row.label}
+                      className={cn(
+                        "flex items-start justify-between gap-4 px-4 py-3.5 font-sans text-sm font-light",
+                        i > 0 && "border-t border-neutral-350 dark:border-dark-300",
+                      )}
+                    >
+                      <span className="shrink-0 text-meristem-grey-425 dark:text-dark-200">
+                        {row.label}
+                      </span>
+                      <span className="min-w-0 text-right text-meristem-grey-975 dark:text-dark-100">
+                        {row.value}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="shrink-0 px-6 pb-10 pt-2">
+                <button
+                  type="button"
+                  onClick={handleSummaryOk}
+                  className={cn(
+                    "h-[52px] w-full rounded-xl font-sans text-sm font-semibold text-white",
+                    "bg-dark-750 transition-colors hover:bg-meristem-grey-900",
+                    "dark:bg-msbl-green-850 dark:hover:bg-msbl-green-700",
+                  )}
+                >
+                  Continue
+                </button>
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <SheetTitle className="sr-only">Payment successful</SheetTitle>
+            <div className="flex h-full min-h-0 flex-col">
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                <div
+                  className={cn(
+                    "flex min-h-full flex-col justify-center",
+                    "px-6 pb-6 pt-14",
+                  )}
+                >
+                  <div className="flex flex-col items-center text-center">
+                    <div className="relative size-[240px] shrink-0">
+                      <motion.div
+                        className="absolute inset-0 flex items-center justify-center"
+                        animate={{ rotate: 360 }}
+                        transition={successCheckBackgroundSpinTransition}
+                      >
+                        <img
+                          src="/svgs/success-check-background.svg"
+                          alt=""
+                          className="size-[240px] max-w-none object-contain"
+                        />
+                      </motion.div>
+                      <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                        <img
+                          src="/svgs/success-checkmark.svg"
+                          alt=""
+                          className="relative z-10 size-[112px] object-contain"
+                        />
+                      </div>
+                    </div>
+
+                    <h3 className="mt-5 font-sans text-2xl font-medium leading-none text-meristem-grey-650 dark:text-dark-100">
+                      Success
+                    </h3>
+                    <p className="mt-2 max-w-sm font-sans text-base font-light leading-relaxed text-meristem-grey-425 dark:text-dark-200">
+                      Your payment of{" "}
+                      <span className="font-normal text-meristem-grey-650 dark:text-dark-100">
+                        ₦{formatMoney(order.amount)}
+                      </span>{" "}
+                      was successful and will be reflected in your wallet shortly
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div className="shrink-0 px-6 pb-10 pt-2">
+                <button
+                  type="button"
+                  onClick={handleSuccessOkay}
+                  className={cn(
+                    "h-[52px] w-full rounded-xl font-sans text-sm font-semibold text-white",
+                    "bg-dark-750 transition-colors hover:bg-meristem-grey-900",
+                    "dark:bg-msbl-green-850 dark:hover:bg-msbl-green-700",
+                  )}
+                >
+                  Okay
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}

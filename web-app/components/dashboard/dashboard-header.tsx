@@ -2,11 +2,13 @@
 
 import { Bell, Menu, Clock } from "lucide-react";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 import { headerSlideDown, marketStatusPulse } from "./animation-variants";
 import { useUser } from "@/hooks/use-user";
 import { useSidebar } from "@/components/ui/sidebar";
-import { useSyncExternalStore, useCallback, useRef } from "react";
+import { useSyncExternalStore, useCallback, useRef, useState } from "react";
+import { NotificationsSheet } from "./notifications-sheet";
 
 function getGreetingForHour(hour: number) {
   if (hour < 12) return { text: "Good Morning", emoji: "🌤️" };
@@ -99,6 +101,11 @@ function MeristemLogo() {
   );
 }
 
+function MsblMarketStatus() {
+  const isMarketOpen = useMarketStatus();
+  return <MarketStatus isMarketOpen={isMarketOpen} />;
+}
+
 function MarketStatus({ isMarketOpen }: { isMarketOpen: boolean }) {
   return (
     <div className="hidden items-center gap-2 lg:flex">
@@ -126,36 +133,39 @@ function MarketStatus({ isMarketOpen }: { isMarketOpen: boolean }) {
   );
 }
 
-function NotificationButton({ isMobile }: { isMobile: boolean }) {
+function NotificationButton({
+  isMobile,
+  onClick,
+}: {
+  isMobile: boolean;
+  onClick: () => void;
+}) {
   return (
     <button
+      type="button"
+      onClick={onClick}
       className={`relative flex items-center justify-center ${
         isMobile
           ? "size-10"
-          : "size-10 rounded-full bg-meristem-green-50 dark:bg-meristem-green/20 lg:size-12"
+          : "size-10 rounded-full bg-meristem-grey-550 dark:bg-meristem-green/20 lg:size-12"
       }`}
       aria-label="Notifications"
     >
       <Bell
-        className={`${
+        className={
           isMobile
-            ? "size-6 text-meristem-grey-600 dark:text-meristem-grey-300"
-            : "size-5 text-meristem-green dark:text-dark-green-200 lg:size-6"
-        }`}
+            ? "size-6 text-dark-750 dark:text-dark-100"
+            : "size-5 text-dark-750 dark:text-dark-100 lg:size-6"
+        }
       />
       <span
-        className={`absolute flex items-center justify-center rounded-full bg-error ${
+        className={`absolute rounded-full bg-error ${
           isMobile
-            ? "right-0.5 top-0.5 size-2.5"
-            : "right-1 top-1 size-3 lg:size-4"
+            ? "right-3 top-1.5 size-2"
+            : "right-3 top-1 size-2.5 lg:right-3.5 lg:top-2.5"
         }`}
-      >
-        <span
-          className={`rounded-full bg-white ${
-            isMobile ? "size-1" : "size-1.5 lg:size-2"
-          }`}
-        />
-      </span>
+        aria-hidden
+      />
     </button>
   );
 }
@@ -187,15 +197,27 @@ function MobileMenuButton({ onClick }: { onClick: () => void }) {
   );
 }
 
+function isMsblDashboardPath(pathname: string | null) {
+  if (!pathname) return false;
+  return pathname === "/msbl" || pathname.startsWith("/msbl/");
+}
+
 export function DashboardHeader() {
+  const pathname = usePathname();
   const { user, isLoading } = useUser();
   const { toggleSidebar, isMobile } = useSidebar();
-  const isMarketOpen = useMarketStatus();
   const greeting = useGreeting();
+  const showMarketStatus = isMsblDashboardPath(pathname);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   const firstName = isLoading ? "" : user?.firstName || "User";
 
   return (
+    <>
+      <NotificationsSheet
+        open={notificationsOpen}
+        onOpenChange={setNotificationsOpen}
+      />
     <motion.header
       className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-meristem-grey-150 bg-white px-4 dark:border-dark-300 dark:bg-dark-800 lg:h-20 lg:px-8"
       {...headerSlideDown}
@@ -216,11 +238,15 @@ export function DashboardHeader() {
       </div>
 
       <div className="flex items-center gap-3 lg:gap-6">
-        <MarketStatus isMarketOpen={isMarketOpen} />
-        <NotificationButton isMobile={isMobile} />
+        {showMarketStatus && <MsblMarketStatus />}
+        <NotificationButton
+          isMobile={isMobile}
+          onClick={() => setNotificationsOpen(true)}
+        />
         <UserAvatar />
         {isMobile && <MobileMenuButton onClick={toggleSidebar} />}
       </div>
     </motion.header>
+    </>
   );
 }

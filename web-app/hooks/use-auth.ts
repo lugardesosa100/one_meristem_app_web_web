@@ -35,6 +35,7 @@ import {
 } from "@/lib/api/auth";
 import { MessageMedium, OtpType } from "@/lib/enums";
 import { useAuthStore } from "@/store";
+import { isAxiosError } from "axios";
 import { ApiError, handleApiError } from "@/lib/axios";
 import { TokenManager } from "@/lib/token-manager";
 import { useMutation, useQuery, UseMutationResult } from "@tanstack/react-query";
@@ -49,6 +50,13 @@ export const useSignIn = (): UseMutationResult<
 
   return useMutation<SignInTokenResponse, ApiError, SignInPayload>({
     mutationFn: authApi.signIn,
+    retry: (failureCount, error) => {
+      const status = isAxiosError(error)
+        ? error.response?.status
+        : (error as ApiError)?.status;
+      if (status === 400) return false;
+      return failureCount < 1;
+    },
     onSuccess: () => {
       setAuthenticated(true);
       setOnboarding(false);
