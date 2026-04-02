@@ -59,6 +59,7 @@ export interface SetPasswordPayload {
   password: string;
   confirmPassword: string;
   passwordSetType: PasswordSetType;
+  subsidiaryId?: string;
 }
 
 export interface SetPasswordResponse {
@@ -221,6 +222,7 @@ export interface VerifyPinResponse {
 
 export interface ExistingCustomerPayload {
   idNumber: string;
+  subsidiaryId: string;
 }
 
 export interface ExistingCustomerResponse {
@@ -235,6 +237,20 @@ export interface ExistingCustomerResponse {
     role: number;
     mandateType: number;
   };
+}
+
+export interface ExistingSubsidiary {
+  id: number;
+  name: string;
+  code: string;
+}
+
+export interface ExistingSubsidiaryResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: ExistingSubsidiary[];
+  metadata: Record<string, unknown>;
 }
 
 export interface DropdownOption {
@@ -265,6 +281,8 @@ export interface OccupationsResponse {
 export interface SmileIDKycPayload {
   bvn: string;
   investmentRequirementId: number;
+  secondary?: boolean;
+  existingUser?: boolean;
   images: { image: string; imageTypeId: number }[];
   partnerParams: {
     jobType: number;
@@ -406,9 +424,17 @@ export const authApi = {
       await authApi.getOnboardingToken();
     }
 
+    const { subsidiaryId, ...body } = payload;
     const response = await axiosInstance.put<SetPasswordResponse>(
       "users/base/set-password",
-      payload
+      body,
+      subsidiaryId
+        ? {
+            headers: {
+              "X-MERISTEM-SUBSIDIARY-ID": subsidiaryId,
+            },
+          }
+        : undefined
     );
 
     return response.data;
@@ -618,9 +644,28 @@ export const authApi = {
       await authApi.getOnboardingToken();
     }
 
+    const { subsidiaryId, ...body } = payload;
     const response = await axiosInstance.post<ExistingCustomerResponse>(
       "users/base/query-existing",
-      payload
+      body,
+      {
+        headers: {
+          "X-MERISTEM-SUBSIDIARY-ID": subsidiaryId,
+        },
+      }
+    );
+
+    return response.data;
+  },
+
+  async getExistingSubsidiary(): Promise<ExistingSubsidiaryResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.get<ExistingSubsidiaryResponse>(
+      "users/base/existing-subsidiary"
     );
 
     return response.data;
@@ -652,6 +697,58 @@ export const authApi = {
     );
 
     return response.data;
+  },
+
+  /**
+   * DEV ONLY: Simulate SmileID callback to trigger websocket response.
+   * In production, the SmileID callback is sent directly by SmileID servers.
+   */
+  async simulateSmileIdCallback(params: {
+    jobId: string;
+    bvn: string;
+    email: string;
+  }): Promise<void> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    await axiosInstance.post("users/callback/smile-id", {
+      Actions: {
+        Return_Personal_Info: "Returned",
+        Verify_ID_Number: "Verified",
+      },
+      Country: "NG",
+      DOB: "2000-09-20",
+      Email: params.email,
+      FirstName: "Test",
+      FullData: {},
+      FullName: "Test User",
+      Gender: "MALE",
+      IDNumber: params.bvn,
+      IDNumberPreviouslyRegistered: false,
+      IDType: "BVN",
+      ImageLinks: {
+        id_photo_image: "https://signed-url-to-image-file",
+        selfie_image: "https://signed-url-to-image-file",
+      },
+      IsAlive: true,
+      LastName: "User",
+      Nationality: "Nigeria",
+      OtherNames: "Dev",
+      PartnerParams: {
+        job_id: params.jobId,
+        user_id: params.email,
+        job_type: 1,
+      },
+      PhoneNumber: "",
+      Photo: "",
+      ResultCode: "1012",
+      ResultText: "ID Number Validated",
+      SmileJobID: "00000164",
+      signature: "I7GlgqXt9qBz5FOQDEPWg9XttAtLGrUX2/Lq96HMEbw=",
+      timestamp: "2026-02-09T09:08:24.277Z",
+    });
   },
 
   async shareAllData(payload: DataSharingPayload): Promise<DataSharingResponse> {

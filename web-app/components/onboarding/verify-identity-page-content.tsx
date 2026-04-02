@@ -8,12 +8,16 @@ import { useEffect, useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useSmileIdWebSocket } from "@/hooks/use-smile-id-websocket";
-import { SmileIdWebSocketData } from "@/lib/api/auth";
+import { SmileIdWebSocketData, authApi } from "@/lib/api/auth";
+import { OtpType } from "@/lib/enums";
 import { toast } from "sonner";
 
 export function VerifyIdentityPageContent() {
   const router = useRouter();
   const tempBvn = useAuthStore((state) => state.tempBvn);
+  const tempEmail = useAuthStore((state) => state.tempEmail);
+  const setTempEmail = useAuthStore((state) => state.setTempEmail);
+  const setTempPhone = useAuthStore((state) => state.setTempPhone);
   const setSmileIdData = useAuthStore((state) => state.setSmileIdData);
   const setSecondarySmileIdData = useAuthStore((state) => state.setSecondarySmileIdData);
   const jointHolderType = useAuthStore((state) => state.jointHolderType);
@@ -21,7 +25,12 @@ export function VerifyIdentityPageContent() {
   const [jobId, setJobId] = useState<string | null>(null);
 
   const isJointFlow = passwordFlowType === "joint-account";
-  const returnPath = isJointFlow ? "/joint-account" : "/sign-up?type=individual";
+  const isExistingCustomerFlow = passwordFlowType === "existing-customer";
+  const returnPath = isExistingCustomerFlow
+    ? "/existing-customer"
+    : isJointFlow
+      ? "/joint-account"
+      : "/sign-up?type=individual";
 
   useEffect(() => {
     if (!tempBvn) {
@@ -32,6 +41,28 @@ export function VerifyIdentityPageContent() {
   const handleWebSocketMessage = useCallback(
     (data: SmileIdWebSocketData) => {
       if (!data.response) return;
+
+      if (isExistingCustomerFlow) {
+        const email = data.response.email;
+        const phone = data.response.phoneNumber;
+        setTempEmail(email);
+        setTempPhone(phone);
+        toast.success("Identity verified successfully");
+
+        authApi
+          .sendOtp({
+            otpType: OtpType.EXISTING_EMAIL_VERIFICATION,
+            recipient: email,
+          })
+          .then(() => {
+            router.push("/verify-otp");
+          })
+          .catch(() => {
+            toast.error("Failed to send verification code. Please try again.");
+          });
+        return;
+      }
+
       const smileData = {
         firstName: data.response.firstName,
         middleName: data.response.middleName,
@@ -47,7 +78,7 @@ export function VerifyIdentityPageContent() {
       toast.success("Identity verified successfully");
       router.push(returnPath);
     },
-    [setSmileIdData, setSecondarySmileIdData, jointHolderType, isJointFlow, router, returnPath]
+    [setSmileIdData, setSecondarySmileIdData, setTempEmail, setTempPhone, jointHolderType, isJointFlow, isExistingCustomerFlow, router, returnPath]
   );
 
   const handleWebSocketError = useCallback(() => {
@@ -66,8 +97,34 @@ export function VerifyIdentityPageContent() {
   }, []);
 
   const handleError = useCallback(() => {
-    router.push("/sign-up?type=individual");
-  }, [router]);
+    router.push(returnPath);
+  }, [router, returnPath]);
+
+  // DEV ONLY: Simulate SmileID callback for existing-customer flow
+  // In test environment, real BVNs won't trigger a SmileID callback,
+  // so we manually call the backend callback endpoint to get the websocket response
+  useEffect(() => {
+    if (
+      process.env.NEXT_PUBLIC_SIMULATE_SMILE_CALLBACK === "true" &&
+      isExistingCustomerFlow &&
+      isConnected &&
+      jobId &&
+      tempBvn
+    ) {
+      authApi
+        .simulateSmileIdCallback({
+          jobId,
+          bvn: tempBvn,
+          email: tempEmail || "",
+        })
+        .then(() => {
+          console.log("[DEV] SmileID callback simulated for existing customer flow");
+        })
+        .catch((err) => {
+          console.error("[DEV] Failed to simulate SmileID callback:", err);
+        });
+    }
+  }, [isExistingCustomerFlow, isConnected, jobId, tempBvn, tempEmail]);
 
   if (!tempBvn) return null;
 
@@ -107,6 +164,7 @@ export function VerifyIdentityPageContent() {
         bvn={tempBvn}
         onJobCreated={handleJobCreated}
         onError={handleError}
+        existingUser={isExistingCustomerFlow}
       />
 
       <div className="mt-4">

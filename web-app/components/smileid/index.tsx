@@ -9,13 +9,14 @@ interface SmileIDComponentProps {
   bvn: string;
   onJobCreated: (jobId: string) => void;
   onError?: (error: unknown) => void;
+  existingUser?: boolean;
 }
 
-function SmileIDComponentInner({ bvn, onJobCreated, onError }: SmileIDComponentProps) {
+function SmileIDComponentInner({ bvn, onJobCreated, onError, existingUser }: SmileIDComponentProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const { mutate: submitKyc, isPending: isSubmitting } = useSmileIDKyc();
-  const callbacksRef = useRef({ bvn, onJobCreated, onError, submitKyc });
-  callbacksRef.current = { bvn, onJobCreated, onError, submitKyc };
+  const callbacksRef = useRef({ bvn, onJobCreated, onError, submitKyc, existingUser });
+  callbacksRef.current = { bvn, onJobCreated, onError, submitKyc, existingUser };
 
   useEffect(() => {
     let smartCamera: HTMLElement | null = null;
@@ -24,12 +25,13 @@ function SmileIDComponentInner({ bvn, onJobCreated, onError }: SmileIDComponentP
     const handlePublish = (e: Event) => {
       const detail = (e as CustomEvent).detail;
       const { images } = detail;
-      const { bvn: currentBvn, submitKyc: currentSubmitKyc, onJobCreated: currentOnJobCreated, onError: currentOnError } = callbacksRef.current;
+      const { bvn: currentBvn, submitKyc: currentSubmitKyc, onJobCreated: currentOnJobCreated, onError: currentOnError, existingUser: currentExistingUser } = callbacksRef.current;
 
       currentSubmitKyc(
         {
           bvn: currentBvn,
           investmentRequirementId: 1,
+          ...(currentExistingUser ? { existingUser: true } : {}),
           images: images.map((img: { image_type_id: number; image: string }) => ({
             image: img.image,
             imageTypeId: img.image_type_id,

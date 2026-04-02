@@ -5,20 +5,33 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { FormPanel } from "./form-panel";
 import { VerifyPhoneForm } from "./verify-phone-form";
+import { ExistingCustomerPhoneOtpForm } from "./existing-customer-phone-otp-form";
 
 export function VerifyPhonePageContent() {
   const router = useRouter();
   const tempPhone = useAuthStore((state) => state.tempPhone);
   const passwordFlowType = useAuthStore((state) => state.passwordFlowType);
 
+  const isExistingCustomerFlow = passwordFlowType === "existing-customer";
+
   useEffect(() => {
     if (!tempPhone || !passwordFlowType) {
-      router.replace(passwordFlowType === "joint-account" ? "/joint-account" : "/sign-up");
+      router.replace(
+        isExistingCustomerFlow
+          ? "/existing-customer"
+          : passwordFlowType === "joint-account"
+            ? "/joint-account"
+            : "/sign-up"
+      );
     }
-  }, [tempPhone, passwordFlowType, router]);
+  }, [tempPhone, passwordFlowType, isExistingCustomerFlow, router]);
 
   if (!tempPhone || !passwordFlowType) {
     return null;
+  }
+
+  if (isExistingCustomerFlow) {
+    return <ExistingCustomerPhoneOtpForm />;
   }
 
   return (

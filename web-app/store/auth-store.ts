@@ -65,6 +65,7 @@ interface AuthState {
   tempEmail: string | null;
   tempPhone: string | null;
   tempBvn: string | null;
+  tempSubsidiaryId: string | null;
   passwordFlowType: PasswordFlowType;
   smileIdData: SmileIdData | null;
   secondarySmileIdData: SmileIdData | null;
@@ -77,6 +78,7 @@ interface AuthState {
   setTempEmail: (email: string | null) => void;
   setTempPhone: (phone: string | null) => void;
   setTempBvn: (bvn: string | null) => void;
+  setTempSubsidiaryId: (id: string | null) => void;
   setPasswordFlowType: (flowType: PasswordFlowType) => void;
   setSmileIdData: (data: SmileIdData | null) => void;
   setSecondarySmileIdData: (data: SmileIdData | null) => void;
@@ -96,6 +98,7 @@ export const useAuthStore = create<AuthState>()(
       tempEmail: null,
       tempPhone: null,
       tempBvn: null,
+      tempSubsidiaryId: null,
       passwordFlowType: null,
       smileIdData: null,
       secondarySmileIdData: null,
@@ -108,13 +111,14 @@ export const useAuthStore = create<AuthState>()(
       setTempEmail: (tempEmail) => set({ tempEmail }),
       setTempPhone: (tempPhone) => set({ tempPhone }),
       setTempBvn: (tempBvn) => set({ tempBvn }),
+      setTempSubsidiaryId: (tempSubsidiaryId) => set({ tempSubsidiaryId }),
       setPasswordFlowType: (passwordFlowType) => set({ passwordFlowType }),
       setSmileIdData: (smileIdData) => set({ smileIdData }),
       setSecondarySmileIdData: (secondarySmileIdData) => set({ secondarySmileIdData }),
       setJointHolderType: (jointHolderType) => set({ jointHolderType }),
       setJointPrimaryData: (jointPrimaryData) => set({ jointPrimaryData }),
       setJointSecondaryData: (jointSecondaryData) => set({ jointSecondaryData }),
-      clearPasswordFlow: () => set({ tempEmail: null, tempPhone: null, tempBvn: null, passwordFlowType: null, smileIdData: null, secondarySmileIdData: null, jointHolderType: null, jointPrimaryData: null, jointSecondaryData: null }),
+      clearPasswordFlow: () => set({ tempEmail: null, tempPhone: null, tempBvn: null, tempSubsidiaryId: null, passwordFlowType: null, smileIdData: null, secondarySmileIdData: null, jointHolderType: null, jointPrimaryData: null, jointSecondaryData: null }),
       logout: () =>
         set({
           user: null,
@@ -123,6 +127,7 @@ export const useAuthStore = create<AuthState>()(
           tempEmail: null,
           tempPhone: null,
           tempBvn: null,
+          tempSubsidiaryId: null,
           passwordFlowType: null,
           smileIdData: null,
           secondarySmileIdData: null,
@@ -139,6 +144,7 @@ export const useAuthStore = create<AuthState>()(
         tempEmail: state.tempEmail,
         tempPhone: state.tempPhone,
         tempBvn: state.tempBvn,
+        tempSubsidiaryId: state.tempSubsidiaryId,
         passwordFlowType: state.passwordFlowType,
         smileIdData: state.smileIdData,
         secondarySmileIdData: state.secondarySmileIdData,

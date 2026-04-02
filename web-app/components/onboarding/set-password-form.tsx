@@ -116,7 +116,7 @@ function ConfirmPasswordBar({ password, confirmPassword }: { password: string; c
 
 export function SetPasswordForm() {
   const router = useRouter();
-  const { tempEmail, passwordFlowType } = useAuthStore();
+  const { tempEmail, passwordFlowType, tempSubsidiaryId } = useAuthStore();
   const { mutate: setPassword, isPending: isSettingPassword } =
     useSetPassword();
   const { mutate: resetPassword, isPending: isResettingPassword } =
@@ -202,6 +202,7 @@ export function SetPasswordForm() {
           password: data.password,
           confirmPassword: data.confirmPassword,
           passwordSetType,
+          ...(isExistingCustomerFlow && tempSubsidiaryId ? { subsidiaryId: tempSubsidiaryId } : {}),
         },
         {
           onSuccess: (response) => {
@@ -312,14 +313,10 @@ export function SetPasswordForm() {
         open={showSuccessModal}
         title={isExistingCustomerFlow ? "Success!" : "Profile created! 🎉"}
         description={successMessage || fallbackDescription}
-        buttonText={isExistingCustomerFlow ? "Sign In" : "Continue"}
+        buttonText={isExistingCustomerFlow ? "Continue" : "Continue"}
         onContinue={() => {
           setShowSuccessModal(false);
-          if (isExistingCustomerFlow) {
-            router.push("/sign-in");
-          } else {
-            setShowConsentModal(true);
-          }
+          setShowConsentModal(true);
         }}
       />
 

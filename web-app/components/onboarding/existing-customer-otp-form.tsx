@@ -26,7 +26,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSendOtp, useVerifyOtp } from "@/hooks/use-auth";
-import { OtpType } from "@/lib/enums";
+import { MessageMedium, OtpType } from "@/lib/enums";
 import { useAuthStore } from "@/store";
 import { toast } from "sonner";
 import { useState, useLayoutEffect } from "react";
@@ -54,12 +54,12 @@ export function ExistingCustomerOtpForm() {
   const { mutate: verifyOtp, isPending: isVerifying } = useVerifyOtp(otpType);
   const { mutate: resendPhoneOtp, isPending: isResendingPhone } = useSendOtp(otpType, 2);
   const { mutate: resendEmailOtp, isPending: isResendingEmail } = useSendOtp(otpType, 1);
+  const { mutate: sendPhoneVerificationOtp } = useSendOtp(OtpType.EXISTING_EMAIL_VERIFICATION, MessageMedium.SMS);
 
   const isPending = isVerifying;
   const isResending = isResendingPhone || isResendingEmail;
 
-  // For email route, use BVN as recipient for verify-email endpoint
-  const currentRecipient = usePhoneOtp ? tempPhone : tempBvn;
+  const currentRecipient = usePhoneOtp ? tempPhone : tempEmail;
 
   const {
     control,
@@ -88,6 +88,8 @@ export function ExistingCustomerOtpForm() {
       {
         otp: data.otp,
         recipient: currentRecipient,
+        messageMedium: usePhoneOtp ? MessageMedium.SMS : MessageMedium.EMAIL,
+        ...(tempBvn ? { key: tempBvn } : {}),
       },
       {
         onSuccess: (response) => {
@@ -95,9 +97,26 @@ export function ExistingCustomerOtpForm() {
           if (response.data.message) {
             setTempEmail(response.data.message);
           }
-          setTimeout(() => {
-            router.push("/set-password");
-          }, 100);
+
+          const phone = tempPhone;
+          if (phone) {
+            sendPhoneVerificationOtp(
+              { recipient: phone },
+              {
+                onSuccess: () => {
+                  router.push("/verify-phone");
+                },
+                onError: () => {
+                  // Still navigate even if OTP send fails — user can resend on the phone screen
+                  router.push("/verify-phone");
+                },
+              }
+            );
+          } else {
+            setTimeout(() => {
+              router.push("/verify-phone");
+            }, 100);
+          }
         },
       }
     );

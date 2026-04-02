@@ -8,6 +8,7 @@ import {
   DataSharingResponse,
   ExistingCustomerPayload,
   ExistingCustomerResponse,
+  ExistingSubsidiaryResponse,
   JointAccountPayload,
   JointAccountResponse,
   OccupationsResponse,
@@ -338,6 +339,14 @@ export const useQueryExistingUser = (): UseMutationResult<
       const apiError = handleApiError(error);
       toast.error(apiError.message);
     },
+  });
+};
+
+export const useExistingSubsidiary = () => {
+  return useQuery<ExistingSubsidiaryResponse, ApiError>({
+    queryKey: ["existingSubsidiary"],
+    queryFn: authApi.getExistingSubsidiary,
+    staleTime: 1000 * 60 * 30,
   });
 };
 

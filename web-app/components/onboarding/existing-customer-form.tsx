@@ -19,14 +19,14 @@ import {
 } from "@/components/onboarding/animation-variants";
 import { OnboardingFooter } from "@/components/onboarding/onboarding-footer";
 import { useOnboardingContext } from "@/components/onboarding/onboarding-layout-client";
-import { useQueryExistingUser } from "@/hooks/use-auth";
+import { useQueryExistingUser, useExistingSubsidiary } from "@/hooks/use-auth";
 import { useAuthStore } from "@/store";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, EyeClosed, EyeOff } from "lucide-react";
 import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -46,7 +46,9 @@ type ExistingCustomerFormValues = z.infer<typeof existingCustomerSchema>;
 
 export function ExistingCustomerForm() {
   const router = useRouter();
-  const { setOnboarding, setPasswordFlowType, setTempBvn } = useAuthStore();
+  const searchParams = useSearchParams();
+  const platform = searchParams.get("platform");
+  const { setOnboarding, setPasswordFlowType, setTempBvn, setTempSubsidiaryId } = useAuthStore();
   const { setHideFooter } = useOnboardingContext();
 
   useLayoutEffect(() => {
@@ -57,6 +59,13 @@ export function ExistingCustomerForm() {
   const [showBvn, setShowBvn] = useState(false);
 
   const { mutate: queryExisting, isPending: isQuerying } = useQueryExistingUser();
+  const { data: subsidiaryData, isLoading: isLoadingSubsidiaries } = useExistingSubsidiary();
+
+  const subsidiary = subsidiaryData?.data?.find((s) => {
+    if (platform === "meritrade") return s.code.toLowerCase().includes("msbl") || s.name.toLowerCase().includes("meritrade") || s.name.toLowerCase().includes("securities");
+    if (platform === "wealthbuddy") return s.code.toLowerCase().includes("mwml") || s.name.toLowerCase().includes("wealthbuddy") || s.name.toLowerCase().includes("wealth");
+    return false;
+  });
 
   const isPending = isQuerying;
 
@@ -82,16 +91,21 @@ export function ExistingCustomerForm() {
   };
 
   const onSubmit = (data: ExistingCustomerFormValues) => {
+    if (!subsidiary) {
+      toast.error("Unable to determine subsidiary. Please try again.");
+      return;
+    }
+
     queryExisting(
-      { idNumber: data.bvn },
+      { idNumber: data.bvn, subsidiaryId: String(subsidiary.id) },
       {
-        onSuccess: (response) => {
+        onSuccess: () => {
           setOnboarding(true);
           setPasswordFlowType("existing-customer");
           setTempBvn(data.bvn);
+          setTempSubsidiaryId(String(subsidiary.id));
 
-          toast.success("A verification code has been sent to your registered email");
-          router.push("/verify-otp");
+          router.push("/verify-identity");
         },
       }
     );
@@ -218,7 +232,7 @@ export function ExistingCustomerForm() {
                 <Button
                   type="submit"
                   className="mt-2 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350 disabled:opacity-100 h-12"
-                  disabled={isPending || !dataConsent || bvnValue.length !== 11}
+                  disabled={isPending || isLoadingSubsidiaries || !subsidiary || !dataConsent || bvnValue.length !== 11}
                 >
                   {isPending ? (
                     <>

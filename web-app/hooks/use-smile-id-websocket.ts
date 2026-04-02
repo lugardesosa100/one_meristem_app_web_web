@@ -85,7 +85,18 @@ export function useSmileIdWebSocket({ jobId, onMessage, onError }: UseSmileIdWeb
     clientRef.current = client;
     client.activate();
 
+    const timeout = setTimeout(() => {
+      console.log("[SmileID WS] Timed out after 5 minutes");
+      if (client.active) {
+        client.deactivate();
+      }
+      clientRef.current = null;
+      setIsConnected(false);
+      callbacksRef.current.onError?.(new Error("Verification timed out. Please try again."));
+    }, 5 * 60 * 1000);
+
     return () => {
+      clearTimeout(timeout);
       if (client.active) {
         client.deactivate();
       }
