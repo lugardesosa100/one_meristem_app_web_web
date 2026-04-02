@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { FormPanel } from "./form-panel";
 import { VerifyPhoneForm } from "./verify-phone-form";
 import { ExistingCustomerPhoneOtpForm } from "./existing-customer-phone-otp-form";
+import { SecondaryJointPhoneOtpForm } from "./secondary-joint-phone-otp-form";
 
 export function VerifyPhonePageContent() {
   const router = useRouter();
@@ -13,18 +14,21 @@ export function VerifyPhonePageContent() {
   const passwordFlowType = useAuthStore((state) => state.passwordFlowType);
 
   const isExistingCustomerFlow = passwordFlowType === "existing-customer";
+  const isSecondaryJointFlow = passwordFlowType === "secondary-joint-account";
 
   useEffect(() => {
     if (!tempPhone || !passwordFlowType) {
       router.replace(
         isExistingCustomerFlow
           ? "/existing-customer"
-          : passwordFlowType === "joint-account"
-            ? "/joint-account"
-            : "/sign-up"
+          : isSecondaryJointFlow
+            ? "/customer-preference"
+            : passwordFlowType === "joint-account"
+              ? "/joint-account"
+              : "/sign-up"
       );
     }
-  }, [tempPhone, passwordFlowType, isExistingCustomerFlow, router]);
+  }, [tempPhone, passwordFlowType, isExistingCustomerFlow, isSecondaryJointFlow, router]);
 
   if (!tempPhone || !passwordFlowType) {
     return null;
@@ -32,6 +36,10 @@ export function VerifyPhonePageContent() {
 
   if (isExistingCustomerFlow) {
     return <ExistingCustomerPhoneOtpForm />;
+  }
+
+  if (isSecondaryJointFlow) {
+    return <SecondaryJointPhoneOtpForm />;
   }
 
   return (

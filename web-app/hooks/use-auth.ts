@@ -350,6 +350,20 @@ export const useExistingSubsidiary = () => {
   });
 };
 
+export const useSecondaryUserDetails = (): UseMutationResult<
+  { message: string; success: boolean },
+  ApiError,
+  { email: string; key: string }
+> => {
+  return useMutation<{ message: string; success: boolean }, ApiError, { email: string; key: string }>({
+    mutationFn: authApi.getSecondaryUserDetails,
+    onError: (error) => {
+      const apiError = handleApiError(error);
+      toast.error(apiError.message);
+    },
+  });
+};
+
 export const useSourceOfIncome = () => {
   return useQuery<SourceOfIncomeResponse, ApiError>({
     queryKey: ["sourceOfIncome"],

@@ -19,7 +19,7 @@ export function SetPasswordPageContent() {
   const tempEmail = useAuthStore((state) => state.tempEmail);
   const router = useRouter();
   const [isReady, setIsReady] = useState(
-    () => passwordFlowType === "existing-customer"
+    () => passwordFlowType === "existing-customer" || passwordFlowType === "secondary-joint-account"
       ? !!passwordFlowType
       : !!(tempEmail && passwordFlowType)
   );
@@ -32,7 +32,7 @@ export function SetPasswordPageContent() {
       checkCount.current += 1;
       const state = useAuthStore.getState();
 
-      const hasRequiredState = state.passwordFlowType === "existing-customer"
+      const hasRequiredState = state.passwordFlowType === "existing-customer" || state.passwordFlowType === "secondary-joint-account"
         ? !!state.passwordFlowType
         : !!(state.tempEmail && state.passwordFlowType);
 
@@ -53,8 +53,8 @@ export function SetPasswordPageContent() {
     return null;
   }
 
-  if (passwordFlowType === "existing-customer") {
-    return <ExistingCustomerSetPassword />;
+  if (passwordFlowType === "existing-customer" || passwordFlowType === "secondary-joint-account") {
+    return <CentralizedSetPassword />;
   }
 
   return (
@@ -75,7 +75,7 @@ export function SetPasswordPageContent() {
   );
 }
 
-function ExistingCustomerSetPassword() {
+function CentralizedSetPassword() {
   const { setHideFooter } = useOnboardingContext();
 
   useLayoutEffect(() => {

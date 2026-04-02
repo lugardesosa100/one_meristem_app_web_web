@@ -764,4 +764,20 @@ export const authApi = {
 
     return response.data;
   },
+
+  async getSecondaryUserDetails(payload: { email: string; key: string }): Promise<{ message: string; success: boolean }> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.request<{ data: { message: string; success: boolean } }>({
+      method: "POST",
+      url: "users/base/sec-details",
+      data: payload,
+      headers: { "Content-Type": "application/json" },
+    });
+
+    return response.data.data;
+  },
 };

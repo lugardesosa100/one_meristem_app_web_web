@@ -6,6 +6,7 @@ import { useEffect, useState, useRef } from "react";
 import { FormPanel } from "./form-panel";
 import { VerifyOtpForm } from "./verify-otp-form";
 import { ExistingCustomerOtpForm } from "./existing-customer-otp-form";
+import { SecondaryJointOtpForm } from "./secondary-joint-otp-form";
 import { toast } from "sonner";
 import { useSendOtp } from "@/hooks/use-auth";
 import { OtpType } from "@/lib/enums";
@@ -13,7 +14,6 @@ import { OtpType } from "@/lib/enums";
 export function VerifyOtpPageContent() {
   const passwordFlowType = useAuthStore((state) => state.passwordFlowType);
   const tempEmail = useAuthStore((state) => state.tempEmail);
-  const tempPhone = useAuthStore((state) => state.tempPhone);
   const setTempEmail = useAuthStore((state) => state.setTempEmail);
   const setPasswordFlowType = useAuthStore((state) => state.setPasswordFlowType);
   const setOnboarding = useAuthStore((state) => state.setOnboarding);
@@ -29,7 +29,7 @@ export function VerifyOtpPageContent() {
 
   // For non-secondary flows, track readiness via state
   const [isStoreReady, setIsStoreReady] = useState(() => {
-    if (passwordFlowType === "existing-customer") {
+    if (passwordFlowType === "existing-customer" || passwordFlowType === "secondary-joint-account") {
       return !!passwordFlowType;
     }
     return !!(tempEmail && passwordFlowType);
@@ -74,7 +74,7 @@ export function VerifyOtpPageContent() {
       checkCount.current += 1;
       const state = useAuthStore.getState();
 
-      const hasRequiredState = state.passwordFlowType === "existing-customer"
+      const hasRequiredState = state.passwordFlowType === "existing-customer" || state.passwordFlowType === "secondary-joint-account"
         ? !!state.passwordFlowType
         : !!(state.tempEmail && state.passwordFlowType);
 
@@ -82,7 +82,11 @@ export function VerifyOtpPageContent() {
         setIsStoreReady(true);
       } else if (checkCount.current >= 5) {
         toast.error("Session expired. Please try again.");
-        const redirectPath = state.passwordFlowType === "existing-customer" ? "/existing-customer" : "/sign-up";
+        const redirectPath = state.passwordFlowType === "existing-customer"
+          ? "/existing-customer"
+          : state.passwordFlowType === "secondary-joint-account"
+            ? "/customer-preference"
+            : "/sign-up";
         router.replace(redirectPath);
       } else {
         setTimeout(checkState, 200);
@@ -101,6 +105,10 @@ export function VerifyOtpPageContent() {
 
   if (isExistingCustomerFlow) {
     return <ExistingCustomerOtpForm />;
+  }
+
+  if (isSecondaryJointAccountFlow && !isSecondaryFromUrl) {
+    return <SecondaryJointOtpForm />;
   }
 
   if (isJointAccountFlow || isSecondaryJointAccountFlow || isSignUpFlow) {

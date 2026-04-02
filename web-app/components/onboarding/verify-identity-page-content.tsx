@@ -26,11 +26,14 @@ export function VerifyIdentityPageContent() {
 
   const isJointFlow = passwordFlowType === "joint-account";
   const isExistingCustomerFlow = passwordFlowType === "existing-customer";
+  const isSecondaryJointFlow = passwordFlowType === "secondary-joint-account";
   const returnPath = isExistingCustomerFlow
     ? "/existing-customer"
-    : isJointFlow
-      ? "/joint-account"
-      : "/sign-up?type=individual";
+    : isSecondaryJointFlow
+      ? "/secondary"
+      : isJointFlow
+        ? "/joint-account"
+        : "/sign-up?type=individual";
 
   useEffect(() => {
     if (!tempBvn) {
@@ -42,17 +45,28 @@ export function VerifyIdentityPageContent() {
     (data: SmileIdWebSocketData) => {
       if (!data.response) return;
 
-      if (isExistingCustomerFlow) {
+      if (isExistingCustomerFlow || isSecondaryJointFlow) {
         const email = data.response.email;
         const phone = data.response.phoneNumber;
-        setTempEmail(email);
-        setTempPhone(phone);
+        if (email) setTempEmail(email);
+        if (phone) setTempPhone(phone);
         toast.success("Identity verified successfully");
+
+        const otpType = isSecondaryJointFlow
+          ? OtpType.SECONDARY_EMAIL_VERIFICATION
+          : OtpType.EXISTING_EMAIL_VERIFICATION;
+
+        const recipientEmail = email || tempEmail;
+
+        if (!recipientEmail) {
+          toast.error("Email not found. Please try again.");
+          return;
+        }
 
         authApi
           .sendOtp({
-            otpType: OtpType.EXISTING_EMAIL_VERIFICATION,
-            recipient: email,
+            otpType,
+            recipient: recipientEmail,
           })
           .then(() => {
             router.push("/verify-otp");
@@ -78,7 +92,7 @@ export function VerifyIdentityPageContent() {
       toast.success("Identity verified successfully");
       router.push(returnPath);
     },
-    [setSmileIdData, setSecondarySmileIdData, setTempEmail, setTempPhone, jointHolderType, isJointFlow, isExistingCustomerFlow, router, returnPath]
+    [setSmileIdData, setSecondarySmileIdData, setTempEmail, setTempPhone, jointHolderType, isJointFlow, isExistingCustomerFlow, isSecondaryJointFlow, tempEmail, router, returnPath]
   );
 
   const handleWebSocketError = useCallback(() => {
@@ -118,13 +132,13 @@ export function VerifyIdentityPageContent() {
           email: tempEmail || "",
         })
         .then(() => {
-          console.log("[DEV] SmileID callback simulated for existing customer flow");
+          console.log("[DEV] SmileID callback simulated for", passwordFlowType, "flow");
         })
         .catch((err) => {
           console.error("[DEV] Failed to simulate SmileID callback:", err);
         });
     }
-  }, [isExistingCustomerFlow, isConnected, jobId, tempBvn, tempEmail]);
+  }, [isExistingCustomerFlow, isSecondaryJointFlow, isConnected, jobId, tempBvn, tempEmail, passwordFlowType]);
 
   if (!tempBvn) return null;
 
@@ -165,6 +179,7 @@ export function VerifyIdentityPageContent() {
         onJobCreated={handleJobCreated}
         onError={handleError}
         existingUser={isExistingCustomerFlow}
+        secondary={isSecondaryJointFlow}
       />
 
       <div className="mt-4">
