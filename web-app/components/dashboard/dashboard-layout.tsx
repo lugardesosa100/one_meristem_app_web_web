@@ -3,7 +3,6 @@
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { DashboardSidebar } from "./dashboard-sidebar";
 import { DashboardHeader } from "./dashboard-header";
-import { ChatButton } from "@/components/chat-button";
 import { motion } from "motion/react";
 import { contentFadeIn } from "./animation-variants";
 import { ReactNode } from "react";
@@ -24,8 +23,6 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         >
           {children}
         </motion.main>
-
-        <ChatButton />
       </SidebarInset>
     </SidebarProvider>
   );

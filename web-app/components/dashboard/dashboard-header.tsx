@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Menu, Clock } from "lucide-react";
+import { Bell, Menu, Clock, ChevronDown, LogOut, CircleHelp, Sun, Moon } from "lucide-react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
@@ -9,6 +9,14 @@ import { useUser } from "@/hooks/use-user";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useSyncExternalStore, useCallback, useRef, useState } from "react";
 import { NotificationsSheet } from "./notifications-sheet";
+import { useLogout } from "@/hooks/use-auth";
+import { useTheme } from "next-themes";
+import { BiometricsIcon, LighteningIcon } from "@/components/svgs";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 function getGreetingForHour(hour: number) {
   if (hour < 12) return { text: "Good Morning", emoji: "🌤️" };
@@ -170,18 +178,112 @@ function NotificationButton({
   );
 }
 
-function UserAvatar() {
+const emptyThemeSubscribe = () => () => {};
+
+function UserMenu({ firstName, lastName }: { firstName: string; lastName: string }) {
+  const [open, setOpen] = useState(false);
+  const logout = useLogout();
+  const { theme, setTheme, resolvedTheme } = useTheme();
+  const fullName = `${firstName} ${lastName}`.trim();
+
+  const mounted = useSyncExternalStore(
+    emptyThemeSubscribe,
+    () => true,
+    () => false
+  );
+
+  const currentTheme = mounted ? resolvedTheme || theme : "light";
+
+  const menuItemClass =
+    "flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-meristem-grey-600 hover:bg-meristem-grey-100 dark:text-meristem-grey-300 dark:hover:bg-dark-600 transition-colors";
+
   return (
-    <button className="flex items-center" aria-label="User menu">
-      <div className="relative size-10 overflow-hidden rounded-full lg:size-12">
-        <Image
-          src="/images/default-avatar.png"
-          alt="User avatar"
-          fill
-          className="object-cover"
-        />
-      </div>
-    </button>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button className="flex items-center gap-2" aria-label="User menu">
+          <div className="relative size-10 overflow-hidden rounded-full lg:size-12">
+            <Image
+              src="/images/default-avatar.png"
+              alt="User avatar"
+              fill
+              className="object-cover"
+            />
+          </div>
+          <span className="hidden text-sm font-medium text-meristem-grey-600 dark:text-dark-100 lg:inline">
+            {fullName || "User"}
+          </span>
+          <ChevronDown className="hidden size-4 text-meristem-grey-400 dark:text-meristem-grey-300 lg:block" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-56 p-1">
+        <div className="px-3 py-2 border-b lg:hidden">
+          <p className="text-sm font-medium text-meristem-grey-700 dark:text-dark-100">{fullName || "User"}</p>
+        </div>
+        <div className="py-1">
+          <button
+            onClick={() => setOpen(false)}
+            className={menuItemClass}
+          >
+            <BiometricsIcon size={16} />
+            Profile
+          </button>
+          <button
+            onClick={() => setOpen(false)}
+            className={menuItemClass}
+          >
+            <LighteningIcon size={16} />
+            Dashboard Tour
+          </button>
+          <button
+            onClick={() => setOpen(false)}
+            className={menuItemClass}
+          >
+            <CircleHelp className="size-4" />
+            FAQs
+          </button>
+          <div className="px-3 py-2">
+            <div className="flex items-center gap-3 text-sm text-meristem-grey-600 dark:text-meristem-grey-300 mb-2">
+              {currentTheme === "dark" ? <Moon className="size-4" /> : <Sun className="size-4" />}
+              Theme
+            </div>
+            <div className="flex items-center rounded-md bg-meristem-grey-150 p-0.5 dark:bg-meristem-grey-800">
+              <button
+                onClick={() => setTheme("light")}
+                className={`flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                  mounted && currentTheme === "light"
+                    ? "bg-white text-meristem-grey-700 shadow-sm dark:bg-dark-600 dark:text-dark-100"
+                    : "text-meristem-grey-500 dark:text-meristem-grey-400"
+                }`}
+              >
+                Light
+              </button>
+              <button
+                onClick={() => setTheme("dark")}
+                className={`flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                  mounted && currentTheme === "dark"
+                    ? "bg-white text-meristem-grey-700 shadow-sm dark:bg-dark-600 dark:text-dark-100"
+                    : "text-meristem-grey-500 dark:text-meristem-grey-400"
+                }`}
+              >
+                Dark
+              </button>
+            </div>
+          </div>
+        </div>
+        <div className="border-t py-1">
+          <button
+            onClick={() => {
+              setOpen(false);
+              logout();
+            }}
+            className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-error hover:bg-error/10 transition-colors"
+          >
+            <LogOut className="size-4" />
+            Log Out
+          </button>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -211,6 +313,7 @@ export function DashboardHeader() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   const firstName = isLoading ? "" : user?.firstName || "User";
+  const lastName = isLoading ? "" : user?.lastName || "";
 
   return (
     <>
@@ -243,7 +346,7 @@ export function DashboardHeader() {
           isMobile={isMobile}
           onClick={() => setNotificationsOpen(true)}
         />
-        <UserAvatar />
+        <UserMenu firstName={firstName} lastName={lastName} />
         {isMobile && <MobileMenuButton onClick={toggleSidebar} />}
       </div>
     </motion.header>
