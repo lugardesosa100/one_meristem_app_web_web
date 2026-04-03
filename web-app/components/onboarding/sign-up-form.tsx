@@ -26,8 +26,9 @@ import { motion, AnimatePresence } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import * as z from "zod";
+import { PhoneNumberInput } from "@/components/ui/phone-number-input";
 
 const TOTAL_STEPS = 2;
 
@@ -94,6 +95,7 @@ function Step1Form({
     handleSubmit,
     watch,
     setValue,
+    control,
     formState: { errors },
   } = useForm<Step1FormValues>({
     resolver: zodResolver(step1Schema),
@@ -287,11 +289,18 @@ function Step1Form({
                     Phone Number
                   </FieldLabel>
                   <FieldContent>
-                    <Input
-                      id="phoneNumber"
-                      type="tel"
-                      placeholder="eg. 09098989876"
-                      {...register("phoneNumber")}
+                    <Controller
+                      name="phoneNumber"
+                      control={control}
+                      render={({ field }) => (
+                        <PhoneNumberInput
+                          id="phoneNumber"
+                          value={field.value}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          aria-invalid={!!errors.phoneNumber}
+                        />
+                      )}
                     />
                     <FieldError errors={[errors.phoneNumber]} />
                   </FieldContent>

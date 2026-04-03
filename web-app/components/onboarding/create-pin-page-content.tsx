@@ -36,7 +36,7 @@ export function CreatePinPageContent() {
             {/* Logo */}
             <div className="mb-4 flex justify-end">
               <Image
-                src="/images/meristem-logo-light.svg"
+                src="/svgs/one-meristem-logo.svg"
                 alt="Meristem Logo"
                 width={160}
                 height={48}

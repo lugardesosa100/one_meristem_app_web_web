@@ -68,7 +68,7 @@ export default function LandingPage() {
           priority
         />
         <Image
-          src="/images/meristem-logo-light.svg"
+          src="/svgs/one-meristem-logo.svg"
           alt="Meristem Logo"
           width={140}
           height={36}

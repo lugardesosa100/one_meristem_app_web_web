@@ -24,7 +24,7 @@ export function CustomerPreferencePage() {
     <div className="flex flex-1 flex-col items-center px-5 py-8 sm:px-10 lg:px-16 lg:py-10">
       <motion.div className="self-start" {...logoReveal}>
         <Image
-          src="/images/meristem-logo-light.svg"
+          src="/svgs/one-meristem-logo.svg"
           alt="Meristem"
           width={160}
           height={42}

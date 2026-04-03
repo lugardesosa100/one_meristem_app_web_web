@@ -8,18 +8,18 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { useUpdatePhone, useSendOtp } from "@/hooks/use-auth";
 import { MessageMedium, OtpType } from "@/lib/enums";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import * as z from "zod";
 import { AnimatedFormField } from "./animated-form";
 import { staggerItem } from "./animation-variants";
 import { FormPanel } from "./form-panel";
+import { PhoneNumberInput } from "@/components/ui/phone-number-input";
 
 const changePhoneSchema = z.object({
   phoneNumber: z.string().min(10, "Please enter a valid phone number"),
@@ -33,8 +33,8 @@ export function ChangePhonePageContent() {
   const { mutate: sendOtp } = useSendOtp(OtpType.ONBOARDING_VERIFICATION, MessageMedium.SMS);
 
   const {
-    register,
     handleSubmit,
+    control,
     formState: { errors },
   } = useForm<ChangePhoneFormValues>({
     resolver: zodResolver(changePhoneSchema),
@@ -75,12 +75,18 @@ export function ChangePhonePageContent() {
                 Phone Number
               </FieldLabel>
               <FieldContent>
-                <Input
-                  id="phoneNumber"
-                  type="tel"
-                  placeholder="Enter your phone number"
-                  aria-invalid={!!errors.phoneNumber}
-                  {...register("phoneNumber")}
+                <Controller
+                  name="phoneNumber"
+                  control={control}
+                  render={({ field }) => (
+                    <PhoneNumberInput
+                      id="phoneNumber"
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      aria-invalid={!!errors.phoneNumber}
+                    />
+                  )}
                 />
                 <FieldError errors={[errors.phoneNumber]} />
               </FieldContent>

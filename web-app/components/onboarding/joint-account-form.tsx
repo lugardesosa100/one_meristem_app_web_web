@@ -34,8 +34,9 @@ import { EyeClosed, EyeOff } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import * as z from "zod";
+import { PhoneNumberInput } from "@/components/ui/phone-number-input";
 
 const TABS = ["Primary Holder", "Secondary Holder"] as const;
 const TOTAL_STEPS = 2;
@@ -124,6 +125,7 @@ function HolderForm({
     handleSubmit,
     watch,
     setValue,
+    control,
     formState: { errors },
   } = useForm<HolderFormValues>({
     resolver: zodResolver(holderSchema),
@@ -336,11 +338,18 @@ function HolderForm({
                     Phone Number
                   </FieldLabel>
                   <FieldContent>
-                    <Input
-                      id="phoneNumber"
-                      type="tel"
-                      placeholder="eg. 09098989876"
-                      {...register("phoneNumber")}
+                    <Controller
+                      name="phoneNumber"
+                      control={control}
+                      render={({ field }) => (
+                        <PhoneNumberInput
+                          id="phoneNumber"
+                          value={field.value}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          aria-invalid={!!errors.phoneNumber}
+                        />
+                      )}
                     />
                     <FieldError errors={[errors.phoneNumber]} />
                   </FieldContent>
@@ -417,26 +426,31 @@ function HolderForm({
                   </FieldContent>
                 </Field>
               </motion.div>
+
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.3, delay: 0.4 }}
+              >
+                <Field>
+                  <FieldLabel htmlFor="referralCode" className="text-meristem-grey-400 dark:text-dark-200 font-light">
+                    Referral Code{" "}
+                    <span className="font-normal text-meristem-grey-300">(Optional)</span>
+                  </FieldLabel>
+                  <FieldContent>
+                    <Input
+                      id="referralCode"
+                      type="text"
+                      placeholder="Enter Referral Code"
+                      {...register("referralCode")}
+                    />
+                  </FieldContent>
+                </Field>
+              </motion.div>
             </>
           )}
         </AnimatePresence>
-
-        <AnimatedFormField>
-          <Field>
-            <FieldLabel htmlFor="referralCode" className="text-meristem-grey-400 dark:text-dark-200 font-light">
-              Referral Code{" "}
-              <span className="font-normal text-meristem-grey-300">(Optional)</span>
-            </FieldLabel>
-            <FieldContent>
-              <Input
-                id="referralCode"
-                type="text"
-                placeholder="Enter Referral Code"
-                {...register("referralCode")}
-              />
-            </FieldContent>
-          </Field>
-        </AnimatedFormField>
 
         <AnimatedFormField>
           <Field>

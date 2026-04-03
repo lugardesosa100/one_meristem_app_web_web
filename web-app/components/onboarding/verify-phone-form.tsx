@@ -57,6 +57,12 @@ export function VerifyPhoneForm() {
   const isOtpComplete = otp.length === 4;
 
   const onSubmit = (data: OtpFormValues) => {
+    
+    if (process.env.NEXT_PUBLIC_SKIP_PHONE_OTP === "true") {
+      router.push("/set-password");
+      return;
+    }
+    
     if (!tempPhone) {
       toast.error("Phone number not found. Please try again.");
       router.push(fallbackPath);

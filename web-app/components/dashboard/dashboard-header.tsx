@@ -91,7 +91,7 @@ function MeristemLogo() {
         priority
       />
       <Image
-        src="/images/meristem-logo-light.svg"
+        src="/svgs/one-meristem-logo.svg"
         alt="Meristem"
         fill
         className="hidden object-contain dark:block"

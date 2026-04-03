@@ -80,7 +80,8 @@ export function OnboardingLayoutClient({ children, footer }: { children: ReactNo
                 }}
               >
                 <Image
-                  src="/images/meristem-logo-light.svg"
+                  src="/svgs/one-meristem-logo.svg"
+                  // src="/svgs/one-meristem-logo.svg"
                   alt="Meristem Logo"
                   width={150}
                   height={40}
@@ -139,7 +140,7 @@ export function OnboardingLayoutClient({ children, footer }: { children: ReactNo
             </Link>
 
             <Image
-              src="/images/meristem-logo-light.svg"
+              src="/svgs/one-meristem-logo.svg"
               alt="Meristem Logo"
               width={120}
               height={32}
@@ -178,7 +179,7 @@ export function OnboardingLayoutClient({ children, footer }: { children: ReactNo
                 </Link>
 
                 <Image
-                  src="/images/meristem-logo-light.svg"
+                  src="/svgs/one-meristem-logo.svg"
                   alt="Meristem Logo"
                   width={150}
                   height={40}

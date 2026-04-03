@@ -66,7 +66,7 @@ export function DashboardSidebar() {
           onClick={handleNavClick}
         >
           <Image
-            src="/images/meristem-logo-light.svg"
+            src="/svgs/one-meristem-logo.svg"
             alt={subsidiary.name}
             width={150}
             height={50}

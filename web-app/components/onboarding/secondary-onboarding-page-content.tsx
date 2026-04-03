@@ -86,7 +86,7 @@ export function SecondaryOnboardingPageContent() {
         >
           <div className="mb-6 flex justify-end">
             <Image
-              src="/images/meristem-logo-light.svg"
+              src="/svgs/one-meristem-logo.svg"
               alt="Meristem Logo"
               width={150}
               height={40}
@@ -145,7 +145,7 @@ export function SecondaryOnboardingPageContent() {
       >
         <div className="mb-6 flex justify-end">
           <Image
-            src="/images/meristem-logo-light.svg"
+            src="/svgs/one-meristem-logo.svg"
             alt="Meristem Logo"
             width={150}
             height={40}
