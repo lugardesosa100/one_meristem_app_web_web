@@ -54,6 +54,7 @@ import {
 } from "@/data/mwml-product-invest-detail";
 import type { MwmlProductInfoDetail } from "@/data/mwml-product-info";
 import type { InvestmentPlan, InvestmentPlanSettings } from "@/lib/types/wealth";
+import type { InvestmentProductType } from "@/lib/enums";
 import {
   MwmlInvestTransactionSheet,
   type MwmlInvestOrderDraft,
@@ -237,6 +238,7 @@ interface MwmlProductInvestDialogProps {
   onOpenChange: (open: boolean) => void;
   detail: MwmlProductInfoDetail;
   plan?: InvestmentPlan;
+  productType?: InvestmentProductType;
 }
 
 export function MwmlProductInvestDialog({
@@ -244,6 +246,7 @@ export function MwmlProductInvestDialog({
   onOpenChange,
   detail,
   plan,
+  productType,
 }: MwmlProductInvestDialogProps) {
   const gradId = useId().replace(/:/g, "");
   const { availableBalance } = useWalletStore();
@@ -320,8 +323,10 @@ export function MwmlProductInvestDialog({
   const handleAmountContinue = (
     amount: number,
     reinvestmentPercent: number,
+    reinvestEnabled: boolean,
+    tenorDays?: number,
   ) => {
-    setOrderDraft({ amount, reinvestmentPercent });
+    setOrderDraft({ amount, reinvestmentPercent, reinvestEnabled, tenorDays });
     setCheckoutKey((k) => k + 1);
     setCheckoutOpen(true);
   };
@@ -669,6 +674,7 @@ export function MwmlProductInvestDialog({
             minimumAmount={minInvestmentAmount}
             navPerUnit={invest.navPerUnit}
             walletBalance={availableBalance}
+            tenorOptions={plan?.settings?.daysArray}
             onBack={() => setFlowStep("overview")}
             onContinue={handleAmountContinue}
           />
@@ -685,6 +691,9 @@ export function MwmlProductInvestDialog({
         productTitle={detail.title}
         fundDisplayName={fundDisplayName}
         navPerUnit={invest.navPerUnit}
+        coreFundId={plan?.coreFundId ?? ""}
+        coreProductId={plan?.coreProductId ?? ""}
+        productType={productType}
         onSuccessOkay={handleCheckoutSuccessOkay}
       />
     ) : null}

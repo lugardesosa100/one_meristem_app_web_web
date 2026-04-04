@@ -26,6 +26,8 @@ export interface InvestmentPlanSettings {
   penaltyOnInterest?: boolean;
   penaltyPercentage?: number;
   fundWithOtherInvestments?: boolean;
+  /** Available tenor options in days (e.g. [30, 60, 90, 180, 365]) */
+  daysArray?: number[];
 }
 
 export interface InvestmentPlan {
@@ -41,6 +43,10 @@ export interface InvestmentPlan {
   aboutDescription?: string;
   aboutHighlights?: string[];
   settings?: InvestmentPlanSettings;
+  /** Backend core product ID used for fixed deposit preview/create */
+  coreProductId?: string;
+  /** Backend core fund ID used for fixed deposit preview/create */
+  coreFundId?: string;
 }
 
 export interface InvestmentProduct {
@@ -67,4 +73,58 @@ export interface InvestmentPlanDetailsResponse {
   status: string;
   message: string;
   data: InvestmentPlan;
+}
+
+/* ── Fixed Deposit Preview ── */
+
+export interface FixedDepositPreviewPayload {
+  fundId: string;
+  productId: string;
+  effectiveDate: string;
+  amount: number;
+  tenorDays: number;
+  customerId: string;
+  reInvestmentPercentage: string;
+}
+
+export interface FixedDepositPreviewData {
+  matures: string;
+  tenor: string;
+  maturity: string;
+  rate: string;
+  netInterest: string;
+  grossInterest: string;
+  reInvestmentPercentage: string;
+}
+
+export interface FixedDepositPreviewResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: FixedDepositPreviewData;
+  metadata: string;
+}
+
+/* ── Fixed Deposit Create ── */
+
+export interface FixedDepositCreatePayload {
+  productId: string;
+  symplusAccountNo: string;
+  date: string;
+  tenorInDays: number;
+  amount: number;
+  rollover: string;
+  reInvestmentPercentage: string;
+}
+
+export interface FixedDepositCreateData {
+  reference: string;
+}
+
+export interface FixedDepositCreateResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: FixedDepositCreateData;
+  metadata: string;
 }

@@ -1,9 +1,16 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { wealthApi } from "@/lib/api/wealth";
 import { useWealthStore } from "@/store";
 import { useAuthStore } from "@/store";
-import type { InvestmentPlansResponse, InvestmentPlanDetailsResponse } from "@/lib/types/wealth";
+import type {
+  InvestmentPlansResponse,
+  InvestmentPlanDetailsResponse,
+  FixedDepositPreviewPayload,
+  FixedDepositPreviewResponse,
+  FixedDepositCreatePayload,
+  FixedDepositCreateResponse,
+} from "@/lib/types/wealth";
 import type { ApiError } from "@/lib/axios";
 
 export const INVESTMENT_PLANS_KEY = ["wealth", "investment-plans"] as const;
@@ -41,5 +48,25 @@ export const usePlanDetails = (uuid: string | null) => {
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
     retry: 2,
+  });
+};
+
+export const useFixedDepositPreview = () => {
+  return useMutation<
+    FixedDepositPreviewResponse,
+    ApiError,
+    FixedDepositPreviewPayload
+  >({
+    mutationFn: wealthApi.previewFixedDeposit,
+  });
+};
+
+export const useFixedDepositCreate = () => {
+  return useMutation<
+    FixedDepositCreateResponse,
+    ApiError,
+    FixedDepositCreatePayload
+  >({
+    mutationFn: wealthApi.createFixedDeposit,
   });
 };

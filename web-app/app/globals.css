@@ -100,7 +100,13 @@
   --color-mwml-purple-50: #F4EDF5;
   --color-mwml-purple-100: #EDE4EF;
   --color-mwml-purple-200: #DDBCE0;
-  --color-mwml-purple-300: #834B91;   
+  --color-mwml-purple-300: #834B91;  
+  --color-mwml-purple-400: #754281;
+  --color-mwml-purple-500: #6E3E79;
+  --color-mwml-purple-600: #583261;
+  --color-mwml-purple-700: #422548;
+  --color-mwml-purple-800: #331D38;
+  --color-mwml-purple-900: #D07FE4; 
 
   /* MRPSL Orange */
   --color-mrpsl-orange-50: #fff7ee;

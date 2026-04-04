@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { X } from "lucide-react";
+import { useCallback, useState } from "react";
+import { X, Loader2 } from "lucide-react";
 import { motion } from "motion/react";
+import { toast } from "sonner";
 import {
   Sheet,
   SheetContent,
@@ -10,10 +11,19 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { successCheckBackgroundSpinTransition } from "@/components/dashboard/animation-variants";
+import { useFixedDepositPreview, useFixedDepositCreate } from "@/hooks/use-wealth";
+import { useWalletStore, useAuthStore } from "@/store";
+import { handleApiError } from "@/lib/axios";
+import { InvestmentProductType, INTEGRATED_PRODUCT_TYPES } from "@/lib/enums";
+import type { FixedDepositPreviewData } from "@/lib/types/wealth";
 
 export interface MwmlInvestOrderDraft {
   amount: number;
   reinvestmentPercent: number;
+  /** Whether the Reinvest Dividend toggle is on */
+  reinvestEnabled: boolean;
+  /** Selected tenor in days (for fixed deposits) */
+  tenorDays?: number;
 }
 
 interface MwmlInvestTransactionSheetProps {
@@ -25,6 +35,12 @@ interface MwmlInvestTransactionSheetProps {
   /** Full fund name in summary row */
   fundDisplayName: string;
   navPerUnit: number;
+  /** Backend core fund ID for preview/create calls */
+  coreFundId: string;
+  /** Backend core product ID for preview/create calls */
+  coreProductId: string;
+  /** Which product category this investment belongs to */
+  productType?: InvestmentProductType;
   onSuccessOkay: () => void;
 }
 
@@ -35,6 +51,16 @@ function formatMoney(n: number) {
   });
 }
 
+const PREVIEW_ROW_LABELS: Record<string, string> = {
+  matures: "Matures",
+  tenor: "Tenor",
+  maturity: "Maturity Date",
+  rate: "Rate",
+  netInterest: "Net Interest",
+  grossInterest: "Gross Interest",
+  reInvestmentPercentage: "Reinvestment %",
+};
+
 export function MwmlInvestTransactionSheet({
   open,
   onOpenChange,
@@ -42,30 +68,117 @@ export function MwmlInvestTransactionSheet({
   productTitle,
   fundDisplayName,
   navPerUnit,
+  coreFundId,
+  coreProductId,
+  productType,
   onSuccessOkay,
 }: MwmlInvestTransactionSheetProps) {
-  const [phase, setPhase] = useState<"summary" | "success">("summary");
+  const [phase, setPhase] = useState<"summary" | "preview" | "success">(
+    "summary",
+  );
+  const [previewData, setPreviewData] =
+    useState<FixedDepositPreviewData | null>(null);
 
-  const handleOpenChange = (next: boolean) => {
-    if (!next) setPhase("summary");
-    onOpenChange(next);
-  };
+  const { symplusAccountNo } = useWalletStore();
+  const { user } = useAuthStore();
+  const customerId = user?.middlewareCustomerId ?? "";
 
-  const handleSummaryOk = () => {
-    setPhase("success");
-  };
+  const { mutate: previewDeposit, isPending: isPreviewing } =
+    useFixedDepositPreview();
+  const { mutate: createDeposit, isPending: isCreating } =
+    useFixedDepositCreate();
 
-  const handleSuccessOkay = () => {
+  const handleOpenChange = useCallback(
+    (next: boolean) => {
+      if (!next) {
+        setPhase("summary");
+        setPreviewData(null);
+      }
+      onOpenChange(next);
+    },
+    [onOpenChange],
+  );
+
+  const handleSummaryOk = useCallback(() => {
+    if (!order) return;
+
+    // Only call preview for integrated product types
+    if (!productType || !INTEGRATED_PRODUCT_TYPES.has(productType)) {
+      toast.info("This investment type is not yet available for booking.");
+      return;
+    }
+
+    if (productType === InvestmentProductType.FIXED_DEPOSIT) {
+      const today = new Date().toISOString().split("T")[0];
+      previewDeposit(
+        {
+          fundId: coreFundId,
+          productId: coreProductId,
+          effectiveDate: today,
+          amount: order.amount,
+          tenorDays: order.tenorDays ?? 0,
+          customerId,
+          reInvestmentPercentage: String(order.reinvestmentPercent),
+        },
+        {
+          onSuccess: (res) => {
+            setPreviewData(res.data);
+            setPhase("preview");
+          },
+          onError: (error) => {
+            const apiError = handleApiError(error);
+            toast.error(apiError.message);
+          },
+        },
+      );
+    }
+  }, [order, productType, coreFundId, coreProductId, customerId, previewDeposit]);
+
+  const handlePreviewContinue = useCallback(() => {
+    if (!order || !symplusAccountNo) return;
+
+    if (productType === InvestmentProductType.FIXED_DEPOSIT) {
+      const today = new Date().toISOString().split("T")[0];
+      createDeposit(
+        {
+          productId: coreProductId,
+          symplusAccountNo,
+          date: today,
+          tenorInDays: order.tenorDays ?? 0,
+          amount: order.amount,
+          rollover: order.reinvestEnabled ? "1" : "0",
+          reInvestmentPercentage: String(order.reinvestmentPercent),
+        },
+        {
+          onSuccess: () => {
+            setPhase("success");
+          },
+          onError: (error) => {
+            const apiError = handleApiError(error);
+            toast.error(apiError.message);
+          },
+        },
+      );
+    }
+  }, [
+    order,
+    symplusAccountNo,
+    productType,
+    coreProductId,
+    createDeposit,
+  ]);
+
+  const handleSuccessOkay = useCallback(() => {
     setPhase("summary");
+    setPreviewData(null);
     onSuccessOkay();
-  };
+  }, [onSuccessOkay]);
 
   if (!order) {
     return null;
   }
 
-  const units =
-    navPerUnit > 0 ? order.amount / navPerUnit : 0;
+  const units = navPerUnit > 0 ? order.amount / navPerUnit : 0;
   const unitsDisplay = units.toLocaleString("en-US", {
     minimumFractionDigits: 1,
     maximumFractionDigits: 4,
@@ -77,6 +190,15 @@ export function MwmlInvestTransactionSheet({
           maximumFractionDigits: 2,
         })
       : "—";
+
+  const previewRows = previewData
+    ? (Object.entries(previewData) as [string, string][])
+        .filter(([, v]) => v != null && v !== "")
+        .map(([key, value]) => ({
+          label: PREVIEW_ROW_LABELS[key] ?? key,
+          value,
+        }))
+    : [];
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
@@ -96,7 +218,9 @@ export function MwmlInvestTransactionSheet({
           className={cn(
             "absolute top-5 z-20 flex size-10 items-center justify-center rounded-full bg-meristem-grey-75 transition-colors",
             "hover:bg-meristem-grey-120 dark:bg-dark-600 dark:hover:bg-dark-500",
-            phase === "summary" ? "right-5" : "left-5",
+            phase === "summary" || phase === "preview"
+              ? "right-5"
+              : "left-5",
           )}
           aria-label="Close"
         >
@@ -122,17 +246,18 @@ export function MwmlInvestTransactionSheet({
                 >
                   {(
                     [
-                      { label: "Fund Name", value: fundDisplayName, money: false },
-                      { label: "Units", value: unitsDisplay, money: false },
+                      {
+                        label: "Fund Name",
+                        value: fundDisplayName,
+                      },
+                      { label: "Units", value: unitsDisplay },
                       {
                         label: "Price Per Unit",
                         value: `₦ ${priceDisplay}`,
-                        money: false,
                       },
                       {
                         label: "Amount",
                         value: `₦ ${formatMoney(order.amount)}`,
-                        money: false,
                       },
                     ] as const
                   ).map((row, i) => (
@@ -140,7 +265,8 @@ export function MwmlInvestTransactionSheet({
                       key={row.label}
                       className={cn(
                         "flex items-start justify-between gap-4 px-4 py-3.5 font-sans text-sm font-light",
-                        i > 0 && "border-t border-neutral-350 dark:border-dark-300",
+                        i > 0 &&
+                          "border-t border-neutral-350 dark:border-dark-300",
                       )}
                     >
                       <span className="shrink-0 text-meristem-grey-425 dark:text-dark-200">
@@ -157,13 +283,74 @@ export function MwmlInvestTransactionSheet({
                 <button
                   type="button"
                   onClick={handleSummaryOk}
+                  disabled={isPreviewing}
                   className={cn(
-                    "h-[52px] w-full rounded-xl font-sans text-sm font-semibold text-white",
-                    "bg-dark-750 transition-colors hover:bg-meristem-grey-900",
+                    "flex h-[52px] w-full items-center justify-center rounded-xl font-sans text-sm font-semibold text-white",
+                    "bg-dark-750 transition-colors hover:bg-meristem-grey-900 disabled:cursor-not-allowed disabled:opacity-50",
                     "dark:bg-msbl-green-850 dark:hover:bg-msbl-green-700",
                   )}
                 >
-                  Continue
+                  {isPreviewing ? (
+                    <Loader2 className="size-5 animate-spin" />
+                  ) : (
+                    "Continue"
+                  )}
+                </button>
+              </div>
+            </div>
+          </>
+        ) : phase === "preview" ? (
+          <>
+            <SheetTitle className="sr-only">
+              Trade Evaluation
+            </SheetTitle>
+            <div className="flex h-full min-h-0 flex-col">
+              <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4 pt-[92px]">
+                <h2 className="pr-12 font-sans text-2xl font-medium leading-none text-meristem-grey-650 dark:text-dark-100">
+                  Trade Evaluation
+                </h2>
+
+                <div
+                  className={cn(
+                    "mt-14 overflow-hidden rounded-[8px] bg-meristem-grey-350",
+                    "dark:bg-dark-550",
+                  )}
+                >
+                  {previewRows.map((row, i) => (
+                    <div
+                      key={row.label}
+                      className={cn(
+                        "flex items-start justify-between gap-4 px-4 py-3.5 font-sans text-sm font-light",
+                        i > 0 &&
+                          "border-t border-neutral-350 dark:border-dark-300",
+                      )}
+                    >
+                      <span className="shrink-0 text-meristem-grey-425 dark:text-dark-200">
+                        {row.label}
+                      </span>
+                      <span className="min-w-0 text-right text-meristem-grey-975 dark:text-dark-100">
+                        {row.value}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="shrink-0 px-6 pb-10 pt-2">
+                <button
+                  type="button"
+                  onClick={handlePreviewContinue}
+                  disabled={isCreating}
+                  className={cn(
+                    "flex h-[52px] w-full items-center justify-center rounded-xl font-sans text-sm font-semibold text-white",
+                    "bg-dark-750 transition-colors hover:bg-meristem-grey-900 disabled:cursor-not-allowed disabled:opacity-50",
+                    "dark:bg-msbl-green-850 dark:hover:bg-msbl-green-700",
+                  )}
+                >
+                  {isCreating ? (
+                    <Loader2 className="size-5 animate-spin" />
+                  ) : (
+                    "Continue"
+                  )}
                 </button>
               </div>
             </div>
@@ -209,7 +396,8 @@ export function MwmlInvestTransactionSheet({
                       <span className="font-normal text-meristem-grey-650 dark:text-dark-100">
                         ₦{formatMoney(order.amount)}
                       </span>{" "}
-                      was successful and will be reflected in your wallet shortly
+                      was successful and will be reflected in your wallet
+                      shortly
                     </p>
                   </div>
                 </div>

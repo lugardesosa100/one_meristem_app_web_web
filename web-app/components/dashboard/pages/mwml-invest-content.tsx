@@ -14,6 +14,7 @@ import type {
 import type { MwmlProductInfoDetail } from "@/data/mwml-product-info";
 import { useInvestmentPlans, usePlanDetails } from "@/hooks/use-wealth";
 import type { InvestmentPlan } from "@/lib/types/wealth";
+import { resolveProductType, type InvestmentProductType } from "@/lib/enums";
 import { toast } from "sonner";
 import {
   contentFadeIn,
@@ -119,6 +120,21 @@ export function MWMLInvestContent() {
     return map;
   }, [plansResponse]);
 
+  /** Build a plan-slug → parent product type lookup */
+  const planProductType = useMemo(() => {
+    const map = new Map<string, InvestmentProductType>();
+    if (!plansResponse?.data) return map;
+    for (const product of plansResponse.data) {
+      const pType = resolveProductType(product.slug);
+      if (pType) {
+        for (const plan of product.plans) {
+          map.set(plan.slug, pType);
+        }
+      }
+    }
+    return map;
+  }, [plansResponse]);
+
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const infoCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const investCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
@@ -135,6 +151,7 @@ export function MWMLInvestContent() {
   const [investProductDetail, setInvestProductDetail] =
     useState<MwmlProductInfoDetail | null>(null);
   const [investPlan, setInvestPlan] = useState<InvestmentPlan | null>(null);
+  const [investProductType, setInvestProductType] = useState<InvestmentProductType | undefined>(undefined);
   const [selectedPlanUuid, setSelectedPlanUuid] = useState<string | null>(null);
 
   // Fetch full plan details as soon as a product is selected
@@ -205,6 +222,7 @@ export function MWMLInvestContent() {
       investCloseTimerRef.current = setTimeout(() => {
         setInvestProductDetail(null);
         setInvestPlan(null);
+        setInvestProductType(undefined);
         investCloseTimerRef.current = null;
       }, 350);
     }
@@ -213,10 +231,11 @@ export function MWMLInvestContent() {
   const handleStartInvestingFromInfo = useCallback(
     (detail: MwmlProductInfoDetail) => {
       setInvestPlan(fetchedPlan ?? planBySlug.get(detail.productId) ?? null);
+      setInvestProductType(planProductType.get(detail.productId));
       setInvestProductDetail(detail);
       setInvestDialogOpen(true);
     },
-    [planBySlug, fetchedPlan],
+    [planBySlug, fetchedPlan, planProductType],
   );
 
   return (
@@ -249,6 +268,7 @@ export function MWMLInvestContent() {
           onOpenChange={handleInvestDialogOpenChange}
           detail={investProductDetail}
           plan={investPlan ?? undefined}
+          productType={investProductType}
         />
       ) : null}
 
