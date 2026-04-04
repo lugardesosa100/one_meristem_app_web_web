@@ -1,6 +1,7 @@
 export interface MwmlInvestProduct {
   id: string;
   label: string;
+  uuid?: string;
 }
 
 export interface MwmlInvestOption {

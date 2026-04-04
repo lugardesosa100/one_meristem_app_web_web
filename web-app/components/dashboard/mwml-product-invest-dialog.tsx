@@ -44,6 +44,7 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart";
 import { cn } from "@/lib/utils";
+import { useWalletStore } from "@/store";
 import {
   getMwmlProductInvestDetail,
   MWML_INVEST_ACCENT,
@@ -57,8 +58,6 @@ import {
   MwmlInvestTransactionSheet,
   type MwmlInvestOrderDraft,
 } from "@/components/dashboard/mwml-invest-transaction-sheet";
-
-const WALLET_BALANCE_PLACEHOLDER = 600_000;
 
 const CHART_STROKE = "#15803D";
 const CHART_FILL_OPACITY = 0.18;
@@ -247,6 +246,8 @@ export function MwmlProductInvestDialog({
   plan,
 }: MwmlProductInvestDialogProps) {
   const gradId = useId().replace(/:/g, "");
+  const { availableBalance } = useWalletStore();
+
   const invest = useMemo(
     () => plan ? deriveInvestDetailFromPlan(plan) : getMwmlProductInvestDetail(detail.productId),
     [detail.productId, plan],
@@ -667,7 +668,7 @@ export function MwmlProductInvestDialog({
             fundTitle={detail.title}
             minimumAmount={minInvestmentAmount}
             navPerUnit={invest.navPerUnit}
-            walletBalance={WALLET_BALANCE_PLACEHOLDER}
+            walletBalance={availableBalance}
             onBack={() => setFlowStep("overview")}
             onContinue={handleAmountContinue}
           />

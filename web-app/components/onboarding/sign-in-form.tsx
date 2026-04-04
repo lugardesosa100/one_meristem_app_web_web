@@ -75,6 +75,7 @@ export function SignInForm() {
               lastName: userData.lastName,
               phoneNumber: userData.phoneNumber,
               status: userData.status,
+              middlewareCustomerId: userData.middlewareCustomerId,
               referralCode: userData.referralCode,
               pinSet: userData.pinSet,
               emailVerified: userData.emailVerified,

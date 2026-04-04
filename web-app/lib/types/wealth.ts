@@ -61,3 +61,10 @@ export interface InvestmentPlansResponse {
   message: string;
   data: InvestmentProduct[];
 }
+
+export interface InvestmentPlanDetailsResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: InvestmentPlan;
+}

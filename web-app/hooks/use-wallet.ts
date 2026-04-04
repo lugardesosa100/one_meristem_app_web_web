@@ -13,13 +13,13 @@ export const WALLET_QUERY_KEY = ["wallet", "balance"] as const;
 export const WALLET_TRANSACTIONS_KEY = ["wallet", "transactions"] as const;
 
 export const useWalletBalance = () => {
-  const { isAuthenticated } = useAuthStore();
+  const { isAuthenticated, user } = useAuthStore();
   const { setWalletData } = useWalletStore();
 
   const query = useQuery<WalletBalanceResponse, ApiError>({
     queryKey: WALLET_QUERY_KEY,
     queryFn: walletApi.getBalance,
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && !!user?.middlewareCustomerId,
     staleTime: 30 * 1000,
     gcTime: 5 * 60 * 1000,
     retry: 2,

@@ -12,7 +12,7 @@ import type {
   MwmlInvestProduct,
 } from "@/data/mwml-invest-options";
 import type { MwmlProductInfoDetail } from "@/data/mwml-product-info";
-import { useInvestmentPlans } from "@/hooks/use-wealth";
+import { useInvestmentPlans, usePlanDetails } from "@/hooks/use-wealth";
 import type { InvestmentPlan } from "@/lib/types/wealth";
 import { toast } from "sonner";
 import {
@@ -102,6 +102,7 @@ export function MWMLInvestContent() {
           .map((plan) => ({
             id: plan.slug,
             label: plan.name,
+            uuid: plan.uuid,
           })),
       }));
   }, [plansResponse]);
@@ -134,6 +135,11 @@ export function MWMLInvestContent() {
   const [investProductDetail, setInvestProductDetail] =
     useState<MwmlProductInfoDetail | null>(null);
   const [investPlan, setInvestPlan] = useState<InvestmentPlan | null>(null);
+  const [selectedPlanUuid, setSelectedPlanUuid] = useState<string | null>(null);
+
+  // Fetch full plan details as soon as a product is selected
+  const { data: planDetailsResponse } = usePlanDetails(selectedPlanUuid);
+  const fetchedPlan = planDetailsResponse?.data ?? null;
 
   const handleProductSheetOpenChange = useCallback((open: boolean) => {
     if (closeTimerRef.current) {
@@ -167,6 +173,7 @@ export function MWMLInvestContent() {
     if (!open) {
       infoCloseTimerRef.current = setTimeout(() => {
         setProductDetail(null);
+        setSelectedPlanUuid(null);
         infoCloseTimerRef.current = null;
       }, 350);
     }
@@ -183,6 +190,7 @@ export function MWMLInvestContent() {
       clearTimeout(infoCloseTimerRef.current);
       infoCloseTimerRef.current = null;
     }
+    setSelectedPlanUuid(plan.uuid ?? null);
     setProductDetail(detail);
     setInfoDialogOpen(true);
   }, [planBySlug]);
@@ -204,12 +212,11 @@ export function MWMLInvestContent() {
 
   const handleStartInvestingFromInfo = useCallback(
     (detail: MwmlProductInfoDetail) => {
-      const plan = planBySlug.get(detail.productId);
-      setInvestPlan(plan ?? null);
+      setInvestPlan(fetchedPlan ?? planBySlug.get(detail.productId) ?? null);
       setInvestProductDetail(detail);
       setInvestDialogOpen(true);
     },
-    [planBySlug],
+    [planBySlug, fetchedPlan],
   );
 
   return (

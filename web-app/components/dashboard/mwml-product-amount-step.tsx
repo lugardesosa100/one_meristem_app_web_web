@@ -140,7 +140,7 @@ export function MwmlProductAmountStep({
       <DialogTitle asChild>
         <h2
           className={cn(
-            "mt-8 font-sans text-xl font-medium text-meristem-grey-650",
+            "mt-8 font-sans text-xl font-normal text-meristem-grey-650",
             "md:text-2xl dark:text-dark-100",
           )}
         >

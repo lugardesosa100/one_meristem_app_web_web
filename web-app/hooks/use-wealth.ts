@@ -3,10 +3,11 @@ import { useEffect } from "react";
 import { wealthApi } from "@/lib/api/wealth";
 import { useWealthStore } from "@/store";
 import { useAuthStore } from "@/store";
-import type { InvestmentPlansResponse } from "@/lib/types/wealth";
+import type { InvestmentPlansResponse, InvestmentPlanDetailsResponse } from "@/lib/types/wealth";
 import type { ApiError } from "@/lib/axios";
 
 export const INVESTMENT_PLANS_KEY = ["wealth", "investment-plans"] as const;
+export const PLAN_DETAILS_KEY = ["wealth", "plan-details"] as const;
 
 export const useInvestmentPlans = () => {
   const { isAuthenticated } = useAuthStore();
@@ -28,4 +29,17 @@ export const useInvestmentPlans = () => {
   }, [query.data, setInvestmentProducts]);
 
   return query;
+};
+
+export const usePlanDetails = (uuid: string | null) => {
+  const { isAuthenticated } = useAuthStore();
+
+  return useQuery<InvestmentPlanDetailsResponse, ApiError>({
+    queryKey: [...PLAN_DETAILS_KEY, uuid],
+    queryFn: () => wealthApi.getPlanDetails(uuid!),
+    enabled: isAuthenticated && !!uuid,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    retry: 2,
+  });
 };

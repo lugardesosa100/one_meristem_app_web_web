@@ -6,12 +6,16 @@ import { DashboardHeader } from "./dashboard-header";
 import { motion } from "motion/react";
 import { contentFadeIn } from "./animation-variants";
 import { ReactNode } from "react";
+import { useWalletBalance } from "@/hooks/use-wallet";
 
 interface DashboardLayoutProps {
   children: ReactNode;
 }
 
 export function DashboardLayout({ children }: DashboardLayoutProps) {
+  // Pre-fetch wallet balance so it's available across all dashboard pages
+  useWalletBalance();
+
   return (
     <SidebarProvider>
       <DashboardSidebar />
