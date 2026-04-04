@@ -6,6 +6,20 @@ import {
   Coins,
   FileText,
   LineChart as LineChartIcon,
+  TrendingUp,
+  Percent,
+  Calendar,
+  CalendarRange,
+  Banknote,
+  ShieldCheck,
+  RefreshCw,
+  Calculator,
+  ArrowUpDown,
+  ArrowDownUp,
+  Layers,
+  Repeat,
+  PiggyBank,
+  AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -35,8 +49,10 @@ import {
   MWML_INVEST_ACCENT,
   MWML_PERFORMANCE_PERIOD_LABELS,
   type MwmlPerformancePeriod,
+  type MwmlProductInvestDetail,
 } from "@/data/mwml-product-invest-detail";
 import type { MwmlProductInfoDetail } from "@/data/mwml-product-info";
+import type { InvestmentPlan, InvestmentPlanSettings } from "@/lib/types/wealth";
 import {
   MwmlInvestTransactionSheet,
   type MwmlInvestOrderDraft,
@@ -55,25 +71,197 @@ const PERFORMANCE_ORDER: MwmlPerformancePeriod[] = [
   "1Y",
 ];
 
+function formatMinimumInvestment(plan: InvestmentPlan): string {
+  const settings = plan.settings;
+  if (!settings) return "—";
+
+  if (settings.computeType === "bid-offer" && settings.minimumUnits != null) {
+    return `${settings.minimumUnits.toLocaleString("en-US")} units`;
+  }
+
+  if (settings.minimumInvestment != null) {
+    return settings.minimumInvestment.toLocaleString("en-US");
+  }
+
+  return "—";
+}
+
+function deriveInvestDetailFromPlan(plan: InvestmentPlan): MwmlProductInvestDetail {
+  const settings = plan.settings;
+  const fallback = getMwmlProductInvestDetail(plan.slug);
+
+  const effectiveYield = settings?.effectiveYield != null
+    ? `${settings.effectiveYield}%`
+    : settings?.rateOfReturn ?? fallback.effectiveYield;
+
+  const benchmark = settings?.returnsType ?? fallback.benchmark;
+
+  const minimumInvestment = formatMinimumInvestment(plan);
+
+  const navPerUnit = settings?.computeType === "bid-offer" && settings.offer != null
+    ? settings.offer
+    : fallback.navPerUnit;
+
+  return {
+    ...fallback,
+    effectiveYield,
+    benchmark,
+    minimumInvestment,
+    navPerUnit,
+    fundSummary: plan.aboutDescription || fallback.fundSummary,
+  };
+}
+
+type LucideIcon = typeof LineChartIcon;
+
+interface SettingsRow {
+  icon: LucideIcon;
+  label: string;
+  value: string;
+}
+
+function formatCurrency(amount: number, denomination?: string): string {
+  const symbol = denomination === "USD" ? "$" : "₦";
+  return `${symbol}${amount.toLocaleString("en-US")}`;
+}
+
+function buildSettingsRows(
+  settings: InvestmentPlanSettings,
+): SettingsRow[] {
+  const rows: SettingsRow[] = [];
+
+  // Effective Yield
+  if (settings.effectiveYield != null) {
+    rows.push({ icon: LineChartIcon, label: "Effective Yield", value: `${settings.effectiveYield}%` });
+  } else if (settings.rateOfReturn != null) {
+    rows.push({ icon: LineChartIcon, label: "Rate of Return", value: settings.rateOfReturn });
+  }
+
+  // Gross Yield
+  if (settings.grossYield != null) {
+    rows.push({ icon: TrendingUp, label: "Gross Yield", value: `${settings.grossYield}%` });
+  }
+
+  // Interest
+  if (settings.interest != null) {
+    rows.push({ icon: Percent, label: "Interest Rate", value: `${settings.interest}%` });
+  }
+
+  // Returns Type
+  if (settings.returnsType != null) {
+    rows.push({ icon: RefreshCw, label: "Returns Type", value: settings.returnsType });
+  }
+
+  // Risk Level
+  if (settings.riskLevel != null) {
+    rows.push({ icon: ShieldCheck, label: "Risk Level", value: settings.riskLevel });
+  }
+
+  // Minimum Investment
+  if (settings.minimumInvestment != null) {
+    rows.push({ icon: Coins, label: "Minimum Investment", value: formatCurrency(settings.minimumInvestment, settings.investmentDenomination) });
+  }
+
+  // Minimum Units (bid-offer products)
+  if (settings.minimumUnits != null) {
+    rows.push({ icon: Layers, label: "Minimum Units", value: `${settings.minimumUnits.toLocaleString("en-US")} units` });
+  }
+
+  // Bid / Offer prices
+  if (settings.bid != null) {
+    rows.push({ icon: ArrowDownUp, label: "Bid Price", value: settings.bid.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 }) });
+  }
+  if (settings.offer != null) {
+    rows.push({ icon: ArrowUpDown, label: "Offer Price", value: settings.offer.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 }) });
+  }
+
+  // Investment Denomination
+  if (settings.investmentDenomination != null) {
+    rows.push({ icon: Banknote, label: "Denomination", value: settings.investmentDenomination });
+  }
+
+  // Compute Type
+  if (settings.computeType != null) {
+    const label = settings.computeType === "bid-offer" ? "Bid-Offer" : settings.computeType.charAt(0).toUpperCase() + settings.computeType.slice(1);
+    rows.push({ icon: Calculator, label: "Compute Type", value: label });
+  }
+
+  // Tenure
+  if (settings.minimumTenureDays != null && settings.maximumTenureDays != null) {
+    rows.push({ icon: CalendarRange, label: "Tenure", value: `${settings.minimumTenureDays} – ${settings.maximumTenureDays} days` });
+  } else if (settings.minimumTenureDays != null) {
+    rows.push({ icon: Calendar, label: "Minimum Tenure", value: `${settings.minimumTenureDays} days` });
+  }
+
+  // Processing Fee
+  if (settings.processingFeePercentage != null) {
+    rows.push({ icon: Percent, label: "Processing Fee", value: `${settings.processingFeePercentage}%` });
+  }
+
+  // Recurring
+  if (settings.minimumRecurringAmount != null) {
+    rows.push({ icon: Repeat, label: "Min. Recurring Amount", value: formatCurrency(settings.minimumRecurringAmount, settings.investmentDenomination) });
+  }
+  if (settings.minimumRecurringUnits != null) {
+    rows.push({ icon: Repeat, label: "Min. Recurring Units", value: `${settings.minimumRecurringUnits.toLocaleString("en-US")} units` });
+  }
+
+  // Top-up
+  if (settings.minimumTopupAmount != null) {
+    rows.push({ icon: PiggyBank, label: "Min. Top-up Amount", value: formatCurrency(settings.minimumTopupAmount, settings.investmentDenomination) });
+  }
+  if (settings.minimumTopupUnits != null) {
+    rows.push({ icon: PiggyBank, label: "Min. Top-up Units", value: `${settings.minimumTopupUnits.toLocaleString("en-US")} units` });
+  }
+
+  // Penalty
+  if (settings.penaltyOnEarlyWithdrawal) {
+    const pctLabel = settings.penaltyPercentage != null ? ` (${settings.penaltyPercentage}%)` : "";
+    const target = settings.penaltyOnInterest ? " on interest" : "";
+    rows.push({ icon: AlertTriangle, label: "Early Withdrawal Penalty", value: `Yes${target}${pctLabel}` });
+  }
+
+  return rows;
+}
+
+/** Fallback rows when no API plan is available */
+function fallbackSettingsRows(invest: MwmlProductInvestDetail): SettingsRow[] {
+  return [
+    { icon: LineChartIcon, label: "Effective Yield", value: invest.effectiveYield },
+    { icon: Building2, label: "Benchmark", value: invest.benchmark },
+    { icon: Coins, label: "Minimum Investment", value: invest.minimumInvestment },
+  ];
+}
+
 interface MwmlProductInvestDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   detail: MwmlProductInfoDetail;
+  plan?: InvestmentPlan;
 }
 
 export function MwmlProductInvestDialog({
   open,
   onOpenChange,
   detail,
+  plan,
 }: MwmlProductInvestDialogProps) {
   const gradId = useId().replace(/:/g, "");
   const invest = useMemo(
-    () => getMwmlProductInvestDetail(detail.productId),
-    [detail.productId],
+    () => plan ? deriveInvestDetailFromPlan(plan) : getMwmlProductInvestDetail(detail.productId),
+    [detail.productId, plan],
   );
   const [tab, setTab] = useState("about");
   const [period, setPeriod] = useState<MwmlPerformancePeriod>("1M");
   const [summaryExpanded, setSummaryExpanded] = useState(false);
+
+  const settingsRows = useMemo(() => {
+    if (plan?.settings) {
+      return buildSettingsRows(plan.settings);
+    }
+    return fallbackSettingsRows(invest);
+  }, [plan, invest]);
+
   const [flowStep, setFlowStep] = useState<"overview" | "amount">("overview");
   const [amountStepKey, setAmountStepKey] = useState(0);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -320,23 +508,7 @@ export function MwmlProductInvestDialog({
                   "overflow-hidden rounded-2xl bg-meristem-grey-75 dark:bg-dark-550",
                 )}
               >
-                {[
-                  {
-                    icon: LineChartIcon,
-                    label: "Effective Yield",
-                    value: invest.effectiveYield,
-                  },
-                  {
-                    icon: Building2,
-                    label: "Benchmark",
-                    value: invest.benchmark,
-                  },
-                  {
-                    icon: Coins,
-                    label: "Minimum Investment",
-                    value: invest.minimumInvestment,
-                  },
-                ].map((row, i) => (
+                {settingsRows.map((row, i) => (
                   <div
                     key={row.label}
                     className={cn(

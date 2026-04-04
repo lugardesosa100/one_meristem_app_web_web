@@ -28,7 +28,9 @@ export function MwmlProductInfoDialog({
   detail,
   onStartInvesting,
 }: MwmlProductInfoDialogProps) {
-  const embedSrc = youtubeWatchUrlToEmbed(getMwmlProductVideoUrl(detail));
+  const videoUrl = getMwmlProductVideoUrl(detail);
+  const isYouTube = videoUrl.includes("youtube.com") || videoUrl.includes("youtu.be");
+  const embedSrc = isYouTube ? youtubeWatchUrlToEmbed(videoUrl) : null;
 
   const handleStartInvesting = () => {
     if (onStartInvesting) {
@@ -72,6 +74,7 @@ export function MwmlProductInfoDialog({
                 "h-[min(240px,calc((100vw-128px)*240/494))] min-h-[160px] sm:h-[240px]",
               )}
             >
+              {embedSrc ? (
               <iframe
                 title={`${detail.title} — Meristem Wealth Management`}
                 src={embedSrc}
@@ -79,6 +82,16 @@ export function MwmlProductInfoDialog({
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
               />
+              ) : (
+              <video
+                src={videoUrl}
+                className="absolute inset-0 size-full object-cover"
+                controls
+                preload="metadata"
+              >
+                <track kind="captions" />
+              </video>
+              )}
             </div>
           </div>
 

@@ -1,20 +1,19 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
+import { Loader2 } from "lucide-react";
 import { PageBreadcrumb } from "@/components/dashboard/stock/page-breadcrumb";
 import { MwmlInvestProductSheet } from "@/components/dashboard/mwml-invest-product-sheet";
 import { MwmlProductInfoDialog } from "@/components/dashboard/mwml-product-info-dialog";
 import { MwmlProductInvestDialog } from "@/components/dashboard/mwml-product-invest-dialog";
-import {
-  MWML_INVEST_OPTIONS,
-  type MwmlInvestOption,
-  type MwmlInvestProduct,
+import type {
+  MwmlInvestOption,
+  MwmlInvestProduct,
 } from "@/data/mwml-invest-options";
-import {
-  getMwmlProductInfo,
-  type MwmlProductInfoDetail,
-} from "@/data/mwml-product-info";
+import type { MwmlProductInfoDetail } from "@/data/mwml-product-info";
+import { useInvestmentPlans } from "@/hooks/use-wealth";
+import type { InvestmentPlan } from "@/lib/types/wealth";
 import { toast } from "sonner";
 import {
   contentFadeIn,
@@ -72,7 +71,53 @@ function InvestOptionCard({
   );
 }
 
+/** Map an API InvestmentPlan to the shape the info dialog expects */
+function planToInfoDetail(plan: InvestmentPlan): MwmlProductInfoDetail {
+  return {
+    productId: plan.slug,
+    title: plan.name,
+    description: plan.aboutDescription ?? "",
+    highlights: plan.aboutHighlights ?? [],
+    videoUrl: plan.videoUrl,
+  };
+}
+
 export function MWMLInvestContent() {
+  const { data: plansResponse, isLoading, error } = useInvestmentPlans();
+
+  /** Transform API products → MwmlInvestOption[] for the category cards */
+  const investOptions: MwmlInvestOption[] = useMemo(() => {
+    if (!plansResponse?.data) return [];
+    return plansResponse.data
+      .filter((p) => p.isActive)
+      .sort((a, b) => a.position - b.position)
+      .map((product) => ({
+        id: product.slug,
+        title: product.name,
+        description: product.description,
+        sheetTitle: `Meristem ${product.name}`,
+        products: product.plans
+          .filter((plan) => plan.isActive)
+          .sort((a, b) => a.position - b.position)
+          .map((plan) => ({
+            id: plan.slug,
+            label: plan.name,
+          })),
+      }));
+  }, [plansResponse]);
+
+  /** Build a slug → InvestmentPlan lookup from all products */
+  const planBySlug = useMemo(() => {
+    const map = new Map<string, InvestmentPlan>();
+    if (!plansResponse?.data) return map;
+    for (const product of plansResponse.data) {
+      for (const plan of product.plans) {
+        map.set(plan.slug, plan);
+      }
+    }
+    return map;
+  }, [plansResponse]);
+
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const infoCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const investCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
@@ -88,6 +133,7 @@ export function MWMLInvestContent() {
   const [investDialogOpen, setInvestDialogOpen] = useState(false);
   const [investProductDetail, setInvestProductDetail] =
     useState<MwmlProductInfoDetail | null>(null);
+  const [investPlan, setInvestPlan] = useState<InvestmentPlan | null>(null);
 
   const handleProductSheetOpenChange = useCallback((open: boolean) => {
     if (closeTimerRef.current) {
@@ -127,18 +173,19 @@ export function MWMLInvestContent() {
   }, []);
 
   const handleProductSelect = useCallback((product: MwmlInvestProduct) => {
-    const detail = getMwmlProductInfo(product.id);
-    if (!detail) {
+    const plan = planBySlug.get(product.id);
+    if (!plan) {
       toast.error("Product information is not available yet.");
       return;
     }
+    const detail = planToInfoDetail(plan);
     if (infoCloseTimerRef.current) {
       clearTimeout(infoCloseTimerRef.current);
       infoCloseTimerRef.current = null;
     }
     setProductDetail(detail);
     setInfoDialogOpen(true);
-  }, []);
+  }, [planBySlug]);
 
   const handleInvestDialogOpenChange = useCallback((open: boolean) => {
     if (investCloseTimerRef.current) {
@@ -149,6 +196,7 @@ export function MWMLInvestContent() {
     if (!open) {
       investCloseTimerRef.current = setTimeout(() => {
         setInvestProductDetail(null);
+        setInvestPlan(null);
         investCloseTimerRef.current = null;
       }, 350);
     }
@@ -156,10 +204,12 @@ export function MWMLInvestContent() {
 
   const handleStartInvestingFromInfo = useCallback(
     (detail: MwmlProductInfoDetail) => {
+      const plan = planBySlug.get(detail.productId);
+      setInvestPlan(plan ?? null);
       setInvestProductDetail(detail);
       setInvestDialogOpen(true);
     },
-    [],
+    [planBySlug],
   );
 
   return (
@@ -191,6 +241,7 @@ export function MWMLInvestContent() {
           open={investDialogOpen}
           onOpenChange={handleInvestDialogOpenChange}
           detail={investProductDetail}
+          plan={investPlan ?? undefined}
         />
       ) : null}
 
@@ -205,8 +256,32 @@ export function MWMLInvestContent() {
         </motion.div>
 
         <motion.div variants={contentFadeIn}>
+          {isLoading ? (
+            <div className="flex min-h-[200px] items-center justify-center">
+              <Loader2 className="size-8 animate-spin text-meristem-grey-425" />
+            </div>
+          ) : error ? (
+            <div className="flex min-h-[200px] flex-col items-center justify-center gap-2 text-center">
+              <p className="text-sm text-meristem-grey-425 dark:text-dark-200">
+                Unable to load investment products.
+              </p>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="text-sm font-medium text-msbl-green-850 dark:text-msbl-green-300"
+              >
+                Try again
+              </button>
+            </div>
+          ) : investOptions.length === 0 ? (
+            <div className="flex min-h-[200px] items-center justify-center">
+              <p className="text-sm text-meristem-grey-425 dark:text-dark-200">
+                No investment products available at the moment.
+              </p>
+            </div>
+          ) : (
           <div className="grid grid-cols-1 gap-x-4 gap-y-[28px] md:grid-cols-2">
-            {MWML_INVEST_OPTIONS.map((option, index) => (
+            {investOptions.map((option, index) => (
               <InvestOptionCard
                 key={option.id}
                 title={option.title}
@@ -216,6 +291,7 @@ export function MWMLInvestContent() {
               />
             ))}
           </div>
+          )}
         </motion.div>
       </motion.div>
     </div>
