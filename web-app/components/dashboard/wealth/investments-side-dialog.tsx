@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import {
   SideDialog,
   SideDialogContent,
@@ -8,6 +9,7 @@ import {
   SideDialogBody,
   SideDialogFooter,
 } from "@/components/ui/side-dialog";
+import type { MyInvestmentItem } from "@/lib/types/wealth";
 
 interface Investment {
   id: string;
@@ -34,7 +36,35 @@ function getStatusStyles(status: string) {
 interface InvestmentsSideDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  investments: Investment[];
+  investments: MyInvestmentItem[];
+}
+
+function resolveStatus(status: string): "Ongoing" | "Matured" | "Pending" {
+  const s = status.toLowerCase();
+  if (s === "matured") return "Matured";
+  if (s === "pending") return "Pending";
+  return "Ongoing";
+}
+
+function formatAmount(amount: number): string {
+  return amount.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+function mapInvestments(items: MyInvestmentItem[]): Investment[] {
+  const total = items.reduce((sum, i) => sum + i.investmentAmount, 0);
+  return items.map((item) => ({
+    id: item.placementId,
+    fundName: item.productDescription,
+    status: resolveStatus(item.status),
+    amount: formatAmount(item.investmentAmount),
+    currency: "₦",
+    portfolioWeight: total > 0
+      ? `${((item.investmentAmount / total) * 100).toFixed(2)}%`
+      : "0%",
+  }));
 }
 
 export function InvestmentsSideDialog({
@@ -42,6 +72,7 @@ export function InvestmentsSideDialog({
   onOpenChange,
   investments,
 }: InvestmentsSideDialogProps) {
+  const mapped = useMemo(() => mapInvestments(investments), [investments]);
   return (
     <SideDialog open={open} onOpenChange={onOpenChange}>
       <SideDialogContent>
@@ -50,7 +81,7 @@ export function InvestmentsSideDialog({
         </SideDialogHeader>
         <SideDialogBody>
           <div className="space-y-2.5">
-            {investments.map((investment) => (
+            {mapped.map((investment) => (
               <div
                 key={investment.id}
                 className="overflow-hidden rounded-xl border border-meristem-grey-150 dark:border-dark-300"

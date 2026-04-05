@@ -10,6 +10,7 @@ import { MyInvestments } from "@/components/dashboard/wealth/my-investments";
 import { WealthActionButton } from "@/components/dashboard/wealth/wealth-action-button";
 import { TransactionHistory } from "@/components/dashboard/wealth/transaction-history";
 import { InvestmentsSideDialog } from "@/components/dashboard/wealth/investments-side-dialog";
+import { useMyInvestments } from "@/hooks/use-wealth";
 import type { WealthChartDataByPeriod } from "@/components/dashboard/wealth/wealth-portfolio-card";
 
 const portfolioData = {
@@ -95,25 +96,6 @@ const todaysRates = [
   },
 ];
 
-const myInvestments = [
-  {
-    id: "1",
-    fundName: "Money Market Fund",
-    status: "Ongoing" as const,
-    amount: "500,000.90",
-    currency: "₦",
-    portfolioWeight: "43.80%",
-  },
-  {
-    id: "2",
-    fundName: "Dollar Mutual Fund",
-    status: "Ongoing" as const,
-    amount: "9,500",
-    currency: "$",
-    portfolioWeight: "56.20%",
-  },
-];
-
 const transactionHistory = [
   {
     id: "1",
@@ -170,6 +152,8 @@ const transactionHistory = [
 export function MWMLHomeContent() {
   const router = useRouter();
   const [investmentsOpen, setInvestmentsOpen] = useState(false);
+  const { data: investmentsResponse, isLoading: investmentsLoading } = useMyInvestments();
+  const myInvestments = investmentsResponse?.data ?? [];
 
   const handleInvest = () => {
     router.push("/mwml/invest");
@@ -220,6 +204,7 @@ export function MWMLHomeContent() {
           >
             <MyInvestments
               investments={myInvestments}
+              isLoading={investmentsLoading}
               onViewAll={handleViewAllInvestments}
             />
           </motion.div>

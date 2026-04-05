@@ -14,11 +14,13 @@ import type {
   EthicalEarningsPreviewResponse,
   EthicalEarningsCreatePayload,
   EthicalEarningsCreateResponse,
+  MyInvestmentsResponse,
 } from "@/lib/types/wealth";
 import type { ApiError } from "@/lib/axios";
 
 export const INVESTMENT_PLANS_KEY = ["wealth", "investment-plans"] as const;
 export const PLAN_DETAILS_KEY = ["wealth", "plan-details"] as const;
+export const MY_INVESTMENTS_KEY = ["wealth", "my-investments"] as const;
 
 export const useInvestmentPlans = () => {
   const { isAuthenticated } = useAuthStore();
@@ -92,5 +94,18 @@ export const useEthicalEarningsCreate = () => {
     EthicalEarningsCreatePayload
   >({
     mutationFn: wealthApi.createEthicalEarnings,
+  });
+};
+
+export const useMyInvestments = () => {
+  const { isAuthenticated } = useAuthStore();
+
+  return useQuery<MyInvestmentsResponse, ApiError>({
+    queryKey: MY_INVESTMENTS_KEY,
+    queryFn: wealthApi.getMyInvestments,
+    enabled: isAuthenticated,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    retry: 2,
   });
 };

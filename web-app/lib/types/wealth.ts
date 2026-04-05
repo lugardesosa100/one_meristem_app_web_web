@@ -182,3 +182,41 @@ export interface EthicalEarningsCreateResponse {
   data: EthicalEarningsCreateData;
   metadata: string;
 }
+
+export interface MyInvestmentActions {
+  canWithdrawActive: boolean;
+  canSetupRecurringDebits: boolean;
+  canFundActive: boolean;
+  penaltyOnEarlyWithdrawal: boolean;
+  penaltyOnInterest: boolean;
+  fundWithOtherInvestments: boolean;
+}
+
+export interface MyInvestmentItem {
+  fundId: string;
+  interestRate: number;
+  investmentAdditionAmount: number;
+  investmentAmount: number;
+  isClosedYesNo: string;
+  lastAccruedDate: string;
+  maturityDate: string;
+  maturityMandate: string;
+  placementId: string;
+  preLiquidationPenaltyRate: number;
+  productDescription: string;
+  productId: string;
+  rolloverSequence: number;
+  status: string;
+  tenorDays: number;
+  totalInterestPaidAmount: number;
+  totalTaxPaidAmount: number;
+  actions: MyInvestmentActions;
+}
+
+export interface MyInvestmentsResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: MyInvestmentItem[];
+  metadata: string;
+}

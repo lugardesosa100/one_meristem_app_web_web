@@ -10,6 +10,7 @@ import type {
   EthicalEarningsPreviewResponse,
   EthicalEarningsCreatePayload,
   EthicalEarningsCreateResponse,
+  MyInvestmentsResponse,
 } from "../types/wealth";
 
 const WEALTH_BASE_URL = process.env.NEXT_PUBLIC_WEALTH_API_BASE_URL;
@@ -70,6 +71,14 @@ export const wealthApi = {
     const response = await axiosInstance.post<EthicalEarningsCreateResponse>(
       "ethical-earnings/create",
       payload,
+      { baseURL: WEALTH_BASE_URL },
+    );
+    return response.data;
+  },
+
+  async getMyInvestments(): Promise<MyInvestmentsResponse> {
+    const response = await axiosInstance.get<MyInvestmentsResponse>(
+      "investments",
       { baseURL: WEALTH_BASE_URL },
     );
     return response.data;

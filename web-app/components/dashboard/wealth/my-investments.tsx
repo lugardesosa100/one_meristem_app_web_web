@@ -1,10 +1,13 @@
 "use client";
 
+import { useMemo } from "react";
 import { motion } from "motion/react";
 import Link from "next/link";
+import { Loader2 } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
+import type { MyInvestmentItem } from "@/lib/types/wealth";
 
-interface Investment {
+export interface Investment {
   id: string;
   fundName: string;
   status: "Ongoing" | "Matured" | "Pending";
@@ -14,7 +17,8 @@ interface Investment {
 }
 
 interface MyInvestmentsProps {
-  investments: Investment[];
+  investments: MyInvestmentItem[];
+  isLoading?: boolean;
   viewAllHref?: string;
   onViewAll?: () => void;
   className?: string;
@@ -33,14 +37,44 @@ function getStatusStyles(status: string) {
   }
 }
 
+function resolveStatus(status: string): "Ongoing" | "Matured" | "Pending" {
+  const s = status.toLowerCase();
+  if (s === "matured") return "Matured";
+  if (s === "pending") return "Pending";
+  return "Ongoing";
+}
+
+function formatAmount(amount: number): string {
+  return amount.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+function mapInvestments(items: MyInvestmentItem[]): Investment[] {
+  const total = items.reduce((sum, i) => sum + i.investmentAmount, 0);
+  return items.map((item) => ({
+    id: item.placementId,
+    fundName: item.productDescription,
+    status: resolveStatus(item.status),
+    amount: formatAmount(item.investmentAmount),
+    currency: "₦",
+    portfolioWeight: total > 0
+      ? `${((item.investmentAmount / total) * 100).toFixed(2)}%`
+      : "0%",
+  }));
+}
+
 export function MyInvestments({
   investments,
+  isLoading,
   viewAllHref = "#",
   onViewAll,
   className = "",
 }: MyInvestmentsProps) {
   const isMobile = useIsMobile();
-  const visibleInvestments = isMobile ? investments.slice(0, 1) : investments.slice(0, 2);
+  const mapped = useMemo(() => mapInvestments(investments), [investments]);
+  const visibleInvestments = isMobile ? mapped.slice(0, 1) : mapped.slice(0, 2);
   return (
     <div className={`${className}`}>
       {/* Header */}
@@ -65,7 +99,18 @@ export function MyInvestments({
         )}
       </div>
 
-      {/* Investment Cards */}
+      {isLoading ? (
+        <div className="flex min-h-[80px] items-center justify-center">
+          <Loader2 className="size-5 animate-spin text-meristem-grey-425" />
+        </div>
+      ) : mapped.length === 0 ? (
+        <div className="flex min-h-[80px] items-center justify-center">
+          <p className="text-sm text-meristem-grey-425 dark:text-dark-200">
+            No investments yet
+          </p>
+        </div>
+      ) : (
+      /* Investment Cards */
       <div className="space-y-2.5">
         {visibleInvestments.map((investment, index) => (
           <motion.div
@@ -106,6 +151,7 @@ export function MyInvestments({
           </motion.div>
         ))}
       </div>
+      )}
     </div>
   );
 }
