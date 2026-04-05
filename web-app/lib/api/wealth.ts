@@ -6,6 +6,10 @@ import type {
   FixedDepositPreviewResponse,
   FixedDepositCreatePayload,
   FixedDepositCreateResponse,
+  EthicalEarningsPreviewPayload,
+  EthicalEarningsPreviewResponse,
+  EthicalEarningsCreatePayload,
+  EthicalEarningsCreateResponse,
 } from "../types/wealth";
 
 const WEALTH_BASE_URL = process.env.NEXT_PUBLIC_WEALTH_API_BASE_URL;
@@ -43,7 +47,29 @@ export const wealthApi = {
   ): Promise<FixedDepositCreateResponse> {
     const response = await axiosInstance.post<FixedDepositCreateResponse>(
       "fixed-deposits/create",
-      {...payload, date: "2025-12-21" },
+      payload,
+      { baseURL: WEALTH_BASE_URL },
+    );
+    return response.data;
+  },
+
+  async previewEthicalEarnings(
+    payload: EthicalEarningsPreviewPayload,
+  ): Promise<EthicalEarningsPreviewResponse> {
+    const response = await axiosInstance.post<EthicalEarningsPreviewResponse>(
+      "ethical-earnings/preview",
+      payload,
+      { baseURL: WEALTH_BASE_URL },
+    );
+    return response.data;
+  },
+
+  async createEthicalEarnings(
+    payload: EthicalEarningsCreatePayload,
+  ): Promise<EthicalEarningsCreateResponse> {
+    const response = await axiosInstance.post<EthicalEarningsCreateResponse>(
+      "ethical-earnings/create",
+      payload,
       { baseURL: WEALTH_BASE_URL },
     );
     return response.data;

@@ -53,7 +53,7 @@ export function MwmlProductAmountStep({
 }: MwmlProductAmountStepProps) {
   const [amountDigits, setAmountDigits] = useState("");
   const [reinvestEnabled, setReinvestEnabled] = useState(true);
-  const [pctInput, setPctInput] = useState("5");
+  const [pctInput, setPctInput] = useState("100");
   const [selectedTenor, setSelectedTenor] = useState<number | null>(
     tenorOptions?.length ? tenorOptions[0] : null,
   );

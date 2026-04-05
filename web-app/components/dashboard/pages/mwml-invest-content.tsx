@@ -3,16 +3,19 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Loader2 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { PageBreadcrumb } from "@/components/dashboard/stock/page-breadcrumb";
 import { MwmlInvestProductSheet } from "@/components/dashboard/mwml-invest-product-sheet";
 import { MwmlProductInfoDialog } from "@/components/dashboard/mwml-product-info-dialog";
 import { MwmlProductInvestDialog } from "@/components/dashboard/mwml-product-invest-dialog";
+import { MwmlSubscribedPlanSheet } from "@/components/dashboard/mwml-subscribed-plan-sheet";
 import type {
   MwmlInvestOption,
   MwmlInvestProduct,
 } from "@/data/mwml-invest-options";
 import type { MwmlProductInfoDetail } from "@/data/mwml-product-info";
-import { useInvestmentPlans, usePlanDetails } from "@/hooks/use-wealth";
+import { useInvestmentPlans, usePlanDetails, PLAN_DETAILS_KEY } from "@/hooks/use-wealth";
+import { wealthApi } from "@/lib/api/wealth";
 import type { InvestmentPlan } from "@/lib/types/wealth";
 import { resolveProductType, type InvestmentProductType } from "@/lib/enums";
 import { toast } from "sonner";
@@ -84,6 +87,7 @@ function planToInfoDetail(plan: InvestmentPlan): MwmlProductInfoDetail {
 }
 
 export function MWMLInvestContent() {
+  const queryClient = useQueryClient();
   const { data: plansResponse, isLoading, error } = useInvestmentPlans();
 
   /** Transform API products → MwmlInvestOption[] for the category cards */
@@ -153,6 +157,9 @@ export function MWMLInvestContent() {
   const [investPlan, setInvestPlan] = useState<InvestmentPlan | null>(null);
   const [investProductType, setInvestProductType] = useState<InvestmentProductType | undefined>(undefined);
   const [selectedPlanUuid, setSelectedPlanUuid] = useState<string | null>(null);
+  const [subscribedSheetOpen, setSubscribedSheetOpen] = useState(false);
+  const [subscribedPlan, setSubscribedPlan] = useState<InvestmentPlan | null>(null);
+  const subscribedCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Fetch full plan details as soon as a product is selected
   const { data: planDetailsResponse } = usePlanDetails(selectedPlanUuid);
@@ -173,6 +180,10 @@ export function MWMLInvestContent() {
   }, []);
 
   const openProductSheet = useCallback((option: MwmlInvestOption) => {
+    if (!option.products.length) {
+      toast.info("Product not available");
+      return;
+    }
     if (closeTimerRef.current) {
       clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
@@ -202,7 +213,27 @@ export function MWMLInvestContent() {
       toast.error("Product information is not available yet.");
       return;
     }
+
+    // If the plan is unique and user is already subscribed, show portfolio sheet
+    if (plan.isSubscribed && plan.isUnique) {
+      if (subscribedCloseTimerRef.current) {
+        clearTimeout(subscribedCloseTimerRef.current);
+        subscribedCloseTimerRef.current = null;
+      }
+      setSubscribedPlan(plan);
+      setSubscribedSheetOpen(true);
+      return;
+    }
+
     const detail = planToInfoDetail(plan);
+
+    // Explicitly prefetch plan details so it fires immediately
+    queryClient.prefetchQuery({
+      queryKey: [...PLAN_DETAILS_KEY, plan.uuid],
+      queryFn: () => wealthApi.getPlanDetails(plan.uuid),
+      staleTime: 2 * 60 * 1000,
+    });
+
     if (infoCloseTimerRef.current) {
       clearTimeout(infoCloseTimerRef.current);
       infoCloseTimerRef.current = null;
@@ -210,7 +241,7 @@ export function MWMLInvestContent() {
     setSelectedPlanUuid(plan.uuid ?? null);
     setProductDetail(detail);
     setInfoDialogOpen(true);
-  }, [planBySlug]);
+  }, [planBySlug, queryClient]);
 
   const handleInvestDialogOpenChange = useCallback((open: boolean) => {
     if (investCloseTimerRef.current) {
@@ -237,6 +268,20 @@ export function MWMLInvestContent() {
     },
     [planBySlug, fetchedPlan, planProductType],
   );
+
+  const handleSubscribedSheetOpenChange = useCallback((open: boolean) => {
+    if (subscribedCloseTimerRef.current) {
+      clearTimeout(subscribedCloseTimerRef.current);
+      subscribedCloseTimerRef.current = null;
+    }
+    setSubscribedSheetOpen(open);
+    if (!open) {
+      subscribedCloseTimerRef.current = setTimeout(() => {
+        setSubscribedPlan(null);
+        subscribedCloseTimerRef.current = null;
+      }, 350);
+    }
+  }, []);
 
   return (
     <div
@@ -269,6 +314,14 @@ export function MWMLInvestContent() {
           detail={investProductDetail}
           plan={investPlan ?? undefined}
           productType={investProductType}
+        />
+      ) : null}
+
+      {subscribedPlan ? (
+        <MwmlSubscribedPlanSheet
+          open={subscribedSheetOpen}
+          onOpenChange={handleSubscribedSheetOpenChange}
+          plan={subscribedPlan}
         />
       ) : null}
 

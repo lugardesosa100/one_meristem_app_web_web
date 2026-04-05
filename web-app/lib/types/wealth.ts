@@ -40,6 +40,10 @@ export interface InvestmentPlan {
   videoUrl?: string;
   position: number;
   isActive: boolean;
+  /** Whether the user has already subscribed to this plan */
+  isSubscribed?: boolean;
+  /** Whether this plan is unique (only one subscription allowed) */
+  isUnique?: boolean;
   aboutDescription?: string;
   aboutHighlights?: string[];
   settings?: InvestmentPlanSettings;
@@ -126,5 +130,55 @@ export interface FixedDepositCreateResponse {
   status: string;
   message: string;
   data: FixedDepositCreateData;
+  metadata: string;
+}
+
+/* ── Ethical Earnings Preview ── */
+
+export interface EthicalEarningsPreviewPayload {
+  fundId: string;
+  productId: string;
+  effectiveDate: string;
+  amount: number;
+  tenorDays: number;
+}
+
+export interface EthicalEarningsPreviewData {
+  matures: string;
+  tenor: string;
+  maturity: string;
+  rate: string;
+  netInterest: string;
+  grossInterest: string;
+}
+
+export interface EthicalEarningsPreviewResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: EthicalEarningsPreviewData;
+  metadata: string;
+}
+
+/* ── Ethical Earnings Create ── */
+
+export interface EthicalEarningsCreatePayload {
+  productId: string;
+  symplusAccountNo: string;
+  date: string;
+  tenorInDays: number;
+  amount: number;
+  rollover: string;
+}
+
+export interface EthicalEarningsCreateData {
+  reference: string;
+}
+
+export interface EthicalEarningsCreateResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: EthicalEarningsCreateData;
   metadata: string;
 }

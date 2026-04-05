@@ -10,6 +10,10 @@ import type {
   FixedDepositPreviewResponse,
   FixedDepositCreatePayload,
   FixedDepositCreateResponse,
+  EthicalEarningsPreviewPayload,
+  EthicalEarningsPreviewResponse,
+  EthicalEarningsCreatePayload,
+  EthicalEarningsCreateResponse,
 } from "@/lib/types/wealth";
 import type { ApiError } from "@/lib/axios";
 
@@ -68,5 +72,25 @@ export const useFixedDepositCreate = () => {
     FixedDepositCreatePayload
   >({
     mutationFn: wealthApi.createFixedDeposit,
+  });
+};
+
+export const useEthicalEarningsPreview = () => {
+  return useMutation<
+    EthicalEarningsPreviewResponse,
+    ApiError,
+    EthicalEarningsPreviewPayload
+  >({
+    mutationFn: wealthApi.previewEthicalEarnings,
+  });
+};
+
+export const useEthicalEarningsCreate = () => {
+  return useMutation<
+    EthicalEarningsCreateResponse,
+    ApiError,
+    EthicalEarningsCreatePayload
+  >({
+    mutationFn: wealthApi.createEthicalEarnings,
   });
 };

@@ -36,4 +36,5 @@ export function resolveProductType(
 /** Product types that currently have preview + create API integration */
 export const INTEGRATED_PRODUCT_TYPES = new Set<InvestmentProductType>([
   InvestmentProductType.FIXED_DEPOSIT,
+  InvestmentProductType.ETHICAL_EARNINGS,
 ]);

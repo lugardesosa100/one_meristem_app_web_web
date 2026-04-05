@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheck } from "lucide-react";
+import { CircleCheck, VideoOff } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -9,7 +9,6 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import {
-  getMwmlProductVideoUrl,
   MWML_PRODUCT_REGULATORY_DISCLAIMER,
   youtubeWatchUrlToEmbed,
   type MwmlProductInfoDetail,
@@ -28,8 +27,10 @@ export function MwmlProductInfoDialog({
   detail,
   onStartInvesting,
 }: MwmlProductInfoDialogProps) {
-  const videoUrl = getMwmlProductVideoUrl(detail);
-  const isYouTube = videoUrl.includes("youtube.com") || videoUrl.includes("youtu.be");
+  const rawVideoUrl = detail.videoUrl?.trim() || "";
+  const hasVideo = rawVideoUrl.length > 0;
+  const videoUrl = hasVideo ? rawVideoUrl : "";
+  const isYouTube = hasVideo && (videoUrl.includes("youtube.com") || videoUrl.includes("youtu.be"));
   const embedSrc = isYouTube ? youtubeWatchUrlToEmbed(videoUrl) : null;
 
   const handleStartInvesting = () => {
@@ -82,7 +83,7 @@ export function MwmlProductInfoDialog({
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
               />
-              ) : (
+              ) : hasVideo ? (
               <video
                 src={videoUrl}
                 className="absolute inset-0 size-full object-cover"
@@ -91,6 +92,11 @@ export function MwmlProductInfoDialog({
               >
                 <track kind="captions" />
               </video>
+              ) : (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-meristem-grey-75 dark:bg-dark-550">
+                <VideoOff className="size-10 text-meristem-grey-350 dark:text-dark-300" strokeWidth={1.5} />
+                <span className="font-sans text-sm font-light text-meristem-grey-425 dark:text-dark-200">Video not available</span>
+              </div>
               )}
             </div>
           </div>

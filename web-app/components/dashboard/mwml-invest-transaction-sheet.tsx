@@ -11,11 +11,11 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { successCheckBackgroundSpinTransition } from "@/components/dashboard/animation-variants";
-import { useFixedDepositPreview, useFixedDepositCreate } from "@/hooks/use-wealth";
+import { useFixedDepositPreview, useFixedDepositCreate, useEthicalEarningsPreview, useEthicalEarningsCreate } from "@/hooks/use-wealth";
 import { useWalletStore, useAuthStore } from "@/store";
 import { handleApiError } from "@/lib/axios";
 import { InvestmentProductType, INTEGRATED_PRODUCT_TYPES } from "@/lib/enums";
-import type { FixedDepositPreviewData } from "@/lib/types/wealth";
+import type { FixedDepositPreviewData, EthicalEarningsPreviewData } from "@/lib/types/wealth";
 
 export interface MwmlInvestOrderDraft {
   amount: number;
@@ -77,7 +77,7 @@ export function MwmlInvestTransactionSheet({
     "summary",
   );
   const [previewData, setPreviewData] =
-    useState<FixedDepositPreviewData | null>(null);
+    useState<FixedDepositPreviewData | EthicalEarningsPreviewData | null>(null);
 
   const { symplusAccountNo } = useWalletStore();
   const { user } = useAuthStore();
@@ -87,6 +87,10 @@ export function MwmlInvestTransactionSheet({
     useFixedDepositPreview();
   const { mutate: createDeposit, isPending: isCreating } =
     useFixedDepositCreate();
+  const { mutate: previewEthical, isPending: isPreviewingEthical } =
+    useEthicalEarningsPreview();
+  const { mutate: createEthical, isPending: isCreatingEthical } =
+    useEthicalEarningsCreate();
 
   const handleOpenChange = useCallback(
     (next: boolean) => {
@@ -131,8 +135,29 @@ export function MwmlInvestTransactionSheet({
           },
         },
       );
+    } else if (productType === InvestmentProductType.ETHICAL_EARNINGS) {
+      const today = new Date().toISOString().split("T")[0];
+      previewEthical(
+        {
+          fundId: coreFundId,
+          productId: coreProductId,
+          effectiveDate: today,
+          amount: order.amount,
+          tenorDays: order.tenorDays ?? 0,
+        },
+        {
+          onSuccess: (res) => {
+            setPreviewData(res.data);
+            setPhase("preview");
+          },
+          onError: (error) => {
+            const apiError = handleApiError(error);
+            toast.error(apiError.message);
+          },
+        },
+      );
     }
-  }, [order, productType, coreFundId, coreProductId, customerId, previewDeposit]);
+  }, [order, productType, coreFundId, coreProductId, customerId, previewDeposit, previewEthical]);
 
   const handlePreviewContinue = useCallback(() => {
     if (!order || !symplusAccountNo) return;
@@ -159,6 +184,27 @@ export function MwmlInvestTransactionSheet({
           },
         },
       );
+    } else if (productType === InvestmentProductType.ETHICAL_EARNINGS) {
+      const today = new Date().toISOString().split("T")[0];
+      createEthical(
+        {
+          productId: coreProductId,
+          symplusAccountNo,
+          date: today,
+          tenorInDays: order.tenorDays ?? 0,
+          amount: order.amount,
+          rollover: order.reinvestEnabled ? "1" : "0",
+        },
+        {
+          onSuccess: () => {
+            setPhase("success");
+          },
+          onError: (error) => {
+            const apiError = handleApiError(error);
+            toast.error(apiError.message);
+          },
+        },
+      );
     }
   }, [
     order,
@@ -166,6 +212,7 @@ export function MwmlInvestTransactionSheet({
     productType,
     coreProductId,
     createDeposit,
+    createEthical,
   ]);
 
   const handleSuccessOkay = useCallback(() => {
@@ -283,14 +330,14 @@ export function MwmlInvestTransactionSheet({
                 <button
                   type="button"
                   onClick={handleSummaryOk}
-                  disabled={isPreviewing}
+                  disabled={isPreviewing || isPreviewingEthical}
                   className={cn(
                     "flex h-[52px] w-full items-center justify-center rounded-xl font-sans text-sm font-semibold text-white",
                     "bg-dark-750 transition-colors hover:bg-meristem-grey-900 disabled:cursor-not-allowed disabled:opacity-50",
                     "dark:bg-msbl-green-850 dark:hover:bg-msbl-green-700",
                   )}
                 >
-                  {isPreviewing ? (
+                  {isPreviewing || isPreviewingEthical ? (
                     <Loader2 className="size-5 animate-spin" />
                   ) : (
                     "Continue"
@@ -339,14 +386,14 @@ export function MwmlInvestTransactionSheet({
                 <button
                   type="button"
                   onClick={handlePreviewContinue}
-                  disabled={isCreating}
+                  disabled={isCreating || isCreatingEthical}
                   className={cn(
                     "flex h-[52px] w-full items-center justify-center rounded-xl font-sans text-sm font-semibold text-white",
                     "bg-dark-750 transition-colors hover:bg-meristem-grey-900 disabled:cursor-not-allowed disabled:opacity-50",
                     "dark:bg-msbl-green-850 dark:hover:bg-msbl-green-700",
                   )}
                 >
-                  {isCreating ? (
+                  {isCreating || isCreatingEthical ? (
                     <Loader2 className="size-5 animate-spin" />
                   ) : (
                     "Continue"
