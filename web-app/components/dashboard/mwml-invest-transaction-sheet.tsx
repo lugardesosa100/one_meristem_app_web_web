@@ -11,11 +11,11 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { successCheckBackgroundSpinTransition } from "@/components/dashboard/animation-variants";
-import { useFixedDepositPreview, useFixedDepositCreate, useEthicalEarningsPreview, useEthicalEarningsCreate } from "@/hooks/use-wealth";
+import { useFixedDepositPreview, useFixedDepositCreate, useEthicalEarningsPreview, useEthicalEarningsCreate, useMoneyMarketFundPreview, useMoneyMarketFundSubscribe } from "@/hooks/use-wealth";
 import { useWalletStore, useAuthStore } from "@/store";
 import { handleApiError } from "@/lib/axios";
 import { InvestmentProductType, INTEGRATED_PRODUCT_TYPES } from "@/lib/enums";
-import type { FixedDepositPreviewData, EthicalEarningsPreviewData } from "@/lib/types/wealth";
+import type { FixedDepositPreviewData, EthicalEarningsPreviewData, MoneyMarketFundPreviewData } from "@/lib/types/wealth";
 
 export interface MwmlInvestOrderDraft {
   amount: number;
@@ -59,6 +59,17 @@ const PREVIEW_ROW_LABELS: Record<string, string> = {
   netInterest: "Net Interest",
   grossInterest: "Gross Interest",
   reInvestmentPercentage: "Reinvestment %",
+  // Money Market Fund preview labels
+  fundId: "Fund ID",
+  amount: "Amount",
+  startDate: "Start Date",
+  processingFee: "Processing Fee",
+  riskLevel: "Risk Level",
+  returnsType: "Returns Type",
+  effectiveYield: "Effective Yield",
+  grossYield: "Gross Yield",
+  minimumInvestment: "Minimum Investment",
+  investmentDenomination: "Investment Denomination",
 };
 
 export function MwmlInvestTransactionSheet({
@@ -77,7 +88,7 @@ export function MwmlInvestTransactionSheet({
     "summary",
   );
   const [previewData, setPreviewData] =
-    useState<FixedDepositPreviewData | EthicalEarningsPreviewData | null>(null);
+    useState<FixedDepositPreviewData | EthicalEarningsPreviewData | MoneyMarketFundPreviewData | null>(null);
 
   const { symplusAccountNo } = useWalletStore();
   const { user } = useAuthStore();
@@ -91,6 +102,10 @@ export function MwmlInvestTransactionSheet({
     useEthicalEarningsPreview();
   const { mutate: createEthical, isPending: isCreatingEthical } =
     useEthicalEarningsCreate();
+  const { mutate: previewMMF, isPending: isPreviewingMMF } =
+    useMoneyMarketFundPreview();
+  const { mutate: subscribeMMF, isPending: isSubscribingMMF } =
+    useMoneyMarketFundSubscribe();
 
   const handleOpenChange = useCallback(
     (next: boolean) => {
@@ -156,8 +171,25 @@ export function MwmlInvestTransactionSheet({
           },
         },
       );
+    } else if (productType === InvestmentProductType.MUTUAL_FUND) {
+      previewMMF(
+        {
+          fundId: coreFundId,
+          amount: order.amount,
+        },
+        {
+          onSuccess: (res) => {
+            setPreviewData(res.data);
+            setPhase("preview");
+          },
+          onError: (error) => {
+            const apiError = handleApiError(error);
+            toast.error(apiError.message);
+          },
+        },
+      );
     }
-  }, [order, productType, coreFundId, coreProductId, customerId, previewDeposit, previewEthical]);
+  }, [order, productType, coreFundId, coreProductId, customerId, previewDeposit, previewEthical, previewMMF]);
 
   const handlePreviewContinue = useCallback(() => {
     if (!order || !symplusAccountNo) return;
@@ -205,14 +237,32 @@ export function MwmlInvestTransactionSheet({
           },
         },
       );
+    } else if (productType === InvestmentProductType.MUTUAL_FUND) {
+      subscribeMMF(
+        {
+          fundId: coreFundId,
+          amount: order.amount,
+        },
+        {
+          onSuccess: () => {
+            setPhase("success");
+          },
+          onError: (error) => {
+            const apiError = handleApiError(error);
+            toast.error(apiError.message);
+          },
+        },
+      );
     }
   }, [
     order,
     symplusAccountNo,
     productType,
     coreProductId,
+    coreFundId,
     createDeposit,
     createEthical,
+    subscribeMMF,
   ]);
 
   const handleSuccessOkay = useCallback(() => {
@@ -330,14 +380,14 @@ export function MwmlInvestTransactionSheet({
                 <button
                   type="button"
                   onClick={handleSummaryOk}
-                  disabled={isPreviewing || isPreviewingEthical}
+                  disabled={isPreviewing || isPreviewingEthical || isPreviewingMMF}
                   className={cn(
                     "flex h-[52px] w-full items-center justify-center rounded-xl font-sans text-sm font-semibold text-white",
                     "bg-dark-750 transition-colors hover:bg-meristem-grey-900 disabled:cursor-not-allowed disabled:opacity-50",
                     "dark:bg-msbl-green-850 dark:hover:bg-msbl-green-700",
                   )}
                 >
-                  {isPreviewing || isPreviewingEthical ? (
+                  {isPreviewing || isPreviewingEthical || isPreviewingMMF ? (
                     <Loader2 className="size-5 animate-spin" />
                   ) : (
                     "Continue"
@@ -386,14 +436,14 @@ export function MwmlInvestTransactionSheet({
                 <button
                   type="button"
                   onClick={handlePreviewContinue}
-                  disabled={isCreating || isCreatingEthical}
+                  disabled={isCreating || isCreatingEthical || isSubscribingMMF}
                   className={cn(
                     "flex h-[52px] w-full items-center justify-center rounded-xl font-sans text-sm font-semibold text-white",
                     "bg-dark-750 transition-colors hover:bg-meristem-grey-900 disabled:cursor-not-allowed disabled:opacity-50",
                     "dark:bg-msbl-green-850 dark:hover:bg-msbl-green-700",
                   )}
                 >
-                  {isCreating || isCreatingEthical ? (
+                  {isCreating || isCreatingEthical || isSubscribingMMF ? (
                     <Loader2 className="size-5 animate-spin" />
                   ) : (
                     "Continue"

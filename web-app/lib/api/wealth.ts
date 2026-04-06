@@ -6,11 +6,19 @@ import type {
   FixedDepositPreviewResponse,
   FixedDepositCreatePayload,
   FixedDepositCreateResponse,
+  FixedDepositLiquidatePayload,
+  FixedDepositLiquidateResponse,
   EthicalEarningsPreviewPayload,
   EthicalEarningsPreviewResponse,
   EthicalEarningsCreatePayload,
   EthicalEarningsCreateResponse,
+  MoneyMarketFundPreviewPayload,
+  MoneyMarketFundPreviewResponse,
+  MoneyMarketFundSubscribePayload,
+  MoneyMarketFundSubscribeResponse,
   MyInvestmentsResponse,
+  InvestmentDetailResponse,
+  InvestmentTransactionsResponse,
 } from "../types/wealth";
 
 const WEALTH_BASE_URL = process.env.NEXT_PUBLIC_WEALTH_API_BASE_URL;
@@ -54,6 +62,17 @@ export const wealthApi = {
     return response.data;
   },
 
+  async liquidateFixedDeposit(
+    payload: FixedDepositLiquidatePayload,
+  ): Promise<FixedDepositLiquidateResponse> {
+    const response = await axiosInstance.post<FixedDepositLiquidateResponse>(
+      "fixed-deposits/liquidate",
+      payload,
+      { baseURL: WEALTH_BASE_URL },
+    );
+    return response.data;
+  },
+
   async previewEthicalEarnings(
     payload: EthicalEarningsPreviewPayload,
   ): Promise<EthicalEarningsPreviewResponse> {
@@ -76,6 +95,28 @@ export const wealthApi = {
     return response.data;
   },
 
+  async previewMoneyMarketFund(
+    payload: MoneyMarketFundPreviewPayload,
+  ): Promise<MoneyMarketFundPreviewResponse> {
+    const response = await axiosInstance.post<MoneyMarketFundPreviewResponse>(
+      "money-market-fund/preview",
+      payload,
+      { baseURL: WEALTH_BASE_URL },
+    );
+    return response.data;
+  },
+
+  async subscribeMoneyMarketFund(
+    payload: MoneyMarketFundSubscribePayload,
+  ): Promise<MoneyMarketFundSubscribeResponse> {
+    const response = await axiosInstance.post<MoneyMarketFundSubscribeResponse>(
+      "money-market-fund/subscribe",
+      payload,
+      { baseURL: WEALTH_BASE_URL },
+    );
+    return response.data;
+  },
+
   async getMyInvestments(): Promise<MyInvestmentsResponse> {
     const response = await axiosInstance.get<MyInvestmentsResponse>(
       "investments",
@@ -83,4 +124,41 @@ export const wealthApi = {
     );
     return response.data;
   },
+
+  async getInvestmentDetail(placementId: string): Promise<InvestmentDetailResponse> {
+    const response = await axiosInstance.get<InvestmentDetailResponse>(
+      `investments/${encodeURIComponent(placementId)}`,
+      { baseURL: WEALTH_BASE_URL },
+    );
+    return response.data;
+  },
+
+  /**
+   * Fetch transactions for an investment.
+   * The endpoint varies by product type:
+   *  - fixed-deposits → GET /fixed-deposits/transactions?placementId=...
+   *  - (future) mutual-funds, ethical-earnings, etc.
+   */
+  async getInvestmentTransactions(
+    placementId: string,
+    productType: string,
+  ): Promise<InvestmentTransactionsResponse> {
+    const endpoint = resolveTransactionEndpoint(productType);
+    const response = await axiosInstance.get<InvestmentTransactionsResponse>(
+      endpoint,
+      { baseURL: WEALTH_BASE_URL, params: { placementId } },
+    );
+    return response.data;
+  },
 };
+
+/**
+ * Maps a product type string to the correct transactions endpoint.
+ * Add new product types here as their APIs become available.
+ */
+function resolveTransactionEndpoint(productType: string): string {
+  const t = productType.toLowerCase();
+  if (t.includes("ethical")) return "ethical-earnings/transactions";
+  // Default to fixed-deposits for all other types until more endpoints exist
+  return "fixed-deposits/transactions";
+}

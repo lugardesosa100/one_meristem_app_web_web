@@ -10,11 +10,19 @@ import type {
   FixedDepositPreviewResponse,
   FixedDepositCreatePayload,
   FixedDepositCreateResponse,
+  FixedDepositLiquidatePayload,
+  FixedDepositLiquidateResponse,
   EthicalEarningsPreviewPayload,
   EthicalEarningsPreviewResponse,
   EthicalEarningsCreatePayload,
   EthicalEarningsCreateResponse,
+  MoneyMarketFundPreviewPayload,
+  MoneyMarketFundPreviewResponse,
+  MoneyMarketFundSubscribePayload,
+  MoneyMarketFundSubscribeResponse,
   MyInvestmentsResponse,
+  InvestmentDetailResponse,
+  InvestmentTransactionsResponse,
 } from "@/lib/types/wealth";
 import type { ApiError } from "@/lib/axios";
 
@@ -77,6 +85,16 @@ export const useFixedDepositCreate = () => {
   });
 };
 
+export const useFixedDepositLiquidate = () => {
+  return useMutation<
+    FixedDepositLiquidateResponse,
+    ApiError,
+    FixedDepositLiquidatePayload
+  >({
+    mutationFn: wealthApi.liquidateFixedDeposit,
+  });
+};
+
 export const useEthicalEarningsPreview = () => {
   return useMutation<
     EthicalEarningsPreviewResponse,
@@ -97,6 +115,26 @@ export const useEthicalEarningsCreate = () => {
   });
 };
 
+export const useMoneyMarketFundPreview = () => {
+  return useMutation<
+    MoneyMarketFundPreviewResponse,
+    ApiError,
+    MoneyMarketFundPreviewPayload
+  >({
+    mutationFn: wealthApi.previewMoneyMarketFund,
+  });
+};
+
+export const useMoneyMarketFundSubscribe = () => {
+  return useMutation<
+    MoneyMarketFundSubscribeResponse,
+    ApiError,
+    MoneyMarketFundSubscribePayload
+  >({
+    mutationFn: wealthApi.subscribeMoneyMarketFund,
+  });
+};
+
 export const useMyInvestments = () => {
   const { isAuthenticated } = useAuthStore();
 
@@ -106,6 +144,40 @@ export const useMyInvestments = () => {
     enabled: isAuthenticated,
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
+    retry: 2,
+  });
+};
+
+export const INVESTMENT_DETAIL_KEY = ["wealth", "investment-detail"] as const;
+
+export const useInvestmentDetail = (placementId: string | null) => {
+  const { isAuthenticated } = useAuthStore();
+
+  return useQuery<InvestmentDetailResponse, ApiError>({
+    queryKey: [...INVESTMENT_DETAIL_KEY, placementId],
+    queryFn: () => wealthApi.getInvestmentDetail(placementId!),
+    enabled: isAuthenticated && !!placementId,
+    staleTime: 1 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
+    retry: 2,
+  });
+};
+
+export const INVESTMENT_TRANSACTIONS_KEY = ["wealth", "investment-transactions"] as const;
+
+export const useInvestmentTransactions = (
+  placementId: string | null,
+  productType: string | null,
+) => {
+  const { isAuthenticated } = useAuthStore();
+
+  return useQuery<InvestmentTransactionsResponse, ApiError>({
+    queryKey: [...INVESTMENT_TRANSACTIONS_KEY, placementId, productType],
+    queryFn: () =>
+      wealthApi.getInvestmentTransactions(placementId!, productType!),
+    enabled: isAuthenticated && !!placementId && !!productType,
+    staleTime: 1 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
     retry: 2,
   });
 };

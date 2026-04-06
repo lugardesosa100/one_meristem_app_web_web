@@ -37,4 +37,5 @@ export function resolveProductType(
 export const INTEGRATED_PRODUCT_TYPES = new Set<InvestmentProductType>([
   InvestmentProductType.FIXED_DEPOSIT,
   InvestmentProductType.ETHICAL_EARNINGS,
+  InvestmentProductType.MUTUAL_FUND,
 ]);

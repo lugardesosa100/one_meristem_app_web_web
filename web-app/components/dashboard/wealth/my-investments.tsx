@@ -21,6 +21,7 @@ interface MyInvestmentsProps {
   isLoading?: boolean;
   viewAllHref?: string;
   onViewAll?: () => void;
+  onInvestmentClick?: (placementId: string) => void;
   className?: string;
 }
 
@@ -70,6 +71,7 @@ export function MyInvestments({
   isLoading,
   viewAllHref = "#",
   onViewAll,
+  onInvestmentClick,
   className = "",
 }: MyInvestmentsProps) {
   const isMobile = useIsMobile();
@@ -115,10 +117,11 @@ export function MyInvestments({
         {visibleInvestments.map((investment, index) => (
           <motion.div
             key={investment.id}
-            className="overflow-hidden rounded-xl border border-meristem-grey-150 transition-colors hover:border-[var(--subsidiary-200)] dark:border-dark-300 dark:hover:border-dark-200"
+            className="overflow-hidden rounded-xl border border-meristem-grey-150 transition-colors hover:border-[var(--subsidiary-200)] dark:border-dark-300 dark:hover:border-dark-200 cursor-pointer"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: index * 0.05 }}
+            onClick={() => onInvestmentClick?.(investment.id)}
           >
             {/* Top row: Fund Name, Status, Amount */}
             <div className="flex items-center justify-between gap-2 px-3.5 pt-3 pb-2">

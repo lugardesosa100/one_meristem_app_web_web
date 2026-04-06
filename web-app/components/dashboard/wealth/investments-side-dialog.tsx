@@ -37,6 +37,7 @@ interface InvestmentsSideDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   investments: MyInvestmentItem[];
+  onInvestmentClick?: (placementId: string) => void;
 }
 
 function resolveStatus(status: string): "Ongoing" | "Matured" | "Pending" {
@@ -71,6 +72,7 @@ export function InvestmentsSideDialog({
   open,
   onOpenChange,
   investments,
+  onInvestmentClick,
 }: InvestmentsSideDialogProps) {
   const mapped = useMemo(() => mapInvestments(investments), [investments]);
   return (
@@ -84,7 +86,8 @@ export function InvestmentsSideDialog({
             {mapped.map((investment) => (
               <div
                 key={investment.id}
-                className="overflow-hidden rounded-xl border border-meristem-grey-150 dark:border-dark-300"
+                className="overflow-hidden rounded-xl border border-meristem-grey-150 dark:border-dark-300 cursor-pointer hover:border-[var(--subsidiary-200)] dark:hover:border-dark-200 transition-colors"
+                onClick={() => onInvestmentClick?.(investment.id)}
               >
                 <div className="flex items-center justify-between gap-2 px-3 pt-2.5 pb-1.5 sm:px-3.5 sm:pt-3 sm:pb-2">
                   <div className="flex items-center gap-1.5 min-w-0 sm:gap-2">

@@ -3,6 +3,7 @@
 import { motion } from "motion/react";
 import Link from "next/link";
 import { ArrowUpRight, ArrowDownLeft, Inbox } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 type TransactionStatus = "Successful" | "Failed" | "Pending";
 type TransactionType = "credit" | "debit";
@@ -23,6 +24,8 @@ interface TransactionHistoryProps {
   title?: string;
   viewAllHref?: string;
   onViewAll?: () => void;
+  /** When true, always renders the mobile card layout (no desktop table) */
+  forceMobile?: boolean;
   className?: string;
 }
 
@@ -66,6 +69,7 @@ export function TransactionHistory({
   title = "Transaction History",
   viewAllHref = "#",
   onViewAll,
+  forceMobile = false,
   className = "",
 }: TransactionHistoryProps) {
   return (
@@ -109,6 +113,7 @@ export function TransactionHistory({
       ) : (
         <>
       {/* Desktop Table */}
+      {!forceMobile && (
       <div className="hidden overflow-hidden rounded-xl border border-meristem-grey-150 dark:border-dark-300 lg:block">
         <table className="w-full">
           <thead>
@@ -175,9 +180,13 @@ export function TransactionHistory({
           </tbody>
         </table>
       </div>
+      )}
 
       {/* Mobile Cards */}
-      <div className="space-y-3 lg:hidden">
+      <div className={cn(
+        "space-y-3",
+        !forceMobile && "lg:hidden",
+      )}>
         {transactions.map((tx, index) => {
           const statusStyles = getStatusStyles(tx.status);
           return (

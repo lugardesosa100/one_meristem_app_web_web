@@ -183,6 +183,58 @@ export interface EthicalEarningsCreateResponse {
   metadata: string;
 }
 
+/* ── Money Market Fund Preview ── */
+
+export interface MoneyMarketFundPreviewPayload {
+  fundId: string;
+  amount: number;
+}
+
+export interface MoneyMarketFundPreviewData {
+  fundId: string;
+  amount: number;
+  startDate: string;
+  processingFee: number;
+  riskLevel: string;
+  returnsType: string;
+  effectiveYield: number;
+  grossYield: number;
+  minimumInvestment: number;
+  investmentDenomination: string;
+}
+
+export interface MoneyMarketFundPreviewResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: MoneyMarketFundPreviewData;
+  metadata: string;
+}
+
+/* ── Money Market Fund Subscribe (Create) ── */
+
+export interface MoneyMarketFundSubscribePayload {
+  fundId: string;
+  amount: number;
+}
+
+export interface MoneyMarketFundSubscribeData {
+  transactionId: string;
+  fundId: string;
+  customerId: string;
+  amount: number;
+  fundAccountNo: string;
+  status: string;
+}
+
+export interface MoneyMarketFundSubscribeResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: MoneyMarketFundSubscribeData;
+  metadata: string;
+}
+
 export interface MyInvestmentActions {
   canWithdrawActive: boolean;
   canSetupRecurringDebits: boolean;
@@ -218,5 +270,100 @@ export interface MyInvestmentsResponse {
   status: string;
   message: string;
   data: MyInvestmentItem[];
+  metadata: string;
+}
+
+/* ── Investment Detail (single placement) ── */
+
+export interface InvestmentDetailData {
+  type: string;
+  accountType: string;
+  accruedInterestAmount: number;
+  bookOfAccountId: string;
+  currencyDescription: string;
+  currencyId: string;
+  currentBalanceAmount: number;
+  customerId: string;
+  customerName: string;
+  dateClosed: string;
+  daysToMaturity: number;
+  debitAccountDescription: string;
+  debitAccountId: string;
+  effectiveDate: string;
+  expectedGrossInterestAmount: number;
+  expectedNetInterestAmount: number;
+  fundDescription: string;
+  fundId: string;
+  interestRate: number;
+  investmentAdditionAmount: number;
+  investmentAmount: number;
+  isClosedYesNo: string;
+  lastAccruedDate: string;
+  maturityDate: string;
+  maturityMandate: string;
+  placementId: string;
+  preLiquidationPenaltyRate: number;
+  productDescription: string;
+  productId: string;
+  rolloverSequence: number;
+  status: string;
+  tenorDays: number;
+  totalInterestPaidAmount: number;
+  totalTaxPaidAmount: number;
+  actions: MyInvestmentActions;
+}
+
+export interface InvestmentDetailResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: InvestmentDetailData;
+  metadata: string;
+}
+
+/* ── Investment Transactions ── */
+
+export interface InvestmentTransaction {
+  fundId: string;
+  fundDescription: string;
+  productId: string;
+  productDescription: string;
+  currencyId: string;
+  currencyDescription: string;
+  customerId: string;
+  customerName: string;
+  fundAccountId: string;
+  effectiveDate: string;
+  transactionDate: string;
+  transactionDescription: string;
+  transactionReference: string;
+  transactionAmount: number;
+  transactionType: string;
+}
+
+export interface InvestmentTransactionsResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: InvestmentTransaction[];
+  metadata: string;
+}
+
+/* ── Fixed Deposit Liquidation (Redemption) ── */
+
+export interface FixedDepositLiquidatePayload {
+  placementId: string;
+  date: string;
+}
+
+export interface FixedDepositLiquidateData {
+  reference: string;
+}
+
+export interface FixedDepositLiquidateResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: FixedDepositLiquidateData;
   metadata: string;
 }

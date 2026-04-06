@@ -14,7 +14,7 @@ import type {
   MwmlInvestProduct,
 } from "@/data/mwml-invest-options";
 import type { MwmlProductInfoDetail } from "@/data/mwml-product-info";
-import { useInvestmentPlans, usePlanDetails, PLAN_DETAILS_KEY } from "@/hooks/use-wealth";
+import { useInvestmentPlans, usePlanDetails, useMyInvestments, useInvestmentDetail, PLAN_DETAILS_KEY } from "@/hooks/use-wealth";
 import { wealthApi } from "@/lib/api/wealth";
 import type { InvestmentPlan } from "@/lib/types/wealth";
 import { resolveProductType, type InvestmentProductType } from "@/lib/enums";
@@ -158,8 +158,17 @@ export function MWMLInvestContent() {
   const [investProductType, setInvestProductType] = useState<InvestmentProductType | undefined>(undefined);
   const [selectedPlanUuid, setSelectedPlanUuid] = useState<string | null>(null);
   const [subscribedSheetOpen, setSubscribedSheetOpen] = useState(false);
-  const [subscribedPlan, setSubscribedPlan] = useState<InvestmentPlan | null>(null);
+  const [subscribedPlacementId, setSubscribedPlacementId] = useState<string | null>(null);
   const subscribedCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Fetch my-investments to resolve placementId for subscribed plans
+  const { data: myInvestmentsResponse } = useMyInvestments();
+  const myInvestments = useMemo(() => myInvestmentsResponse?.data ?? [], [myInvestmentsResponse]);
+
+  // Fetch detail for the selected subscribed plan
+  const { data: subscribedDetailResponse, isLoading: subscribedDetailLoading } = useInvestmentDetail(
+    subscribedSheetOpen ? subscribedPlacementId : null,
+  );
 
   // Fetch full plan details as soon as a product is selected
   const { data: planDetailsResponse } = usePlanDetails(selectedPlanUuid);
@@ -220,8 +229,14 @@ export function MWMLInvestContent() {
         clearTimeout(subscribedCloseTimerRef.current);
         subscribedCloseTimerRef.current = null;
       }
-      setSubscribedPlan(plan);
-      setSubscribedSheetOpen(true);
+      // Find matching placementId from my-investments using coreProductId
+      const match = myInvestments.find((inv) => inv.productId === plan.coreProductId);
+      if (match) {
+        setSubscribedPlacementId(match.placementId);
+        setSubscribedSheetOpen(true);
+      } else {
+        toast.info("Investment details not found");
+      }
       return;
     }
 
@@ -241,7 +256,7 @@ export function MWMLInvestContent() {
     setSelectedPlanUuid(plan.uuid ?? null);
     setProductDetail(detail);
     setInfoDialogOpen(true);
-  }, [planBySlug, queryClient]);
+  }, [planBySlug, queryClient, myInvestments]);
 
   const handleInvestDialogOpenChange = useCallback((open: boolean) => {
     if (investCloseTimerRef.current) {
@@ -277,7 +292,7 @@ export function MWMLInvestContent() {
     setSubscribedSheetOpen(open);
     if (!open) {
       subscribedCloseTimerRef.current = setTimeout(() => {
-        setSubscribedPlan(null);
+        setSubscribedPlacementId(null);
         subscribedCloseTimerRef.current = null;
       }, 350);
     }
@@ -317,11 +332,12 @@ export function MWMLInvestContent() {
         />
       ) : null}
 
-      {subscribedPlan ? (
+      {subscribedPlacementId ? (
         <MwmlSubscribedPlanSheet
           open={subscribedSheetOpen}
           onOpenChange={handleSubscribedSheetOpenChange}
-          plan={subscribedPlan}
+          detail={subscribedDetailResponse?.data ?? null}
+          isLoading={subscribedDetailLoading}
         />
       ) : null}
 

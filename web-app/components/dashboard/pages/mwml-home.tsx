@@ -10,7 +10,8 @@ import { MyInvestments } from "@/components/dashboard/wealth/my-investments";
 import { WealthActionButton } from "@/components/dashboard/wealth/wealth-action-button";
 import { TransactionHistory } from "@/components/dashboard/wealth/transaction-history";
 import { InvestmentsSideDialog } from "@/components/dashboard/wealth/investments-side-dialog";
-import { useMyInvestments } from "@/hooks/use-wealth";
+import { MwmlSubscribedPlanSheet } from "@/components/dashboard/mwml-subscribed-plan-sheet";
+import { useMyInvestments, useInvestmentDetail } from "@/hooks/use-wealth";
 import type { WealthChartDataByPeriod } from "@/components/dashboard/wealth/wealth-portfolio-card";
 
 const portfolioData = {
@@ -152,7 +153,12 @@ const transactionHistory = [
 export function MWMLHomeContent() {
   const router = useRouter();
   const [investmentsOpen, setInvestmentsOpen] = useState(false);
+  const [selectedPlacementId, setSelectedPlacementId] = useState<string | null>(null);
+  const [detailSheetOpen, setDetailSheetOpen] = useState(false);
   const { data: investmentsResponse, isLoading: investmentsLoading } = useMyInvestments();
+  const { data: detailResponse, isLoading: detailLoading } = useInvestmentDetail(
+    detailSheetOpen ? selectedPlacementId : null,
+  );
   const myInvestments = investmentsResponse?.data ?? [];
 
   const handleInvest = () => {
@@ -169,6 +175,11 @@ export function MWMLHomeContent() {
 
   const handleViewAllInvestments = () => {
     setInvestmentsOpen(true);
+  };
+
+  const handleInvestmentClick = (placementId: string) => {
+    setSelectedPlacementId(placementId);
+    setDetailSheetOpen(true);
   };
 
   return (
@@ -206,6 +217,7 @@ export function MWMLHomeContent() {
               investments={myInvestments}
               isLoading={investmentsLoading}
               onViewAll={handleViewAllInvestments}
+              onInvestmentClick={handleInvestmentClick}
             />
           </motion.div>
         </div>
@@ -293,6 +305,15 @@ export function MWMLHomeContent() {
         open={investmentsOpen}
         onOpenChange={setInvestmentsOpen}
         investments={myInvestments}
+        onInvestmentClick={handleInvestmentClick}
+      />
+
+      {/* Investment Detail Sheet */}
+      <MwmlSubscribedPlanSheet
+        open={detailSheetOpen}
+        onOpenChange={setDetailSheetOpen}
+        detail={detailResponse?.data ?? null}
+        isLoading={detailLoading}
       />
     </div>
   );
