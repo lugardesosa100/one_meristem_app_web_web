@@ -9,11 +9,17 @@ import {
   DialogContent,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { successCheckBackgroundSpinTransition } from "@/components/dashboard/animation-variants";
 import { useFixedDepositLiquidate } from "@/hooks/use-wealth";
 import { handleApiError } from "@/lib/axios";
 import type { InvestmentDetailData } from "@/lib/types/wealth";
+import { CautionIcon } from "../svgs";
 
 /* ── Helpers ── */
 
@@ -53,8 +59,9 @@ export function MwmlRedemptionDialog({
   detail,
   onSuccess,
 }: MwmlRedemptionDialogProps) {
-  const [phase, setPhase] = useState<"amount" | "summary" | "success">("amount");
+  const [phase, setPhase] = useState<"summary" | "success">("summary");
   const [amountDigits, setAmountDigits] = useState("");
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const { mutate: liquidate, isPending: isLiquidating } =
     useFixedDepositLiquidate();
@@ -94,8 +101,10 @@ export function MwmlRedemptionDialog({
 
   const handleContinue = useCallback(() => {
     if (!canContinue) return;
+    onOpenChange(false);
     setPhase("summary");
-  }, [canContinue]);
+    setSheetOpen(true);
+  }, [canContinue, onOpenChange]);
 
   const handleConfirm = useCallback(() => {
     const today = new Date().toISOString().split("T")[0];
@@ -117,16 +126,15 @@ export function MwmlRedemptionDialog({
   }, [detail.placementId, liquidate]);
 
   const handleSuccessOkay = useCallback(() => {
-    setPhase("amount");
+    setPhase("summary");
     setAmountDigits("");
-    onOpenChange(false);
+    setSheetOpen(false);
     onSuccess?.();
-  }, [onOpenChange, onSuccess]);
+  }, [onSuccess]);
 
   const handleOpenChange = useCallback(
     (next: boolean) => {
       if (!next) {
-        setPhase("amount");
         setAmountDigits("");
       }
       onOpenChange(next);
@@ -134,19 +142,34 @@ export function MwmlRedemptionDialog({
     [onOpenChange],
   );
 
+  const handleSheetOpenChange = useCallback(
+    (next: boolean) => {
+      if (!next) {
+        setPhase("summary");
+        setAmountDigits("");
+      }
+      setSheetOpen(next);
+    },
+    [],
+  );
+
   const handleBack = useCallback(() => {
-    if (phase === "summary") {
-      setPhase("amount");
-    } else {
-      handleOpenChange(false);
-    }
-  }, [phase, handleOpenChange]);
+    handleOpenChange(false);
+  }, [handleOpenChange]);
+
+  const handleSheetBack = useCallback(() => {
+    setSheetOpen(false);
+    setPhase("summary");
+    onOpenChange(true);
+  }, [onOpenChange]);
 
   /* ── Penalty info ── */
   const hasPenalty = detail.actions.penaltyOnEarlyWithdrawal;
   const penaltyRate = detail.preLiquidationPenaltyRate;
 
   return (
+    <>
+    {/* ─── AMOUNT ENTRY — centered dialog ─── */}
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         showCloseButton={false}
@@ -158,9 +181,8 @@ export function MwmlRedemptionDialog({
         )}
         aria-describedby={undefined}
       >
-        {phase === "amount" ? (
-          /* ─── AMOUNT ENTRY PHASE ─── */
-          <div className="max-h-[calc(100dvh-32px)] overflow-y-auto overscroll-contain px-8 pb-8 pt-8">
+        {/* ─── AMOUNT ENTRY PHASE ─── */}
+        <div className="max-h-[calc(100dvh-32px)] overflow-y-auto overscroll-contain px-8 pb-8 pt-8">
             <button
               type="button"
               onClick={handleBack}
@@ -226,20 +248,17 @@ export function MwmlRedemptionDialog({
 
             {/* Error: exceeds balance */}
             {exceedsBalance && (
-              <div className="mt-4 flex flex-col items-center gap-2">
-                <p className="font-sans text-sm font-normal text-red-500 dark:text-red-400">
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-1">
+                <p className="font-sans text-xs font-normal text-red-500 dark:text-red-400">
                   Amount exceeds your investment balance of ₦{formatMoney(investmentAmount)}
                 </p>
+                <span className="text-sm text-meristem-grey-300 dark:text-dark-300">&middot;</span>
                 <button
                   type="button"
                   onClick={handleRedeemAll}
-                  className={cn(
-                    "font-sans text-sm font-medium underline transition-colors",
-                    "text-meristem-grey-650 hover:text-meristem-grey-900",
-                    "dark:text-dark-100 dark:hover:text-white",
-                  )}
+                  className="font-sans text-xs font-normal underline text-meristem-grey-650 transition-colors hover:text-red-700 dark:text-white dark:hover:text-red-300"
                 >
-                  Redeem all (₦{formatMoney(investmentAmount)})
+                  Redeem all 
                 </button>
               </div>
             )}
@@ -258,9 +277,7 @@ export function MwmlRedemptionDialog({
                       "bg-meristem-grey-150 ring-2 ring-meristem-grey-300 dark:bg-dark-500 dark:ring-dark-400",
                   )}
                 >
-                  {amt >= 1_000_000
-                    ? `${(amt / 1_000_000).toLocaleString("en-US")}M`
-                    : `${(amt / 1_000).toLocaleString("en-US")}K`}
+                  {amt.toLocaleString("en-US")}
                 </button>
               ))}
             </div>
@@ -269,13 +286,14 @@ export function MwmlRedemptionDialog({
             {hasPenalty && (
               <div
                 className={cn(
-                  "mt-8 rounded-xl bg-red-50 px-4 py-3 dark:bg-red-950/30",
+                  "mt-8 rounded-xl flex gap-2 bg-mwml-purple-50 px-4 py-3 dark:bg-mwml-purple-750",
                 )}
               >
-                <p className="font-sans text-xs font-normal leading-relaxed text-red-600 dark:text-red-400">
+                <CautionIcon size={18} className="mt-0.5 shrink-0 text-mwml-purple-850 dark:text-mwml-purple-900" />
+                <p className="font-sans text-xs font-normal leading-relaxed text-meristem-grey-425 dark:text-white">
                   This investment has an early liquidation penalty of{" "}
                   <span className="font-medium">{penaltyRate}%</span>. If
-                  you redeem before the first 90 days, you will be charged
+                  you redeem before the first {detail.tenorDays} days, you will be charged
                   the penalty fee.
                 </p>
               </div>
@@ -283,11 +301,12 @@ export function MwmlRedemptionDialog({
             {detail.actions.penaltyOnInterest && (
               <div
                 className={cn(
-                  "mt-3 rounded-xl bg-red-50 px-4 py-3 dark:bg-red-950/30",
+                  "mt-3 rounded-xl flex gap-2 bg-mwml-purple-50 px-4 py-3 dark:bg-mwml-purple-750",
                   !hasPenalty && "mt-8",
                 )}
               >
-                <p className="font-sans text-xs font-normal leading-relaxed text-red-600 dark:text-red-400">
+                <CautionIcon size={18} className="mt-0.5 shrink-0 text-mwml-purple-850 dark:text-mwml-purple-900" />
+                <p className="font-sans text-xs font-normal leading-relaxed text-meristem-grey-425 dark:text-white">
                   Penalty on interest applies to this investment.
                 </p>
               </div>
@@ -307,142 +326,153 @@ export function MwmlRedemptionDialog({
               Continue
             </button>
           </div>
-        ) : phase === "summary" ? (
-          /* ─── TRANSACTION SUMMARY PHASE ─── */
-          <div className="flex h-full min-h-0 flex-col">
-            <div className="max-h-[calc(100dvh-32px)] min-h-0 flex-1 overflow-y-auto overscroll-contain px-8 pb-4 pt-8">
-              <button
-                type="button"
-                onClick={handleBack}
-                className={cn(
-                  "flex size-10 items-center justify-center rounded-full bg-meristem-grey-75 transition-colors",
-                  "hover:bg-meristem-grey-120 dark:bg-dark-600 dark:hover:bg-dark-500",
-                )}
-                aria-label="Back"
-              >
-                <ArrowLeft className="size-5 text-meristem-grey-650 dark:text-dark-100" />
-              </button>
+      </DialogContent>
+    </Dialog>
 
-              <DialogTitle asChild>
-                <h2
-                  className={cn(
-                    "mt-8 font-sans text-xl font-medium text-meristem-grey-650",
-                    "md:text-2xl dark:text-dark-100",
-                  )}
-                >
+    {/* ─── TRANSACTION SUMMARY / SUCCESS — side sheet on desktop ─── */}
+    <Sheet open={sheetOpen} onOpenChange={handleSheetOpenChange}>
+      <SheetContent
+        side="right"
+        showCloseButton={false}
+        className={cn(
+          "z-60 gap-0 p-0 shadow-lg",
+          "rounded-tl-[32px] border-meristem-grey-150 bg-white dark:border-dark-300 dark:bg-dark-800",
+          "h-full w-[min(100vw,484px)]! max-w-[min(100vw,484px)]! sm:max-w-[min(100vw,484px)]! lg:w-[484px]! lg:min-w-[484px]! lg:max-w-[484px]!",
+        )}
+        aria-describedby={undefined}
+      >
+        <button
+          type="button"
+          onClick={() => handleSheetOpenChange(false)}
+          className={cn(
+            "absolute top-5 z-20 flex size-10 items-center justify-center rounded-full bg-meristem-grey-75 transition-colors",
+            "hover:bg-meristem-grey-120 dark:bg-dark-600 dark:hover:bg-dark-500",
+            phase === "summary" ? "right-5" : "left-5",
+          )}
+          aria-label="Close"
+        >
+          <X className="size-5 text-meristem-grey-650 dark:text-dark-100" />
+        </button>
+
+        {phase === "summary" ? (
+          <>
+            <SheetTitle className="sr-only">
+              Redeem {detail.productDescription} — summary
+            </SheetTitle>
+            <button
+              type="button"
+              onClick={handleSheetBack}
+              className={cn(
+                "absolute left-5 top-5 z-20 flex size-10 items-center justify-center rounded-full bg-meristem-grey-75 transition-colors",
+                "hover:bg-meristem-grey-120 dark:bg-dark-600 dark:hover:bg-dark-500",
+              )}
+              aria-label="Back"
+            >
+              <ArrowLeft className="size-5 text-meristem-grey-650 dark:text-dark-100" />
+            </button>
+            <div className="flex h-full min-h-0 flex-col">
+              <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4 pt-[92px]">
+                <h2 className="pr-12 font-sans text-2xl font-medium leading-none text-meristem-grey-650 dark:text-dark-100">
                   Transaction Summary
                 </h2>
-              </DialogTitle>
 
-              <div
-                className={cn(
-                  "mt-14 overflow-hidden rounded-[8px] bg-meristem-grey-350",
-                  "dark:bg-dark-550",
+                <div
+                  className={cn(
+                    "mt-14 overflow-hidden rounded-[8px] bg-meristem-grey-350 px-4",
+                    "dark:bg-dark-550",
+                  )}
+                >
+                  {(
+                    [
+                      {
+                        label: "Fund Name",
+                        value: detail.fundDescription,
+                      },
+                      {
+                        label: "Product",
+                        value: detail.productDescription,
+                      },
+                      {
+                        label: "Redemption Amount",
+                        value: `₦ ${formatMoney(amountNumber)}`,
+                      },
+                      ...(isRedeemAll
+                        ? [{ label: "Redemption Type", value: "Full Redemption" }]
+                        : [{ label: "Redemption Type", value: "Partial Redemption" }]),
+                      {
+                        label: "Interest Rate",
+                        value: `${detail.interestRate}%`,
+                      },
+                      ...(hasPenalty
+                        ? [
+                            {
+                              label: "Pre-Liquidation Penalty",
+                              value: `${penaltyRate}%`,
+                            },
+                          ]
+                        : []),
+                    ] as { label: string; value: string }[]
+                  ).map((row, i) => (
+                    <div
+                      key={row.label}
+                      className={cn(
+                        "flex items-start justify-between gap-4 py-3.5 font-sans text-sm font-light",
+                        i > 0 &&
+                          "border-t border-neutral-350 dark:border-dark-300",
+                      )}
+                    >
+                      <span className="shrink-0 text-meristem-grey-425 dark:text-dark-200">
+                        {row.label}
+                      </span>
+                      <span className="min-w-0 text-right text-meristem-grey-975 dark:text-dark-100">
+                        {row.value}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Penalty reminder */}
+                {hasPenalty && (
+                  <p className="mt-4 font-sans text-xs font-normal leading-relaxed text-red-500 dark:text-red-400">
+                    An early liquidation penalty of {penaltyRate}% may apply to
+                    this redemption.
+                  </p>
                 )}
-              >
-                {(
-                  [
-                    {
-                      label: "Fund Name",
-                      value: detail.fundDescription,
-                    },
-                    {
-                      label: "Product",
-                      value: detail.productDescription,
-                    },
-                    {
-                      label: "Redemption Amount",
-                      value: `₦ ${formatMoney(amountNumber)}`,
-                    },
-                    ...(isRedeemAll
-                      ? [{ label: "Redemption Type", value: "Full Redemption" }]
-                      : [{ label: "Redemption Type", value: "Partial Redemption" }]),
-                    {
-                      label: "Interest Rate",
-                      value: `${detail.interestRate}%`,
-                    },
-                    ...(hasPenalty
-                      ? [
-                          {
-                            label: "Pre-Liquidation Penalty",
-                            value: `${penaltyRate}%`,
-                          },
-                        ]
-                      : []),
-                  ] as { label: string; value: string }[]
-                ).map((row, i) => (
-                  <div
-                    key={row.label}
-                    className={cn(
-                      "flex items-start justify-between gap-4 px-4 py-3.5 font-sans text-sm font-light",
-                      i > 0 &&
-                        "border-t border-neutral-350 dark:border-dark-300",
-                    )}
-                  >
-                    <span className="shrink-0 text-meristem-grey-425 dark:text-dark-200">
-                      {row.label}
-                    </span>
-                    <span className="min-w-0 text-right text-meristem-grey-975 dark:text-dark-100">
-                      {row.value}
-                    </span>
-                  </div>
-                ))}
               </div>
 
-              {/* Penalty reminder in summary */}
-              {hasPenalty && (
-                <p className="mt-4 font-sans text-xs font-normal leading-relaxed text-red-500 dark:text-red-400">
-                  An early liquidation penalty of {penaltyRate}% may apply to
-                  this redemption.
-                </p>
-              )}
+              {/* Confirm button */}
+              <div className="shrink-0 px-6 pb-10 pt-2">
+                <button
+                  type="button"
+                  onClick={handleConfirm}
+                  disabled={isLiquidating}
+                  className={cn(
+                    "flex h-[52px] w-full items-center justify-center rounded-xl font-sans text-sm font-semibold text-white transition-colors",
+                    "bg-dark-750 hover:bg-meristem-grey-900 disabled:cursor-not-allowed disabled:opacity-50",
+                    "dark:bg-msbl-green-850 dark:hover:bg-msbl-green-700",
+                  )}
+                >
+                  {isLiquidating ? (
+                    <Loader2 className="size-5 animate-spin" />
+                  ) : (
+                    "Confirm Request"
+                  )}
+                </button>
+              </div>
             </div>
-
-            {/* Confirm button */}
-            <div className="shrink-0 px-8 pb-8 pt-2">
-              <button
-                type="button"
-                onClick={handleConfirm}
-                disabled={isLiquidating}
-                className={cn(
-                  "flex h-[52px] w-full items-center justify-center rounded-xl font-sans text-sm font-semibold text-white transition-colors",
-                  "bg-dark-750 hover:bg-meristem-grey-900 disabled:cursor-not-allowed disabled:opacity-50",
-                  "dark:bg-msbl-green-850 dark:hover:bg-msbl-green-700",
-                )}
-              >
-                {isLiquidating ? (
-                  <Loader2 className="size-5 animate-spin" />
-                ) : (
-                  "Confirm Request"
-                )}
-              </button>
-            </div>
-          </div>
+          </>
         ) : (
           /* ─── SUCCESS PHASE ─── */
           <>
-            <DialogTitle className="sr-only">Redemption successful</DialogTitle>
+            <SheetTitle className="sr-only">Redemption successful</SheetTitle>
             <div className="flex h-full min-h-0 flex-col">
               <div className="min-h-0 flex-1 overflow-y-auto">
                 <div
                   className={cn(
-                    "relative flex min-h-full flex-col justify-center",
-                    "px-8 pb-6 pt-14",
+                    "flex min-h-full flex-col justify-center",
+                    "px-6 pb-6 pt-14",
                   )}
                 >
-                  {/* Close button */}
-                  <button
-                    type="button"
-                    onClick={handleSuccessOkay}
-                    className={cn(
-                      "absolute left-8 top-8 flex size-10 items-center justify-center rounded-full bg-meristem-grey-75 transition-colors",
-                      "hover:bg-meristem-grey-120 dark:bg-dark-600 dark:hover:bg-dark-500",
-                    )}
-                    aria-label="Close"
-                  >
-                    <X className="size-5 text-meristem-grey-650 dark:text-dark-100" />
-                  </button>
-
                   <div className="flex flex-col items-center text-center">
                     <div className="relative size-[240px] shrink-0">
                       <motion.div
@@ -478,7 +508,7 @@ export function MwmlRedemptionDialog({
                   </div>
                 </div>
               </div>
-              <div className="shrink-0 px-8 pb-8 pt-2">
+              <div className="shrink-0 px-6 pb-10 pt-2">
                 <button
                   type="button"
                   onClick={handleSuccessOkay}
@@ -494,7 +524,8 @@ export function MwmlRedemptionDialog({
             </div>
           </>
         )}
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
+    </>
   );
 }
