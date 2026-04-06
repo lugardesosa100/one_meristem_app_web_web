@@ -409,7 +409,7 @@ export function MwmlInvestTransactionSheet({
 
                 <div
                   className={cn(
-                    "mt-14 overflow-hidden rounded-[8px] bg-meristem-grey-350",
+                    "mt-14 overflow-hidden rounded-[8px] bg-meristem-grey-350 px-4",
                     "dark:bg-dark-550",
                   )}
                 >
@@ -417,7 +417,7 @@ export function MwmlInvestTransactionSheet({
                     <div
                       key={row.label}
                       className={cn(
-                        "flex items-start justify-between gap-4 px-4 py-3.5 font-sans text-sm font-light",
+                        "flex items-start justify-between gap-4 py-3.5 font-sans text-sm font-light",
                         i > 0 &&
                           "border-t border-neutral-350 dark:border-dark-300",
                       )}
