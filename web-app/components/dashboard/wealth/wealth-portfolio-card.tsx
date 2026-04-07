@@ -106,12 +106,17 @@ export function WealthPortfolioCard({
             Portfolio Balance
           </p>
           <div className="flex items-center gap-1 lg:gap-1.5">
-            {CURRENCY_OPTIONS.map((opt) => (
+            {CURRENCY_OPTIONS.map((opt) => {
+              const isDisabled = opt.code === "USD" || opt.code === "GBP";
+              return (
+              <div key={opt.code} className="group relative">
               <button
-                key={opt.code}
-                onClick={() => setSelectedCurrency(opt.code)}
+                onClick={() => !isDisabled && setSelectedCurrency(opt.code)}
+                disabled={isDisabled}
                 className={`flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-medium transition-all lg:gap-1 lg:px-2.5 lg:py-1 lg:text-xs ${
-                  selectedCurrency === opt.code
+                  isDisabled
+                    ? "cursor-not-allowed opacity-40 border border-meristem-grey-150 text-meristem-grey-400 dark:border-dark-300 dark:text-dark-200"
+                    : selectedCurrency === opt.code
                     ? "bg-meristem-grey-75 border border-meristem-grey-200 text-meristem-grey-400 dark:bg-dark-400 dark:border-dark-300 dark:text-dark-200"
                     : "bg-transparent border border-meristem-grey-150  text-meristem-grey-400 hover:bg-meristem-grey-150 dark:bg-dark-400 dark:text-dark-200"
                 }`}
@@ -125,7 +130,14 @@ export function WealthPortfolioCard({
                 />
                 {opt.label}
               </button>
-            ))}
+              {isDisabled && (
+                <span className="pointer-events-none absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-meristem-grey-600 px-2 py-0.5 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100 dark:bg-dark-300">
+                  Coming Soon
+                </span>
+              )}
+              </div>
+              );
+            })}
           </div>
         </div>
 

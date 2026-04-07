@@ -1,3 +1,49 @@
+/* ── Portfolio Summary ── */
+
+export interface PortfolioBreakdownItem {
+  assetClass: string;
+  value: number;
+  allocation: number;
+}
+
+export interface PortfolioChartDataPoint {
+  date: string;
+  value: number;
+}
+
+export interface PortfolioSummaryData {
+  totalValue: number;
+  changeValue: number;
+  breakdown: PortfolioBreakdownItem[];
+  chartData: Record<string, PortfolioChartDataPoint[]>;
+}
+
+export interface PortfolioSummaryResponse {
+  timestamp: string;
+  status: number;
+  message: string;
+  data: PortfolioSummaryData;
+  metadata: string;
+}
+
+/* ── Portfolio Recent Activity ── */
+
+export interface PortfolioActivityItem {
+  customerId: string;
+  type: string;
+  description: string;
+  amount: number;
+  timestamp: string;
+}
+
+export interface PortfolioRecentActivityResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: PortfolioActivityItem[];
+  metadata: string;
+}
+
 export interface InvestmentPlanSettings {
   id: number;
   interest?: number;

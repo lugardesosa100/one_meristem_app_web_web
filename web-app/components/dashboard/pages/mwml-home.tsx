@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { History, RefreshCw, CirclePlus } from "lucide-react";
@@ -12,61 +12,9 @@ import { TransactionHistory } from "@/components/dashboard/wealth/transaction-hi
 import { InvestmentsSideDialog } from "@/components/dashboard/wealth/investments-side-dialog";
 import { MwmlSubscribedPlanSheet } from "@/components/dashboard/mwml-subscribed-plan-sheet";
 import { MwmlAutoInvestDialog } from "@/components/dashboard/mwml-auto-invest-dialog";
-import { useMyInvestments, useInvestmentDetail } from "@/hooks/use-wealth";
+import { useMyInvestments, useInvestmentDetail, usePortfolioSummary, useRecentPortfolioActivity } from "@/hooks/use-wealth";
+import { formatNumber } from "@/lib/utils";
 import type { WealthChartDataByPeriod } from "@/components/dashboard/wealth/wealth-portfolio-card";
-
-const portfolioData = {
-  balance: "200,000,983.24",
-  profit: 4293.3,
-  profitPercentage: 4.82,
-  valueChange: "+₦4,293.30 today",
-};
-
-const chartData: WealthChartDataByPeriod = {
-  "7D": [
-    { date: "Apr 14", value: 5200 },
-    { date: "Apr 15", value: 5800 },
-    { date: "Apr 16", value: 7200 },
-    { date: "Apr 17", value: 5500 },
-    { date: "Apr 18", value: 4800 },
-    { date: "Apr 19", value: 5600 },
-    { date: "Apr 20", value: 3200 },
-  ],
-  "1M": [
-    { date: "Week 1", value: 4200 },
-    { date: "Week 2", value: 6100 },
-    { date: "Week 3", value: 5300 },
-    { date: "Week 4", value: 7800 },
-  ],
-  "3M": [
-    { date: "Jan", value: 3800 },
-    { date: "Feb", value: 5200 },
-    { date: "Mar", value: 6800 },
-  ],
-  "6M": [
-    { date: "Nov", value: 2100 },
-    { date: "Dec", value: 3500 },
-    { date: "Jan", value: 4200 },
-    { date: "Feb", value: 5200 },
-    { date: "Mar", value: 6100 },
-    { date: "Apr", value: 5500 },
-  ],
-  "1Y": [
-    { date: "May '24", value: 1800 },
-    { date: "Jul '24", value: 3200 },
-    { date: "Sep '24", value: 2500 },
-    { date: "Nov '24", value: 4100 },
-    { date: "Jan '25", value: 5800 },
-    { date: "Mar '25", value: 5500 },
-  ],
-  All: [
-    { date: "2021", value: 800 },
-    { date: "2022", value: 2500 },
-    { date: "2023", value: 3800 },
-    { date: "2024", value: 4200 },
-    { date: "2025", value: 5500 },
-  ],
-};
 
 const todaysRates = [
   {
@@ -98,59 +46,6 @@ const todaysRates = [
   },
 ];
 
-const transactionHistory = [
-  {
-    id: "1",
-    date: "August 26, 2025",
-    time: "3:24 AM",
-    description: "Q3, 2025 Dividend Reinvestment",
-    amount: "2,000.90",
-    currency: "₦",
-    status: "Failed" as const,
-    type: "credit" as const,
-  },
-  {
-    id: "2",
-    date: "July 10, 2025",
-    time: "3:24 AM",
-    description: "Sold 8,020 units @ 1.44",
-    amount: "15,900.45",
-    currency: "₦",
-    status: "Successful" as const,
-    type: "debit" as const,
-  },
-  {
-    id: "3",
-    date: "July 1, 2025",
-    time: "3:24 AM",
-    description: "Bought 3,000 units @ 2.90",
-    amount: "20,200.89",
-    currency: "₦",
-    status: "Successful" as const,
-    type: "credit" as const,
-  },
-  {
-    id: "4",
-    date: "June 30, 2025",
-    time: "3:24 AM",
-    description: "Q2, 2025 Dividend Reinvestment",
-    amount: "280,549.01",
-    currency: "₦",
-    status: "Failed" as const,
-    type: "credit" as const,
-  },
-  {
-    id: "5",
-    date: "June 12, 2025",
-    time: "3:24 AM",
-    description: "Q2, 2025 Dividend Reinvestment",
-    amount: "280,549.01",
-    currency: "₦",
-    status: "Pending" as const,
-    type: "credit" as const,
-  },
-];
-
 export function MWMLHomeContent() {
   const router = useRouter();
   const [investmentsOpen, setInvestmentsOpen] = useState(false);
@@ -161,7 +56,47 @@ export function MWMLHomeContent() {
   const { data: detailResponse, isLoading: detailLoading } = useInvestmentDetail(
     detailSheetOpen ? selectedPlacementId : null,
   );
+  const { data: portfolioResponse } = usePortfolioSummary();
+  const { data: activityResponse } = useRecentPortfolioActivity();
   const myInvestments = investmentsResponse?.data ?? [];
+
+  const portfolioData = useMemo(() => {
+    const summary = portfolioResponse?.data;
+    const totalValue = summary?.totalValue ?? 0;
+    const changeValue = summary?.changeValue ?? 0;
+    const isPositive = changeValue >= 0;
+    const sign = isPositive ? "+" : "-";
+
+    return {
+      balance: formatNumber(totalValue),
+      profit: Math.abs(changeValue),
+      profitPercentage: totalValue > 0 ? (changeValue / totalValue) * 100 : 0,
+      valueChange: `${sign}₦${formatNumber(Math.abs(changeValue))} today`,
+    };
+  }, [portfolioResponse]);
+
+  const chartData = useMemo<WealthChartDataByPeriod>(() => {
+    const raw = portfolioResponse?.data?.chartData;
+    if (!raw) return {};
+    return raw as WealthChartDataByPeriod;
+  }, [portfolioResponse]);
+
+  const transactionHistory = useMemo(() => {
+    const items = activityResponse?.data ?? [];
+    return items.map((item, index) => {
+      const date = new Date(item.timestamp);
+      return {
+        id: String(index + 1),
+        date: date.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }),
+        time: date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true }),
+        description: item.description,
+        amount: formatNumber(Math.abs(item.amount)),
+        currency: "₦",
+        status: "Successful" as const,
+        type: item.type?.toLowerCase() === "debit" ? ("debit" as const) : ("credit" as const),
+      };
+    });
+  }, [activityResponse]);
 
   const handleInvest = () => {
     router.push("/mwml/invest");

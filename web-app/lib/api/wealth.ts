@@ -27,11 +27,29 @@ import type {
   MyInvestmentsResponse,
   InvestmentDetailResponse,
   InvestmentTransactionsResponse,
+  PortfolioSummaryResponse,
+  PortfolioRecentActivityResponse,
 } from "../types/wealth";
 
 const WEALTH_BASE_URL = process.env.NEXT_PUBLIC_WEALTH_API_BASE_URL;
 
 export const wealthApi = {
+  async getPortfolioSummary(): Promise<PortfolioSummaryResponse> {
+    const response = await axiosInstance.get<PortfolioSummaryResponse>(
+      "portfolio/summary",
+      { baseURL: WEALTH_BASE_URL },
+    );
+    return response.data;
+  },
+
+  async getRecentPortfolioActivity(): Promise<PortfolioRecentActivityResponse> {
+    const response = await axiosInstance.get<PortfolioRecentActivityResponse>(
+      "portfolio/activity/recent",
+      { baseURL: WEALTH_BASE_URL },
+    );
+    return response.data;
+  },
+
   async getInvestmentPlans(): Promise<InvestmentPlansResponse> {
     const response = await axiosInstance.get<InvestmentPlansResponse>(
       "investment-plans",

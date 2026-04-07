@@ -31,12 +31,42 @@ import type {
   MyInvestmentsResponse,
   InvestmentDetailResponse,
   InvestmentTransactionsResponse,
+  PortfolioSummaryResponse,
+  PortfolioRecentActivityResponse,
 } from "@/lib/types/wealth";
 import type { ApiError } from "@/lib/axios";
 
 export const INVESTMENT_PLANS_KEY = ["wealth", "investment-plans"] as const;
 export const PLAN_DETAILS_KEY = ["wealth", "plan-details"] as const;
 export const MY_INVESTMENTS_KEY = ["wealth", "my-investments"] as const;
+export const PORTFOLIO_SUMMARY_KEY = ["wealth", "portfolio-summary"] as const;
+export const PORTFOLIO_RECENT_ACTIVITY_KEY = ["wealth", "portfolio-recent-activity"] as const;
+
+export const usePortfolioSummary = () => {
+  const { isAuthenticated } = useAuthStore();
+
+  return useQuery<PortfolioSummaryResponse, ApiError>({
+    queryKey: PORTFOLIO_SUMMARY_KEY,
+    queryFn: wealthApi.getPortfolioSummary,
+    enabled: isAuthenticated,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    retry: 2,
+  });
+};
+
+export const useRecentPortfolioActivity = () => {
+  const { isAuthenticated } = useAuthStore();
+
+  return useQuery<PortfolioRecentActivityResponse, ApiError>({
+    queryKey: PORTFOLIO_RECENT_ACTIVITY_KEY,
+    queryFn: wealthApi.getRecentPortfolioActivity,
+    enabled: isAuthenticated,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    retry: 2,
+  });
+};
 
 export const useInvestmentPlans = () => {
   const { isAuthenticated } = useAuthStore();
