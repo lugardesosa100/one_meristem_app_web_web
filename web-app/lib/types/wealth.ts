@@ -527,3 +527,52 @@ export interface FixedDepositLiquidateResponse {
   data: FixedDepositLiquidateData;
   metadata: string;
 }
+
+/* ── Money Market Fund Top-Up ── */
+
+export interface MoneyMarketFundTopUpPayload {
+  fundId: string;
+  amount: number;
+}
+
+export interface MoneyMarketFundTopUpData {
+  transactionId: string;
+  fundId: string;
+  customerId: string;
+  amount: number;
+  fundAccountNo: string;
+  status: string;
+}
+
+export interface MoneyMarketFundTopUpResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: MoneyMarketFundTopUpData;
+  metadata: string;
+}
+
+/* ── Fixed Income Fund Top-Up ── */
+
+export interface FixedIncomeFundTopUpPayload {
+  fundId: string;
+  units: number;
+}
+
+export interface FixedIncomeFundTopUpData {
+  transactionId: string;
+  fundId: string;
+  customerId: string;
+  units: number;
+  amount: number;
+  fundAccountNo: string;
+  status: string;
+}
+
+export interface FixedIncomeFundTopUpResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: FixedIncomeFundTopUpData;
+  metadata: string;
+}

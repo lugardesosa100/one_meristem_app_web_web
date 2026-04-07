@@ -29,6 +29,10 @@ import type {
   InvestmentTransactionsResponse,
   PortfolioSummaryResponse,
   PortfolioRecentActivityResponse,
+  MoneyMarketFundTopUpPayload,
+  MoneyMarketFundTopUpResponse,
+  FixedIncomeFundTopUpPayload,
+  FixedIncomeFundTopUpResponse,
 } from "../types/wealth";
 
 const WEALTH_BASE_URL = process.env.NEXT_PUBLIC_WEALTH_API_BASE_URL;
@@ -181,6 +185,28 @@ export const wealthApi = {
   ): Promise<FixedIncomeFundSubscribeResponse> {
     const response = await axiosInstance.post<FixedIncomeFundSubscribeResponse>(
       "fixed-income-fund/subscribe",
+      payload,
+      { baseURL: WEALTH_BASE_URL },
+    );
+    return response.data;
+  },
+
+  async topUpMoneyMarketFund(
+    payload: MoneyMarketFundTopUpPayload,
+  ): Promise<MoneyMarketFundTopUpResponse> {
+    const response = await axiosInstance.post<MoneyMarketFundTopUpResponse>(
+      "money-market-fund/topup",
+      payload,
+      { baseURL: WEALTH_BASE_URL },
+    );
+    return response.data;
+  },
+
+  async topUpFixedIncomeFund(
+    payload: FixedIncomeFundTopUpPayload,
+  ): Promise<FixedIncomeFundTopUpResponse> {
+    const response = await axiosInstance.post<FixedIncomeFundTopUpResponse>(
+      "fixed-income-fund/topup",
       payload,
       { baseURL: WEALTH_BASE_URL },
     );

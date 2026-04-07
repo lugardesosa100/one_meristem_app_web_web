@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Eye, EyeOff } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { TransactionHistory } from "@/components/dashboard/wealth/transaction-history";
 import { OnboardingBanner } from "@/components/dashboard/onboarding-banner";
+import { CreateTargetSavingsDialog } from "@/components/dashboard/savings/create-target-savings-dialog";
 import { walletCardVariant, balanceReveal } from "@/components/dashboard/animation-variants";
 
 /* ── Mock data (will be replaced with API data) ── */
@@ -96,9 +98,10 @@ interface SavingsCardProps {
   label: string;
   balance: number;
   index: number;
+  onClick?: () => void;
 }
 
-function SavingsCard({ label, balance, index }: SavingsCardProps) {
+function SavingsCard({ label, balance, index, onClick }: SavingsCardProps) {
   const [visible, setVisible] = useState(true);
 
   return (
@@ -108,7 +111,11 @@ function SavingsCard({ label, balance, index }: SavingsCardProps) {
       animate="animate"
       whileHover="hover"
       custom={index}
-      className="rounded-2xl border border-meristem-grey-150 bg-white p-5 dark:border-dark-300 dark:bg-dark-500 lg:p-6"
+      onClick={onClick}
+      className={cn(
+        "rounded-2xl border border-meristem-grey-150 bg-white p-5 dark:border-dark-300 dark:bg-dark-500 lg:p-6",
+        onClick && "cursor-pointer"
+      )}
     >
       <p className="text-sm text-meristem-grey-500 dark:text-meristem-grey-300">
         {label}
@@ -123,7 +130,7 @@ function SavingsCard({ label, balance, index }: SavingsCardProps) {
               initial="hidden"
               animate="visible"
               exit="hidden"
-              className="text-2xl font-semibold text-meristem-grey-900 dark:text-white lg:text-3xl"
+              className="whitespace-nowrap text-xl font-semibold text-meristem-grey-900 dark:text-white md:text-lg lg:text-xl xl:text-2xl 2xl:text-3xl"
             >
               ₦ {formatBalance(balance)}
             </motion.span>
@@ -134,7 +141,7 @@ function SavingsCard({ label, balance, index }: SavingsCardProps) {
               initial="hidden"
               animate="visible"
               exit="hidden"
-              className="text-2xl font-semibold text-meristem-grey-900 dark:text-white lg:text-3xl"
+              className="whitespace-nowrap text-xl font-semibold text-meristem-grey-900 dark:text-white md:text-lg lg:text-xl xl:text-2xl 2xl:text-3xl"
             >
               ••••••••
             </motion.span>
@@ -164,6 +171,8 @@ function SavingsCard({ label, balance, index }: SavingsCardProps) {
 /* ── Main content ── */
 
 export function SavingsContent() {
+  const [targetSavingsOpen, setTargetSavingsOpen] = useState(false);
+
   return (
     <div className="space-y-6">
       {/* Onboarding Banner */}
@@ -177,6 +186,11 @@ export function SavingsContent() {
             label={account.label}
             balance={account.balance}
             index={index}
+            onClick={
+              account.id === "target"
+                ? () => setTargetSavingsOpen(true)
+                : undefined
+            }
           />
         ))}
       </div>
@@ -189,6 +203,12 @@ export function SavingsContent() {
       >
         <TransactionHistory transactions={transactionHistory} />
       </motion.div>
+
+      {/* Create Target Savings Dialog */}
+      <CreateTargetSavingsDialog
+        open={targetSavingsOpen}
+        onOpenChange={setTargetSavingsOpen}
+      />
     </div>
   );
 }

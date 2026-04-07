@@ -33,6 +33,10 @@ import type {
   InvestmentTransactionsResponse,
   PortfolioSummaryResponse,
   PortfolioRecentActivityResponse,
+  MoneyMarketFundTopUpPayload,
+  MoneyMarketFundTopUpResponse,
+  FixedIncomeFundTopUpPayload,
+  FixedIncomeFundTopUpResponse,
 } from "@/lib/types/wealth";
 import type { ApiError } from "@/lib/axios";
 
@@ -210,6 +214,26 @@ export const useFixedIncomeFundSubscribe = () => {
     FixedIncomeFundSubscribePayload
   >({
     mutationFn: wealthApi.subscribeFixedIncomeFund,
+  });
+};
+
+export const useMoneyMarketFundTopUp = () => {
+  return useMutation<
+    MoneyMarketFundTopUpResponse,
+    ApiError,
+    MoneyMarketFundTopUpPayload
+  >({
+    mutationFn: wealthApi.topUpMoneyMarketFund,
+  });
+};
+
+export const useFixedIncomeFundTopUp = () => {
+  return useMutation<
+    FixedIncomeFundTopUpResponse,
+    ApiError,
+    FixedIncomeFundTopUpPayload
+  >({
+    mutationFn: wealthApi.topUpFixedIncomeFund,
   });
 };
 
