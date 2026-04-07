@@ -46,24 +46,37 @@ function resolveStatus(status: string): "Ongoing" | "Matured" | "Pending" {
 }
 
 function formatAmount(amount: number): string {
-  return amount.toLocaleString("en-US", {
+  return (amount ?? 0).toLocaleString("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
 }
 
+function mapCurrency(currencyId?: string): string {
+  switch (currencyId?.toUpperCase()) {
+    case "NGN": return "₦";
+    case "USD": return "$";
+    case "GBP": return "£";
+    case "EUR": return "€";
+    default: return "₦";
+  }
+}
+
 function mapInvestments(items: MyInvestmentItem[]): Investment[] {
-  const total = items.reduce((sum, i) => sum + i.investmentAmount, 0);
-  return items.map((item) => ({
-    id: item.placementId,
-    fundName: item.productDescription,
-    status: resolveStatus(item.status),
-    amount: formatAmount(item.investmentAmount),
-    currency: "₦",
-    portfolioWeight: total > 0
-      ? `${((item.investmentAmount / total) * 100).toFixed(2)}%`
-      : "0%",
-  }));
+  const total = items.reduce((sum, i) => sum + (i.investmentAmount ?? i.amount ?? 0), 0);
+  return items.map((item) => {
+    const amt = item.investmentAmount ?? item.amount ?? 0;
+    return {
+      id: item.placementId,
+      fundName: item.productDescription ?? item.name ?? "",
+      status: resolveStatus(item.status),
+      amount: formatAmount(amt),
+      currency: mapCurrency(item.currencyId),
+      portfolioWeight: total > 0
+        ? `${((amt / total) * 100).toFixed(2)}%`
+        : "0%",
+    };
+  });
 }
 
 export function MyInvestments({

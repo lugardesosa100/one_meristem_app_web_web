@@ -14,6 +14,7 @@ import {
 import { SubsidiaryCard } from "@/components/dashboard/subsidiary-card";
 import { SecurityPinModal } from "@/components/dashboard/security-pin-modal";
 import { SubsidiaryInfoModal } from "@/components/dashboard/subsidiary-info-modal";
+import { useOnboardProduct } from "@/hooks/use-auth";
 import {
   contentFadeIn,
   staggerChildren,
@@ -54,14 +55,20 @@ const subsidiaries = [
     bgColor: "#FBB255",
   },
   {
-    title: "Finance & Loans",
+    title: "Lifestyle Solutions",
     description:
-      "Access financing solutions and loan options designed to support personal and business funding needs.",
+      "Get more done with solutions built to cater to your daily living",
     href: "#",
     icon: <FinanceIcon size={28} color="#003DA5" />,
     bgColor: "#003DA5",
   },
 ];
+
+const SUBSIDIARY_ID_MAP: Record<string, string> = {
+  "/msbl": "1",
+  "/mwml": "2",
+  "/trustees": "3",
+};
 
 type Tab = "all" | "my";
 
@@ -70,6 +77,7 @@ export function SubsidiariesContent() {
   const [pinModalOpen, setPinModalOpen] = useState(false);
   const [infoModalOpen, setInfoModalOpen] = useState(false);
   const [targetHref, setTargetHref] = useState("");
+  const { mutate: onboardProduct } = useOnboardProduct();
 
   function handleNavigate(href: string) {
     if (href === "#") return;
@@ -78,6 +86,10 @@ export function SubsidiariesContent() {
   }
 
   function handlePinSuccess() {
+    const subsidiaryId = SUBSIDIARY_ID_MAP[targetHref];
+    if (subsidiaryId) {
+      onboardProduct(subsidiaryId);
+    }
     setInfoModalOpen(true);
   }
 

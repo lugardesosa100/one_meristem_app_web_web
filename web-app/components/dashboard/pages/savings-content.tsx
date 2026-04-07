@@ -1,0 +1,194 @@
+"use client";
+
+import { useState } from "react";
+import { motion, AnimatePresence } from "motion/react";
+import { Eye, EyeOff } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { TransactionHistory } from "@/components/dashboard/wealth/transaction-history";
+import { OnboardingBanner } from "@/components/dashboard/onboarding-banner";
+import { walletCardVariant, balanceReveal } from "@/components/dashboard/animation-variants";
+
+/* ── Mock data (will be replaced with API data) ── */
+
+const savingsAccounts = [
+  {
+    id: "flexible",
+    label: "Flexible Savings",
+    balance: 200000983.24,
+  },
+  {
+    id: "target",
+    label: "Target Savings",
+    balance: 200000983.24,
+  },
+  {
+    id: "group",
+    label: "Group Savings",
+    balance: 200000983.24,
+  },
+];
+
+const transactionHistory = [
+  {
+    id: "1",
+    date: "August 26, 2025",
+    time: "3:24 AM",
+    description: "Q3, 2025 Dividend Reinvestment",
+    amount: "2,000.90",
+    currency: "₦",
+    status: "Failed" as const,
+    type: "credit" as const,
+  },
+  {
+    id: "2",
+    date: "July 10, 2025",
+    time: "3:24 AM",
+    description: "Sold 8,020 units @ 1.44",
+    amount: "15,900.45",
+    currency: "₦",
+    status: "Successful" as const,
+    type: "debit" as const,
+  },
+  {
+    id: "3",
+    date: "July 1, 2025",
+    time: "3:24 AM",
+    description: "Bought 3,000 units @ 2.90",
+    amount: "20,200.89",
+    currency: "₦",
+    status: "Successful" as const,
+    type: "credit" as const,
+  },
+  {
+    id: "4",
+    date: "June 30, 2025",
+    time: "3:24 AM",
+    description: "Q2, 2025 Dividend Reinvestment",
+    amount: "280,549.01",
+    currency: "₦",
+    status: "Failed" as const,
+    type: "credit" as const,
+  },
+  {
+    id: "5",
+    date: "June 12, 2025",
+    time: "3:24 AM",
+    description: "Q2, 2025 Dividend Reinvestment",
+    amount: "280,549.01",
+    currency: "₦",
+    status: "Pending" as const,
+    type: "credit" as const,
+  },
+];
+
+/* ── Helpers ── */
+
+function formatBalance(amount: number) {
+  return new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
+/* ── Savings balance card ── */
+
+interface SavingsCardProps {
+  label: string;
+  balance: number;
+  index: number;
+}
+
+function SavingsCard({ label, balance, index }: SavingsCardProps) {
+  const [visible, setVisible] = useState(true);
+
+  return (
+    <motion.div
+      variants={walletCardVariant}
+      initial="initial"
+      animate="animate"
+      whileHover="hover"
+      custom={index}
+      className="rounded-2xl border border-meristem-grey-150 bg-white p-5 dark:border-dark-300 dark:bg-dark-500 lg:p-6"
+    >
+      <p className="text-sm text-meristem-grey-500 dark:text-meristem-grey-300">
+        {label}
+      </p>
+
+      <div className="mt-3 flex items-center gap-3">
+        <AnimatePresence mode="wait">
+          {visible ? (
+            <motion.span
+              key="visible"
+              variants={balanceReveal}
+              initial="hidden"
+              animate="visible"
+              exit="hidden"
+              className="text-2xl font-semibold text-meristem-grey-900 dark:text-white lg:text-3xl"
+            >
+              ₦ {formatBalance(balance)}
+            </motion.span>
+          ) : (
+            <motion.span
+              key="hidden"
+              variants={balanceReveal}
+              initial="hidden"
+              animate="visible"
+              exit="hidden"
+              className="text-2xl font-semibold text-meristem-grey-900 dark:text-white lg:text-3xl"
+            >
+              ••••••••
+            </motion.span>
+          )}
+        </AnimatePresence>
+
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 text-meristem-grey-400 hover:text-meristem-grey-600 dark:text-meristem-grey-500 dark:hover:text-meristem-grey-300"
+          onClick={() => setVisible((v) => !v)}
+        >
+          {visible ? (
+            <Eye className="h-5 w-5" />
+          ) : (
+            <EyeOff className="h-5 w-5" />
+          )}
+          <span className="sr-only">
+            {visible ? "Hide balance" : "Show balance"}
+          </span>
+        </Button>
+      </div>
+    </motion.div>
+  );
+}
+
+/* ── Main content ── */
+
+export function SavingsContent() {
+  return (
+    <div className="space-y-6">
+      {/* Onboarding Banner */}
+      <OnboardingBanner />
+
+      {/* Savings Cards - 3 across on desktop, stacked on mobile */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        {savingsAccounts.map((account, index) => (
+          <SavingsCard
+            key={account.id}
+            label={account.label}
+            balance={account.balance}
+            index={index}
+          />
+        ))}
+      </div>
+
+      {/* Transaction History */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.2 }}
+      >
+        <TransactionHistory transactions={transactionHistory} />
+      </motion.div>
+    </div>
+  );
+}

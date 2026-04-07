@@ -33,6 +33,7 @@ import {
   VerifyOtpResponse,
   VerifyPinPayload,
   VerifyPinResponse,
+  OnboardProductResponse,
 } from "@/lib/api/auth";
 import { MessageMedium, OtpType } from "@/lib/enums";
 import { useAuthStore } from "@/store";
@@ -408,6 +409,16 @@ export const useVerifyPin = (): UseMutationResult<
       const apiError = handleApiError(error);
       toast.error(apiError.message);
     },
+  });
+};
+
+export const useOnboardProduct = (): UseMutationResult<
+  OnboardProductResponse,
+  ApiError,
+  string
+> => {
+  return useMutation<OnboardProductResponse, ApiError, string>({
+    mutationFn: authApi.onboardProduct,
   });
 };
 

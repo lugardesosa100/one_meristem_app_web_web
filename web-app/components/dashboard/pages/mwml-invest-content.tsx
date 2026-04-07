@@ -17,7 +17,7 @@ import type { MwmlProductInfoDetail } from "@/data/mwml-product-info";
 import { useInvestmentPlans, usePlanDetails, useMyInvestments, useInvestmentDetail, PLAN_DETAILS_KEY } from "@/hooks/use-wealth";
 import { wealthApi } from "@/lib/api/wealth";
 import type { InvestmentPlan } from "@/lib/types/wealth";
-import { resolveProductType, type InvestmentProductType } from "@/lib/enums";
+import { resolveProductType, resolvePlanProductType, type InvestmentProductType } from "@/lib/enums";
 import { toast } from "sonner";
 import {
   contentFadeIn,
@@ -132,7 +132,7 @@ export function MWMLInvestContent() {
       const pType = resolveProductType(product.slug);
       if (pType) {
         for (const plan of product.plans) {
-          map.set(plan.slug, pType);
+          map.set(plan.slug, resolvePlanProductType(plan.slug, pType));
         }
       }
     }

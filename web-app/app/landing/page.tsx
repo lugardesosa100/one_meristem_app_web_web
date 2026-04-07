@@ -45,9 +45,9 @@ const subsidiaries = [
     bgColor: "#FBB255",
   },
   {
-    title: "Finance & Loans",
+    title: "Lifestyle Solutions",
     description:
-      "Access financing solutions and loan options designed to support personal and business funding needs.",
+      "Get more done with solutions built to cater to your daily living",
     href: "#",
     icon: <FinanceIcon size={28} color="#003DA5" />,
     bgColor: "#003DA5",

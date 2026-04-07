@@ -10,6 +10,8 @@ export enum InvestmentProductType {
   FIXED_DEPOSIT = "FIXED_DEPOSIT",
   DISCOUNTED_INSTRUMENT = "DISCOUNTED_INSTRUMENT",
   MUTUAL_FUND = "MUTUAL_FUND",
+  EQUITY_MARKET_FUND = "EQUITY_MARKET_FUND",
+  FIXED_INCOME_FUND = "FIXED_INCOME_FUND",
   ETHICAL_EARNINGS = "ETHICAL_EARNINGS",
   REAL_ESTATE = "REAL_ESTATE",
 }
@@ -33,9 +35,31 @@ export function resolveProductType(
   return SLUG_TO_TYPE[slug];
 }
 
+/** Map plan-level slugs to a more specific product type when needed */
+const PLAN_SLUG_TO_TYPE: Record<string, InvestmentProductType> = {
+  "equity-market-fund": InvestmentProductType.EQUITY_MARKET_FUND,
+  "meristem-equity-market-fund": InvestmentProductType.EQUITY_MARKET_FUND,
+  "fixed-income-fund": InvestmentProductType.FIXED_INCOME_FUND,
+  "meristem-fixed-income-fund": InvestmentProductType.FIXED_INCOME_FUND,
+};
+
+/**
+ * Resolve a plan-level product type override.
+ * If the plan slug has a specific mapping, use it;
+ * otherwise fall back to the parent product type.
+ */
+export function resolvePlanProductType(
+  planSlug: string,
+  parentType: InvestmentProductType,
+): InvestmentProductType {
+  return PLAN_SLUG_TO_TYPE[planSlug] ?? parentType;
+}
+
 /** Product types that currently have preview + create API integration */
 export const INTEGRATED_PRODUCT_TYPES = new Set<InvestmentProductType>([
   InvestmentProductType.FIXED_DEPOSIT,
   InvestmentProductType.ETHICAL_EARNINGS,
   InvestmentProductType.MUTUAL_FUND,
+  InvestmentProductType.EQUITY_MARKET_FUND,
+  InvestmentProductType.FIXED_INCOME_FUND,
 ]);

@@ -16,6 +16,14 @@ import type {
   MoneyMarketFundPreviewResponse,
   MoneyMarketFundSubscribePayload,
   MoneyMarketFundSubscribeResponse,
+  EquityMarketFundPreviewPayload,
+  EquityMarketFundPreviewResponse,
+  EquityMarketFundSubscribePayload,
+  EquityMarketFundSubscribeResponse,
+  FixedIncomeFundPreviewPayload,
+  FixedIncomeFundPreviewResponse,
+  FixedIncomeFundSubscribePayload,
+  FixedIncomeFundSubscribeResponse,
   MyInvestmentsResponse,
   InvestmentDetailResponse,
   InvestmentTransactionsResponse,
@@ -111,6 +119,50 @@ export const wealthApi = {
   ): Promise<MoneyMarketFundSubscribeResponse> {
     const response = await axiosInstance.post<MoneyMarketFundSubscribeResponse>(
       "money-market-fund/subscribe",
+      payload,
+      { baseURL: WEALTH_BASE_URL },
+    );
+    return response.data;
+  },
+
+  async previewEquityMarketFund(
+    payload: EquityMarketFundPreviewPayload,
+  ): Promise<EquityMarketFundPreviewResponse> {
+    const response = await axiosInstance.post<EquityMarketFundPreviewResponse>(
+      "equity-market-fund/preview",
+      payload,
+      { baseURL: WEALTH_BASE_URL },
+    );
+    return response.data;
+  },
+
+  async subscribeEquityMarketFund(
+    payload: EquityMarketFundSubscribePayload,
+  ): Promise<EquityMarketFundSubscribeResponse> {
+    const response = await axiosInstance.post<EquityMarketFundSubscribeResponse>(
+      "equity-market-fund/subscribe",
+      payload,
+      { baseURL: WEALTH_BASE_URL },
+    );
+    return response.data;
+  },
+
+  async previewFixedIncomeFund(
+    payload: FixedIncomeFundPreviewPayload,
+  ): Promise<FixedIncomeFundPreviewResponse> {
+    const response = await axiosInstance.post<FixedIncomeFundPreviewResponse>(
+      "fixed-income-fund/preview",
+      payload,
+      { baseURL: WEALTH_BASE_URL },
+    );
+    return response.data;
+  },
+
+  async subscribeFixedIncomeFund(
+    payload: FixedIncomeFundSubscribePayload,
+  ): Promise<FixedIncomeFundSubscribeResponse> {
+    const response = await axiosInstance.post<FixedIncomeFundSubscribeResponse>(
+      "fixed-income-fund/subscribe",
       payload,
       { baseURL: WEALTH_BASE_URL },
     );

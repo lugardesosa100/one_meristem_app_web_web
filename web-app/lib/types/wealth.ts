@@ -245,24 +245,30 @@ export interface MyInvestmentActions {
 }
 
 export interface MyInvestmentItem {
-  fundId: string;
-  interestRate: number;
-  investmentAdditionAmount: number;
-  investmentAmount: number;
-  isClosedYesNo: string;
-  lastAccruedDate: string;
-  maturityDate: string;
-  maturityMandate: string;
+  type?: string;
+  fundId?: string;
+  interestRate?: number;
+  investmentAdditionAmount?: number;
+  /** Detail endpoint uses investmentAmount; list endpoint uses amount */
+  investmentAmount?: number;
+  amount?: number;
+  isClosedYesNo?: string;
+  lastAccruedDate?: string;
+  maturityDate?: string;
+  maturityMandate?: string;
   placementId: string;
-  preLiquidationPenaltyRate: number;
-  productDescription: string;
-  productId: string;
-  rolloverSequence: number;
+  preLiquidationPenaltyRate?: number;
+  /** Detail endpoint uses productDescription; list endpoint uses name */
+  productDescription?: string;
+  name?: string;
+  productId?: string;
+  currencyId?: string;
+  rolloverSequence?: number;
   status: string;
-  tenorDays: number;
-  totalInterestPaidAmount: number;
-  totalTaxPaidAmount: number;
-  actions: MyInvestmentActions;
+  tenorDays?: number;
+  totalInterestPaidAmount?: number;
+  totalTaxPaidAmount?: number;
+  actions?: MyInvestmentActions;
 }
 
 export interface MyInvestmentsResponse {
@@ -346,6 +352,114 @@ export interface InvestmentTransactionsResponse {
   status: string;
   message: string;
   data: InvestmentTransaction[];
+  metadata: string;
+}
+
+/* ── Equity Market Fund Preview ── */
+
+export interface EquityMarketFundPreviewPayload {
+  fundId: string;
+  units: number;
+}
+
+export interface EquityMarketFundPreviewData {
+  fundId: string;
+  units: number;
+  amount: number;
+  startDate: string;
+  processingFee: number;
+  riskLevel: string;
+  returnsType: string;
+  bid: number;
+  offer: number;
+  minimumUnits: number;
+  investmentDenomination: string;
+}
+
+export interface EquityMarketFundPreviewResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: EquityMarketFundPreviewData;
+  metadata: string;
+}
+
+/* ── Equity Market Fund Subscribe ── */
+
+export interface EquityMarketFundSubscribePayload {
+  fundId: string;
+  units: number;
+}
+
+export interface EquityMarketFundSubscribeData {
+  transactionId: string;
+  fundId: string;
+  customerId: string;
+  units: number;
+  amount: number;
+  fundAccountNo: string;
+  status: string;
+}
+
+export interface EquityMarketFundSubscribeResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: EquityMarketFundSubscribeData;
+  metadata: string;
+}
+
+/* ── Fixed Income Fund Preview ── */
+
+export interface FixedIncomeFundPreviewPayload {
+  fundId: string;
+  units: number;
+}
+
+export interface FixedIncomeFundPreviewData {
+  fundId: string;
+  units: number;
+  amount: number;
+  startDate: string;
+  processingFee: number;
+  riskLevel: string;
+  returnsType: string;
+  bid: number;
+  offer: number;
+  minimumUnits: number;
+  investmentDenomination: string;
+}
+
+export interface FixedIncomeFundPreviewResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: FixedIncomeFundPreviewData;
+  metadata: string;
+}
+
+/* ── Fixed Income Fund Subscribe ── */
+
+export interface FixedIncomeFundSubscribePayload {
+  fundId: string;
+  units: number;
+}
+
+export interface FixedIncomeFundSubscribeData {
+  transactionId: string;
+  fundId: string;
+  customerId: string;
+  units: number;
+  amount: number;
+  fundAccountNo: string;
+  status: string;
+}
+
+export interface FixedIncomeFundSubscribeResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: FixedIncomeFundSubscribeData;
   metadata: string;
 }
 

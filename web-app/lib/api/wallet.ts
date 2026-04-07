@@ -16,7 +16,7 @@ export const walletApi = {
       baseURL: WALLET_BASE_URL,
       headers: {
         ...(middlewareCustomerId && {
-          CUSTOMER_ID: middlewareCustomerId,
+          "X-MERISTEM-CUSTOMER-ID": middlewareCustomerId,
         }),
       },
     });
@@ -35,8 +35,9 @@ export const walletApi = {
         baseURL: WALLET_BASE_URL,
         headers: {
           ...(middlewareCustomerId && {
-            CUSTOMER_ID: middlewareCustomerId,
+            "X-MERISTEM-CUSTOMER-ID": middlewareCustomerId,
           }),
+          "X-MERISTEM-WALLET-ID": walletId,
         },
       }
     );

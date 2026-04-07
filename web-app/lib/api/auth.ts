@@ -1,5 +1,5 @@
 import { axiosInstance } from "../axios";
-import { MessageMedium, OtpType, PasswordSetType } from "../enums";
+import { MessageMedium, OtpType, PasswordSetType, VerificationType } from "../enums";
 import { TokenManager } from "../token-manager";
 
 export interface BvnQueryPayload {
@@ -279,8 +279,9 @@ export interface OccupationsResponse {
 }
 
 export interface SmileIDKycPayload {
+  verificationType: VerificationType;
   bvn: string;
-  investmentRequirementId: number;
+  // investmentRequirementId: number;
   secondary?: boolean;
   existingUser?: boolean;
   images: { image: string; imageTypeId: number }[];
@@ -328,6 +329,11 @@ export interface DataSharingResponse {
     success: boolean;
   };
   metadata: Record<string, unknown>;
+}
+
+export interface OnboardProductResponse {
+  message: string;
+  success: boolean;
 }
 
 export const authApi = {
@@ -777,6 +783,20 @@ export const authApi = {
       data: payload,
       headers: { "Content-Type": "application/json" },
     });
+
+    return response.data.data;
+  },
+
+  async onboardProduct(subsidiaryId: string): Promise<OnboardProductResponse> {
+    const response = await axiosInstance.post<{ data: OnboardProductResponse }>(
+      "users/base/onboard-product",
+      undefined,
+      {
+        headers: {
+          "X-MERISTEM-SUBSIDIARY-ID": subsidiaryId,
+        },
+      }
+    );
 
     return response.data.data;
   },

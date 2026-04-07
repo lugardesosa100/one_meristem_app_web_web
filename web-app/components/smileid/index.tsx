@@ -4,6 +4,7 @@ import React, { useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { Spinner } from "@/components/ui/spinner";
 import { useSmileIDKyc } from "@/hooks/use-auth";
+import { VerificationType } from "@/lib/enums";
 
 interface SmileIDComponentProps {
   bvn: string;
@@ -30,8 +31,9 @@ function SmileIDComponentInner({ bvn, onJobCreated, onError, existingUser, secon
 
       currentSubmitKyc(
         {
+          verificationType: VerificationType.SIGN_UP,
           bvn: currentBvn,
-          investmentRequirementId: 1,
+          // investmentRequirementId: 1,
           ...(currentExistingUser ? { existingUser: true } : {}),
           ...(currentSecondary ? { secondary: true } : {}),
           images: images.map((img: { image_type_id: number; image: string }) => ({

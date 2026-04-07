@@ -20,6 +20,14 @@ import type {
   MoneyMarketFundPreviewResponse,
   MoneyMarketFundSubscribePayload,
   MoneyMarketFundSubscribeResponse,
+  EquityMarketFundPreviewPayload,
+  EquityMarketFundPreviewResponse,
+  EquityMarketFundSubscribePayload,
+  EquityMarketFundSubscribeResponse,
+  FixedIncomeFundPreviewPayload,
+  FixedIncomeFundPreviewResponse,
+  FixedIncomeFundSubscribePayload,
+  FixedIncomeFundSubscribeResponse,
   MyInvestmentsResponse,
   InvestmentDetailResponse,
   InvestmentTransactionsResponse,
@@ -132,6 +140,46 @@ export const useMoneyMarketFundSubscribe = () => {
     MoneyMarketFundSubscribePayload
   >({
     mutationFn: wealthApi.subscribeMoneyMarketFund,
+  });
+};
+
+export const useEquityMarketFundPreview = () => {
+  return useMutation<
+    EquityMarketFundPreviewResponse,
+    ApiError,
+    EquityMarketFundPreviewPayload
+  >({
+    mutationFn: wealthApi.previewEquityMarketFund,
+  });
+};
+
+export const useEquityMarketFundSubscribe = () => {
+  return useMutation<
+    EquityMarketFundSubscribeResponse,
+    ApiError,
+    EquityMarketFundSubscribePayload
+  >({
+    mutationFn: wealthApi.subscribeEquityMarketFund,
+  });
+};
+
+export const useFixedIncomeFundPreview = () => {
+  return useMutation<
+    FixedIncomeFundPreviewResponse,
+    ApiError,
+    FixedIncomeFundPreviewPayload
+  >({
+    mutationFn: wealthApi.previewFixedIncomeFund,
+  });
+};
+
+export const useFixedIncomeFundSubscribe = () => {
+  return useMutation<
+    FixedIncomeFundSubscribeResponse,
+    ApiError,
+    FixedIncomeFundSubscribePayload
+  >({
+    mutationFn: wealthApi.subscribeFixedIncomeFund,
   });
 };
 

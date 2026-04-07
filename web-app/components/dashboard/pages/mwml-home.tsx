@@ -11,6 +11,7 @@ import { WealthActionButton } from "@/components/dashboard/wealth/wealth-action-
 import { TransactionHistory } from "@/components/dashboard/wealth/transaction-history";
 import { InvestmentsSideDialog } from "@/components/dashboard/wealth/investments-side-dialog";
 import { MwmlSubscribedPlanSheet } from "@/components/dashboard/mwml-subscribed-plan-sheet";
+import { MwmlAutoInvestDialog } from "@/components/dashboard/mwml-auto-invest-dialog";
 import { useMyInvestments, useInvestmentDetail } from "@/hooks/use-wealth";
 import type { WealthChartDataByPeriod } from "@/components/dashboard/wealth/wealth-portfolio-card";
 
@@ -155,6 +156,7 @@ export function MWMLHomeContent() {
   const [investmentsOpen, setInvestmentsOpen] = useState(false);
   const [selectedPlacementId, setSelectedPlacementId] = useState<string | null>(null);
   const [detailSheetOpen, setDetailSheetOpen] = useState(false);
+  const [autoInvestOpen, setAutoInvestOpen] = useState(false);
   const { data: investmentsResponse, isLoading: investmentsLoading } = useMyInvestments();
   const { data: detailResponse, isLoading: detailLoading } = useInvestmentDetail(
     detailSheetOpen ? selectedPlacementId : null,
@@ -166,7 +168,7 @@ export function MWMLHomeContent() {
   };
 
   const handleAutoInvest = () => {
-    console.log("Auto-invest clicked");
+    setAutoInvestOpen(true);
   };
 
   const handleFundHistory = () => {
@@ -314,6 +316,12 @@ export function MWMLHomeContent() {
         onOpenChange={setDetailSheetOpen}
         detail={detailResponse?.data ?? null}
         isLoading={detailLoading}
+      />
+
+      {/* AutoInvest Dialog */}
+      <MwmlAutoInvestDialog
+        open={autoInvestOpen}
+        onOpenChange={setAutoInvestOpen}
       />
     </div>
   );
