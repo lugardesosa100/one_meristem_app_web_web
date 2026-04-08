@@ -288,6 +288,8 @@ export interface MyInvestmentActions {
   penaltyOnEarlyWithdrawal: boolean;
   penaltyOnInterest: boolean;
   fundWithOtherInvestments: boolean;
+  showInterestEarning: boolean;
+  showInvestmentDetails: boolean;
 }
 
 export interface MyInvestmentItem {
@@ -525,6 +527,27 @@ export interface FixedDepositLiquidateResponse {
   status: string;
   message: string;
   data: FixedDepositLiquidateData;
+  metadata: string;
+}
+
+/* ── Fund Earnings History ── */
+
+export interface FundEarningsItem {
+  date: string;
+  interest: number;
+}
+
+export interface FundEarningsData {
+  fundId: string;
+  fundDescription: string;
+  earnings: FundEarningsItem[];
+}
+
+export interface FundEarningsResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: FundEarningsData;
   metadata: string;
 }
 

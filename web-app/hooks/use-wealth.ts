@@ -37,6 +37,7 @@ import type {
   MoneyMarketFundTopUpResponse,
   FixedIncomeFundTopUpPayload,
   FixedIncomeFundTopUpResponse,
+  FundEarningsResponse,
 } from "@/lib/types/wealth";
 import type { ApiError } from "@/lib/axios";
 
@@ -234,6 +235,21 @@ export const useFixedIncomeFundTopUp = () => {
     FixedIncomeFundTopUpPayload
   >({
     mutationFn: wealthApi.topUpFixedIncomeFund,
+  });
+};
+
+export const FUND_EARNINGS_KEY = ["wealth", "fund-earnings"] as const;
+
+export const useFundEarnings = (placementId: string | null) => {
+  const { isAuthenticated } = useAuthStore();
+
+  return useQuery<FundEarningsResponse, ApiError>({
+    queryKey: [...FUND_EARNINGS_KEY, placementId],
+    queryFn: () => wealthApi.getFundEarnings(placementId!),
+    enabled: isAuthenticated && !!placementId,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    retry: 2,
   });
 };
 

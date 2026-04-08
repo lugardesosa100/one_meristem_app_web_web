@@ -33,6 +33,7 @@ import type {
   MoneyMarketFundTopUpResponse,
   FixedIncomeFundTopUpPayload,
   FixedIncomeFundTopUpResponse,
+  FundEarningsResponse,
 } from "../types/wealth";
 
 const WEALTH_BASE_URL = process.env.NEXT_PUBLIC_WEALTH_API_BASE_URL;
@@ -208,6 +209,14 @@ export const wealthApi = {
     const response = await axiosInstance.post<FixedIncomeFundTopUpResponse>(
       "fixed-income-fund/topup",
       payload,
+      { baseURL: WEALTH_BASE_URL },
+    );
+    return response.data;
+  },
+
+  async getFundEarnings(placementId: string): Promise<FundEarningsResponse> {
+    const response = await axiosInstance.get<FundEarningsResponse>(
+      `investments/fund-earnings/${encodeURIComponent(placementId)}`,
       { baseURL: WEALTH_BASE_URL },
     );
     return response.data;
