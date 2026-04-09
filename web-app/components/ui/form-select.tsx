@@ -39,7 +39,7 @@ export function FormSelect({
   return (
     <Select value={value} onValueChange={onValueChange} disabled={disabled || isLoading}>
       <SelectTrigger
-        className={cn("h-12 w-full", className)}
+        className={cn("w-full", className)}
         aria-invalid={ariaInvalid}
       >
         {isLoading ? (

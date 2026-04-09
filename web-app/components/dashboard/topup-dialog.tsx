@@ -141,8 +141,13 @@ export function TopupDialog({
     handleOpenChange(false);
   }, [onSuccessOkay, handleOpenChange]);
 
-  // Allow parent to drive into success state
-  const currentPhase = showSuccess ? "success" : isSubmitting ? "submitting" : phase;
+  const currentPhase = showSuccess
+    ? "success"
+    : isSubmitting || phase === "submitting"
+      ? isSubmitting
+        ? "submitting"
+        : "preview"
+      : phase;
 
   const rows = useMemo(() => previewRows(amountNumber), [previewRows, amountNumber]);
 
@@ -150,7 +155,7 @@ export function TopupDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="gap-0 rounded-2xl border-0 p-6 sm:max-w-[400px]"
+        className="gap-0 rounded-2xl border-0 p-6 sm:max-w-[480px]"
       >
         <DialogPrimitive.Title className="sr-only">
           {title}

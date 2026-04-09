@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, ChevronDown, X } from "lucide-react";
 import { format } from "date-fns";
 import {
   SideDialog,
@@ -12,6 +12,8 @@ import {
   SideDialogBody,
   SideDialogFooter,
 } from "@/components/ui/side-dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FormSelect } from "@/components/ui/form-select";
@@ -22,18 +24,23 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { CautionIcon } from "@/components/svgs";
+import { PreviewSavings } from "./preview-savings";
+import { SuccessView } from "@/components/dashboard/success-view";
 
 /* ── Constants ── */
 
 const CATEGORIES = [
-  { id: "rent", name: "Rent" },
-  { id: "vacation", name: "Vacation" },
-  { id: "education", name: "Education" },
-  { id: "emergency", name: "Emergency Fund" },
-  { id: "wedding", name: "Wedding" },
-  { id: "gadget", name: "Gadget" },
-  { id: "detty-december", name: "Detty December" },
-  { id: "other", name: "Other" },
+  { id: "house", name: "House", emoji: "🏠" },
+  { id: "school", name: "School", emoji: "🎓" },
+  { id: "car", name: "Car", emoji: "🏎️" },
+  { id: "birthday", name: "Birthday", emoji: "🎂" },
+  { id: "gadgets", name: "Gadgets", emoji: "💻" },
+  { id: "medical", name: "Medical", emoji: "🏥" },
+  { id: "vacation", name: "Vacation", emoji: "✈️" },
+  { id: "emergency", name: "Emergency", emoji: "💼" },
+  { id: "wedding", name: "Wedding", emoji: "💒" },
+  { id: "others", name: "Others", emoji: "🎯" },
 ];
 
 const DAYS_OF_WEEK = [
@@ -68,6 +75,8 @@ const FUNDING_METHODS = [
   { id: "bank-transfer", name: "Bank Transfer" },
 ];
 
+import type { TargetSavingsPlan } from "@/data/target-savings-mock-data";
+
 type Frequency = "Daily" | "Weekly" | "Monthly";
 const FREQUENCIES: Frequency[] = ["Daily", "Weekly", "Monthly"];
 
@@ -76,6 +85,7 @@ const FREQUENCIES: Frequency[] = ["Daily", "Weekly", "Monthly"];
 interface CreateTargetSavingsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  editPlan?: TargetSavingsPlan | null;
 }
 
 /* ── Component ── */
@@ -83,15 +93,25 @@ interface CreateTargetSavingsDialogProps {
 export function CreateTargetSavingsDialog({
   open,
   onOpenChange,
+  editPlan,
 }: CreateTargetSavingsDialogProps) {
-  const [category, setCategory] = useState("");
-  const [targetAmount, setTargetAmount] = useState("");
-  const [frequency, setFrequency] = useState<Frequency>("Monthly");
+  const isEditMode = !!editPlan;
+
+  // Derive initial values from editPlan
+  const initialCategory = editPlan
+    ? CATEGORIES.find((c) => editPlan.name.toLowerCase().includes(c.name.toLowerCase()))?.id ?? ""
+    : "";
+
+  const [category, setCategory] = useState(initialCategory);
+  const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+  const [targetAmount, setTargetAmount] = useState(editPlan ? String(editPlan.targetAmount) : "");
+  const [frequency, setFrequency] = useState<Frequency>(editPlan ? (editPlan.frequency as Frequency) : "Monthly");
   const [dayOfWeek, setDayOfWeek] = useState("");
   const [preferredTime, setPreferredTime] = useState("");
   const [startDate, setStartDate] = useState<Date | undefined>();
   const [endDate, setEndDate] = useState<Date | undefined>();
   const [fundingMethod, setFundingMethod] = useState("");
+  const [phase, setPhase] = useState<"form" | "preview" | "success">("form");
 
   const savingsBreakdown = useMemo(() => {
     const amount = parseFloat(targetAmount.replace(/,/g, ""));
@@ -133,18 +153,31 @@ export function CreateTargetSavingsDialog({
       maximumFractionDigits: 2,
     }).format(value);
 
+  const formatWithCommas = (value: string) => {
+    const [integer, decimal] = value.split(".");
+    const formatted = integer.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return decimal !== undefined ? `${formatted}.${decimal}` : formatted;
+  };
+
   const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value.replace(/[^0-9.]/g, "");
-    setTargetAmount(raw);
+    const parts = raw.split(".");
+    const sanitized = parts.length > 2 ? `${parts[0]}.${parts.slice(1).join("")}` : raw;
+    setTargetAmount(sanitized);
   };
 
   return (
-    <SideDialog open={open} onOpenChange={onOpenChange}>
+    <>
+    <SideDialog open={open} onOpenChange={(v) => { if (!v) setPhase("form"); onOpenChange(v); }}>
       <SideDialogContent className="sm:max-w-[484px]">
+        {phase === "form" ? (
+          <>
         <SideDialogHeader>
-          <SideDialogTitle>Create a Plan</SideDialogTitle>
+          <SideDialogTitle>{isEditMode ? "Edit Savings Plan" : "Create a Plan"}</SideDialogTitle>
           <SideDialogDescription>
-            Setup a target savings goal e.g Rent, or Detty December
+            {isEditMode
+              ? "Update your target savings goal"
+              : "Setup a target savings goal e.g Rent, or Detty December"}
           </SideDialogDescription>
         </SideDialogHeader>
 
@@ -154,13 +187,24 @@ export function CreateTargetSavingsDialog({
             <Label className="text-xs font-normal text-meristem-grey-400 dark:text-meristem-grey-300">
               What are you saving for?
             </Label>
-            <FormSelect
-              value={category}
-              onValueChange={setCategory}
-              options={CATEGORIES}
-              placeholder="Select a Category"
-              className="h-12"
-            />
+            <button
+              type="button"
+              onClick={() => setCategoryModalOpen(true)}
+              className={cn(
+                "flex h-12 w-full items-center justify-between rounded-md border border-neutral-350 bg-neutral-50 px-3 text-sm shadow-xs transition-colors dark:border-dark-300 dark:bg-dark-650",
+                category
+                  ? "text-meristem-grey-600 dark:text-dark-100"
+                  : "text-meristem-grey-300 dark:text-meristem-grey-300",
+              )}
+            >
+              {category
+                ? (() => {
+                    const cat = CATEGORIES.find((c) => c.id === category);
+                    return cat ? `${cat.emoji}  ${cat.name}` : "Select a Category";
+                  })()
+                : "Select a Category"}
+              <ChevronDown className="h-4 w-4 text-meristem-grey-400" />
+            </button>
           </div>
 
           {/* Target Amount */}
@@ -172,7 +216,7 @@ export function CreateTargetSavingsDialog({
               type="text"
               inputMode="decimal"
               placeholder="₦ 50,000"
-              value={targetAmount}
+              value={targetAmount ? formatWithCommas(targetAmount) : ""}
               onChange={handleAmountChange}
               className="h-12"
             />
@@ -183,16 +227,16 @@ export function CreateTargetSavingsDialog({
             <Label className="text-xs font-normal text-meristem-grey-400 dark:text-meristem-grey-300">
               Preferred Frequency
             </Label>
-            <div className="inline-flex w-full rounded-lg border border-meristem-grey-75 bg-meristem-grey-75 p-1 dark:border-dark-500 dark:bg-dark-600">
+            <div className="inline-flex w-full rounded-xl border border-meristem-grey-75 bg-meristem-grey-75 p-1 dark:border-dark-500 dark:bg-dark-600">
               {FREQUENCIES.map((freq) => (
                 <button
                   key={freq}
                   type="button"
                   onClick={() => setFrequency(freq)}
                   className={cn(
-                    "flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2.5 text-sm font-light transition-all",
+                    "flex flex-1 items-center justify-center gap-1.5 rounded-3xl px-3 py-2.5 text-sm font-light transition-all",
                     frequency === freq
-                      ? "bg-meristem-grey-900 text-white shadow-sm dark:bg-dark-100 dark:text-dark-800"
+                      ? "bg-mwml-purple-850 text-white shadow-sm dark:bg-dark-100 dark:text-dark-800"
                       : "text-meristem-grey-500 hover:text-meristem-grey-700 dark:text-meristem-grey-300 dark:hover:text-dark-100"
                   )}
                 >
@@ -213,7 +257,7 @@ export function CreateTargetSavingsDialog({
               onValueChange={setDayOfWeek}
               options={DAYS_OF_WEEK}
               placeholder="Select preferred Day"
-              className="h-12"
+              className="h-12 data-[size=default]:h-12"
             />
           </div>
 
@@ -227,7 +271,7 @@ export function CreateTargetSavingsDialog({
               onValueChange={setPreferredTime}
               options={TIME_OPTIONS}
               placeholder="Select Time"
-              className="h-12"
+              className="h-12 data-[size=default]:h-12"
             />
           </div>
 
@@ -305,21 +349,21 @@ export function CreateTargetSavingsDialog({
               onValueChange={setFundingMethod}
               options={FUNDING_METHODS}
               placeholder="Select Method"
-              className="h-12"
+              className="h-12 data-[size=default]:h-12"
             />
           </div>
 
           {/* Savings breakdown info */}
           {savingsBreakdown && (
-            <div className="flex items-start gap-3 rounded-lg border border-meristem-grey-150 bg-meristem-grey-50 p-3.5 dark:border-dark-300 dark:bg-dark-600">
-              <span className="mt-0.5 text-lg">🎯</span>
-              <p className="text-xs leading-relaxed text-meristem-grey-500 dark:text-meristem-grey-300">
+            <div className="flex items-center gap-3 rounded-lg border border-meristem-grey-150 bg-mwml-purple-50 p-3.5 dark:border-dark-300 dark:bg-dark-600">
+              <CautionIcon className="h-5 w-5 flex-shrink-0 text-mwml-purple" />
+              <p className="text-xs font-light leading-relaxed text-meristem-grey-425 dark:text-meristem-grey-300">
                 To reach your target of{" "}
-                <span className="font-semibold text-meristem-grey-700 dark:text-white">
+                <span className="font-medium text-meristem-grey-650 dark:text-white">
                   ₦ {formatCurrency(savingsBreakdown.total)}
                 </span>{" "}
                 you will save{" "}
-                <span className="font-semibold text-meristem-grey-700 dark:text-white">
+                <span className="font-medium text-meristem-grey-650 dark:text-white">
                   ₦ {formatCurrency(savingsBreakdown.perPeriod)}
                 </span>{" "}
                 {savingsBreakdown.periodLabel}
@@ -331,12 +375,126 @@ export function CreateTargetSavingsDialog({
         <SideDialogFooter>
           <button
             type="button"
+            onClick={() => setPhase("preview")}
             className="w-full rounded-xl bg-meristem-grey-900 py-3.5 text-sm font-normal text-white transition-colors hover:bg-meristem-grey-800 disabled:opacity-50 dark:bg-dark-100 dark:text-dark-800 dark:hover:bg-dark-200"
           >
             Preview Savings Plan
           </button>
         </SideDialogFooter>
+          </>
+        ) : phase === "preview" ? (
+          <PreviewSavings
+            icon={CATEGORIES.find((c) => c.id === category)?.emoji}
+            planName={`${CATEGORIES.find((c) => c.id === category)?.name ?? "Savings"} Plan`}
+            rows={[
+              { label: "Start Date", value: startDate ? format(startDate, "do MMMM, yyyy") : "—" },
+              { label: "Maturity Date", value: endDate ? format(endDate, "do MMMM, yyyy") : "—" },
+              {
+                label: "Frequency",
+                value: savingsBreakdown
+                  ? `${frequency} (₦ ${formatCurrency(savingsBreakdown.perPeriod)})`
+                  : frequency,
+              },
+              { label: "Interest", value: "29% P.A" },
+              {
+                label: "Funding Method",
+                value: FUNDING_METHODS.find((m) => m.name === fundingMethod)?.name ?? (fundingMethod || "—"),
+              },
+              { label: "Expected Interest Amount", value: "—" },
+              {
+                label: "Gross Maturity Amount",
+                value: savingsBreakdown ? `₦ ${formatCurrency(savingsBreakdown.total)}` : "—",
+              },
+              { label: "Tax on Interest (WHT)", value: "10.0% of Accrued Interest" },
+              {
+                label: "Net Maturity Amount",
+                value: savingsBreakdown ? `₦ ${formatCurrency(savingsBreakdown.total)}` : "—",
+              },
+            ]}
+            confirmLabel={isEditMode ? "Update Savings Plan" : "Confirm Savings"}
+            onConfirm={() => {
+              // TODO: call create/update API, then on success:
+              setPhase("success");
+            }}
+          />
+        ) : (
+          <>
+          <SideDialogHeader showBack={false} showClose={true}>
+            <span className="sr-only">Goal Created Successfully</span>
+          </SideDialogHeader>
+          <SuccessView
+            title={isEditMode ? "Plan Updated Successfully!" : "Goal Created Successfully!"}
+            description={isEditMode
+              ? "Your savings plan has been updated. Keep saving towards your goal!"
+              : "Your savings journey has officially begun. Every step takes you closer to your goal keep it up!"}
+            actions={[
+              {
+                label: "Go to Dashboard",
+                variant: "primary",
+                onClick: () => {
+                  setPhase("form");
+                  onOpenChange(false);
+                },
+              },
+              {
+                label: "View Goal",
+                variant: "secondary",
+                onClick: () => {
+                  setPhase("form");
+                  onOpenChange(false);
+                  // TODO: navigate to view the goal
+                },
+              },
+            ]}
+          />
+          </>
+        )}
       </SideDialogContent>
     </SideDialog>
+
+    {/* Savings Category Modal */}
+    <Dialog open={categoryModalOpen} onOpenChange={setCategoryModalOpen}>
+      <DialogContent
+        showCloseButton={false}
+        className="gap-0 rounded-2xl border-0 px-6 pb-8 pt-6 sm:max-w-[420px]"
+      >
+        <div className="flex items-center justify-between">
+          <DialogPrimitive.Title className="font-sans text-lg font-medium text-meristem-grey-650 dark:text-dark-100">
+            Savings Category
+          </DialogPrimitive.Title>
+          <DialogPrimitive.Close
+            className="flex size-8 items-center justify-center rounded-full text-meristem-grey-425 transition-colors hover:bg-meristem-grey-75 hover:text-meristem-grey-650 dark:text-dark-200 dark:hover:bg-dark-600 dark:hover:text-dark-100"
+          >
+            <X className="size-5" />
+            <span className="sr-only">Close</span>
+          </DialogPrimitive.Close>
+        </div>
+
+        <div className="mt-6 grid grid-cols-3 gap-3">
+          {CATEGORIES.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => {
+                setCategory(cat.id);
+                setCategoryModalOpen(false);
+              }}
+              className={cn(
+                "flex flex-col items-center gap-2 rounded-xl border px-3 py-4 transition-colors",
+                category === cat.id
+                  ? "border-mwml-purple-850 bg-mwml-purple-50 dark:border-dark-100 dark:bg-dark-600"
+                  : "border-meristem-grey-150 bg-white hover:border-meristem-grey-300 hover:bg-meristem-grey-50 dark:border-dark-500 dark:bg-dark-700 dark:hover:border-dark-400 dark:hover:bg-dark-600",
+              )}
+            >
+              <span className="text-3xl">{cat.emoji}</span>
+              <span className="font-sans text-xs font-normal text-meristem-grey-650 dark:text-dark-100">
+                {cat.name}
+              </span>
+            </button>
+          ))}
+        </div>
+      </DialogContent>
+    </Dialog>
+    </>
   );
 }

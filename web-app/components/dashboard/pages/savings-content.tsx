@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { TransactionHistory } from "@/components/dashboard/wealth/transaction-history";
 import { OnboardingBanner } from "@/components/dashboard/onboarding-banner";
 import { CreateTargetSavingsDialog } from "@/components/dashboard/savings/create-target-savings-dialog";
+import { TargetSavingsListDialog } from "@/components/dashboard/savings/target-savings-list-dialog";
 import { walletCardVariant, balanceReveal } from "@/components/dashboard/animation-variants";
 
 /* ── Mock data (will be replaced with API data) ── */
@@ -172,6 +173,18 @@ function SavingsCard({ label, balance, index, onClick }: SavingsCardProps) {
 
 export function SavingsContent() {
   const [targetSavingsOpen, setTargetSavingsOpen] = useState(false);
+  const [targetSavingsListOpen, setTargetSavingsListOpen] = useState(false);
+
+  const showExisting =
+    process.env.NEXT_PUBLIC_SHOW_EXISTING_TARGET_SAVINGS === "true";
+
+  const handleTargetSavingsClick = () => {
+    if (showExisting) {
+      setTargetSavingsListOpen(true);
+    } else {
+      setTargetSavingsOpen(true);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -188,7 +201,7 @@ export function SavingsContent() {
             index={index}
             onClick={
               account.id === "target"
-                ? () => setTargetSavingsOpen(true)
+                ? handleTargetSavingsClick
                 : undefined
             }
           />
@@ -208,6 +221,12 @@ export function SavingsContent() {
       <CreateTargetSavingsDialog
         open={targetSavingsOpen}
         onOpenChange={setTargetSavingsOpen}
+      />
+
+      {/* Existing Target Savings List Dialog */}
+      <TargetSavingsListDialog
+        open={targetSavingsListOpen}
+        onOpenChange={setTargetSavingsListOpen}
       />
     </div>
   );
