@@ -9,6 +9,7 @@ import { TransactionHistory } from "@/components/dashboard/wealth/transaction-hi
 import { OnboardingBanner } from "@/components/dashboard/onboarding-banner";
 import { CreateTargetSavingsDialog } from "@/components/dashboard/savings/create-target-savings-dialog";
 import { TargetSavingsListDialog } from "@/components/dashboard/savings/target-savings-list-dialog";
+import { FlexibleSavingsDialog } from "@/components/dashboard/savings/flexible-savings-dialog";
 import { walletCardVariant, balanceReveal } from "@/components/dashboard/animation-variants";
 
 /* ── Mock data (will be replaced with API data) ── */
@@ -174,6 +175,7 @@ function SavingsCard({ label, balance, index, onClick }: SavingsCardProps) {
 export function SavingsContent() {
   const [targetSavingsOpen, setTargetSavingsOpen] = useState(false);
   const [targetSavingsListOpen, setTargetSavingsListOpen] = useState(false);
+  const [flexibleSavingsOpen, setFlexibleSavingsOpen] = useState(false);
 
   const showExisting =
     process.env.NEXT_PUBLIC_SHOW_EXISTING_TARGET_SAVINGS === "true";
@@ -202,7 +204,9 @@ export function SavingsContent() {
             onClick={
               account.id === "target"
                 ? handleTargetSavingsClick
-                : undefined
+                : account.id === "flexible"
+                  ? () => setFlexibleSavingsOpen(true)
+                  : undefined
             }
           />
         ))}
@@ -227,6 +231,12 @@ export function SavingsContent() {
       <TargetSavingsListDialog
         open={targetSavingsListOpen}
         onOpenChange={setTargetSavingsListOpen}
+      />
+
+      {/* Flexible Savings Dialog */}
+      <FlexibleSavingsDialog
+        open={flexibleSavingsOpen}
+        onOpenChange={setFlexibleSavingsOpen}
       />
     </div>
   );
