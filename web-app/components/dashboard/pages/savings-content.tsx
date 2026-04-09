@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { TransactionHistory } from "@/components/dashboard/wealth/transaction-history";
 import { OnboardingBanner } from "@/components/dashboard/onboarding-banner";
+import { InvestmentStyleBanner } from "@/components/dashboard/investment-style-banner";
+import { BannersLayout, BannerItem } from "@/components/dashboard/banners-layout";
 import { CreateTargetSavingsDialog } from "@/components/dashboard/savings/create-target-savings-dialog";
 import { TargetSavingsListDialog } from "@/components/dashboard/savings/target-savings-list-dialog";
 import { FlexibleSavingsDialog } from "@/components/dashboard/savings/flexible-savings-dialog";
@@ -190,8 +192,15 @@ export function SavingsContent() {
 
   return (
     <div className="space-y-6">
-      {/* Onboarding Banner */}
-      <OnboardingBanner />
+      {/* Banners */}
+      <BannersLayout>
+        <BannerItem>
+          <OnboardingBanner />
+        </BannerItem>
+        <BannerItem>
+          <InvestmentStyleBanner />
+        </BannerItem>
+      </BannersLayout>
 
       {/* Savings Cards - 3 across on desktop, stacked on mobile */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

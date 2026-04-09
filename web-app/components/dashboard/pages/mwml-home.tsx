@@ -12,6 +12,9 @@ import { TransactionHistory } from "@/components/dashboard/wealth/transaction-hi
 import { InvestmentsSideDialog } from "@/components/dashboard/wealth/investments-side-dialog";
 import { MwmlSubscribedPlanSheet } from "@/components/dashboard/mwml-subscribed-plan-sheet";
 import { MwmlAutoInvestDialog } from "@/components/dashboard/mwml-auto-invest-dialog";
+import { OnboardingBanner } from "@/components/dashboard/onboarding-banner";
+import { InvestmentStyleBanner } from "@/components/dashboard/investment-style-banner";
+import { BannersLayout, BannerItem } from "@/components/dashboard/banners-layout";
 import { useMyInvestments, useInvestmentDetail, usePortfolioSummary, useRecentPortfolioActivity } from "@/hooks/use-wealth";
 import { formatNumber } from "@/lib/utils";
 import type { WealthChartDataByPeriod } from "@/components/dashboard/wealth/wealth-portfolio-card";
@@ -121,6 +124,16 @@ export function MWMLHomeContent() {
 
   return (
     <div className="space-y-6">
+      {/* Banners */}
+      <BannersLayout>
+        <BannerItem>
+          <OnboardingBanner />
+        </BannerItem>
+        <BannerItem>
+          <InvestmentStyleBanner />
+        </BannerItem>
+      </BannersLayout>
+
       {/* Top Section: Portfolio + Today's Rates + My Investments */}
       <div className="flex flex-col gap-6 lg:flex-row">
         {/* Left Column - Portfolio Card with Chart */}

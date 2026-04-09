@@ -1,0 +1,59 @@
+"use client";
+
+import { useState } from "react";
+import { motion } from "motion/react";
+import { Button } from "@/components/ui/button";
+import { InvestmentProfileDialog } from "@/components/dashboard/investment-profile-dialog";
+
+interface InvestmentStyleBannerProps {
+  title?: string;
+  description?: string;
+  buttonLabel?: string;
+  onAction?: () => void;
+}
+
+export function InvestmentStyleBanner({
+  title = "Know Your Investment Style",
+  description = "Learn your risk appetite to access tailored funds",
+  buttonLabel = "Take Assessment",
+  onAction,
+}: InvestmentStyleBannerProps) {
+  const [dialogOpen, setDialogOpen] = useState(false);
+
+  const handleClick = () => {
+    if (onAction) {
+      onAction();
+    } else {
+      setDialogOpen(true);
+    }
+  };
+
+  return (
+    <>
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.05 }}
+        className="rounded-2xl bg-mwml-purple-250 px-5 py-5 dark:bg-msbl-green/10 lg:px-6 lg:py-6"
+      >
+        <h3 className="text-lg font-normal text-meristem-grey-900 dark:text-white">
+          {title}
+        </h3>
+        <p className="mt-1 text-sm font-light text-meristem-grey-500 dark:text-meristem-grey-300">
+          {description}
+        </p>
+        <Button
+          onClick={handleClick}
+          className="mt-4 w-full rounded-xl bg-dark-750 py-6 text-sm font-normal text-white hover:bg-msbl-green-850/90"
+        >
+          {buttonLabel}
+        </Button>
+      </motion.div>
+
+      <InvestmentProfileDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+      />
+    </>
+  );
+}
