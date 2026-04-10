@@ -8,6 +8,8 @@ import { PageBreadcrumb } from "@/components/dashboard/stock/page-breadcrumb";
 import { MwmlInvestProductSheet } from "@/components/dashboard/mwml-invest-product-sheet";
 import { MwmlProductInfoDialog } from "@/components/dashboard/mwml-product-info-dialog";
 import { MwmlProductInvestDialog } from "@/components/dashboard/mwml-product-invest-dialog";
+import { DiscountedProductsSheet } from "@/components/dashboard/discounted-products-sheet";
+import { DiscountedInvestDialog } from "@/components/dashboard/discounted-invest-dialog";
 import { MwmlSubscribedPlanSheet } from "@/components/dashboard/mwml-subscribed-plan-sheet";
 import type {
   MwmlInvestOption,
@@ -17,7 +19,9 @@ import type { MwmlProductInfoDetail } from "@/data/mwml-product-info";
 import { useInvestmentPlans, usePlanDetails, useMyInvestments, useInvestmentDetail, PLAN_DETAILS_KEY } from "@/hooks/use-wealth";
 import { wealthApi } from "@/lib/api/wealth";
 import type { InvestmentPlan } from "@/lib/types/wealth";
-import { resolveProductType, resolvePlanProductType, type InvestmentProductType } from "@/lib/enums";
+import type { DiscountedProduct } from "@/lib/types/wealth";
+import { resolveProductType, resolvePlanProductType, getDiscountedPrefixForSlug, type InvestmentProductType } from "@/lib/enums";
+import type { DiscountedPrefix } from "@/lib/api/discounted-instrument";
 import { toast } from "sonner";
 import {
   contentFadeIn,
@@ -161,6 +165,15 @@ export function MWMLInvestContent() {
   const [subscribedPlacementId, setSubscribedPlacementId] = useState<string | null>(null);
   const subscribedCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Discounted instruments (MTLIP / Direct Bid) state
+  const [discountedSheetOpen, setDiscountedSheetOpen] = useState(false);
+  const [discountedPrefix, setDiscountedPrefix] = useState<DiscountedPrefix | null>(null);
+  const [discountedSheetTitle, setDiscountedSheetTitle] = useState("");
+  const [discountedInvestOpen, setDiscountedInvestOpen] = useState(false);
+  const [discountedProduct, setDiscountedProduct] = useState<DiscountedProduct | null>(null);
+  const [discountedInvestPrefix, setDiscountedInvestPrefix] = useState<DiscountedPrefix>("mtlip");
+  const discountedCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   // Fetch my-investments to resolve placementId for subscribed plans
   const { data: myInvestmentsResponse } = useMyInvestments();
   const myInvestments = useMemo(() => myInvestmentsResponse?.data ?? [], [myInvestmentsResponse]);
@@ -240,6 +253,19 @@ export function MWMLInvestContent() {
       return;
     }
 
+    // Discounted instruments (MTLIP / Direct Bid) → open sub-products sheet
+    const discPrefix = getDiscountedPrefixForSlug(product.id);
+    if (discPrefix) {
+      if (discountedCloseTimerRef.current) {
+        clearTimeout(discountedCloseTimerRef.current);
+        discountedCloseTimerRef.current = null;
+      }
+      setDiscountedPrefix(discPrefix);
+      setDiscountedSheetTitle(plan.name || product.label);
+      setDiscountedSheetOpen(true);
+      return;
+    }
+
     const detail = planToInfoDetail(plan);
 
     // Explicitly prefetch plan details so it fires immediately
@@ -298,6 +324,40 @@ export function MWMLInvestContent() {
     }
   }, []);
 
+  // Discounted instruments handlers
+  const handleDiscountedSheetOpenChange = useCallback((open: boolean) => {
+    if (discountedCloseTimerRef.current) {
+      clearTimeout(discountedCloseTimerRef.current);
+      discountedCloseTimerRef.current = null;
+    }
+    setDiscountedSheetOpen(open);
+    if (!open) {
+      discountedCloseTimerRef.current = setTimeout(() => {
+        setDiscountedPrefix(null);
+        setDiscountedSheetTitle("");
+        discountedCloseTimerRef.current = null;
+      }, 350);
+    }
+  }, []);
+
+  const handleDiscountedProductReady = useCallback(
+    (product: DiscountedProduct, prefix: DiscountedPrefix) => {
+      setDiscountedProduct(product);
+      setDiscountedInvestPrefix(prefix);
+      setDiscountedInvestOpen(true);
+    },
+    [],
+  );
+
+  const handleDiscountedInvestOpenChange = useCallback((open: boolean) => {
+    setDiscountedInvestOpen(open);
+    if (!open) {
+      setTimeout(() => {
+        setDiscountedProduct(null);
+      }, 350);
+    }
+  }, []);
+
   return (
     <div
       className={cn(
@@ -338,6 +398,25 @@ export function MWMLInvestContent() {
           onOpenChange={handleSubscribedSheetOpenChange}
           detail={subscribedDetailResponse?.data ?? null}
           isLoading={subscribedDetailLoading}
+        />
+      ) : null}
+
+      {discountedPrefix ? (
+        <DiscountedProductsSheet
+          open={discountedSheetOpen}
+          onOpenChange={handleDiscountedSheetOpenChange}
+          prefix={discountedPrefix}
+          title={discountedSheetTitle}
+          onProductReady={handleDiscountedProductReady}
+        />
+      ) : null}
+
+      {discountedProduct ? (
+        <DiscountedInvestDialog
+          open={discountedInvestOpen}
+          onOpenChange={handleDiscountedInvestOpenChange}
+          product={discountedProduct}
+          prefix={discountedInvestPrefix}
         />
       ) : null}
 

@@ -62,4 +62,27 @@ export const INTEGRATED_PRODUCT_TYPES = new Set<InvestmentProductType>([
   InvestmentProductType.MUTUAL_FUND,
   InvestmentProductType.EQUITY_MARKET_FUND,
   InvestmentProductType.FIXED_INCOME_FUND,
+  InvestmentProductType.DISCOUNTED_INSTRUMENT,
 ]);
+
+/**
+ * Plan slugs that map to discounted-instrument API prefixes.
+ * When a plan slug matches, we use the discounted instrument flow
+ * instead of the normal invest dialog flow.
+ */
+export const DISCOUNTED_PLAN_SLUG_TO_PREFIX: Record<string, "mtlip" | "direct-bid"> = {
+  mtlip: "mtlip",
+  "meristem-mtlip": "mtlip",
+  "direct-bid": "direct-bid",
+  "meristem-direct-bid": "direct-bid",
+};
+
+/** Check if a plan slug is a discounted instrument that uses the sub-product flow */
+export function isDiscountedPlanSlug(slug: string): boolean {
+  return slug in DISCOUNTED_PLAN_SLUG_TO_PREFIX;
+}
+
+/** Get the API prefix for a discounted plan slug */
+export function getDiscountedPrefixForSlug(slug: string): "mtlip" | "direct-bid" | undefined {
+  return DISCOUNTED_PLAN_SLUG_TO_PREFIX[slug];
+}

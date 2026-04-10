@@ -15,7 +15,7 @@ import { MwmlAutoInvestDialog } from "@/components/dashboard/mwml-auto-invest-di
 import { OnboardingBanner } from "@/components/dashboard/onboarding-banner";
 import { InvestmentStyleBanner } from "@/components/dashboard/investment-style-banner";
 import { BannersLayout, BannerItem } from "@/components/dashboard/banners-layout";
-import { useMyInvestments, useInvestmentDetail, usePortfolioSummary, useRecentPortfolioActivity } from "@/hooks/use-wealth";
+import { useMyInvestments, useInvestmentDetail, usePortfolioSummary, useRecentPortfolioActivity, useRiskAppetite } from "@/hooks/use-wealth";
 import { formatNumber } from "@/lib/utils";
 import type { WealthChartDataByPeriod } from "@/components/dashboard/wealth/wealth-portfolio-card";
 
@@ -61,7 +61,9 @@ export function MWMLHomeContent() {
   );
   const { data: portfolioResponse } = usePortfolioSummary();
   const { data: activityResponse } = useRecentPortfolioActivity();
+  const { data: riskAppetiteResponse } = useRiskAppetite();
   const myInvestments = investmentsResponse?.data ?? [];
+  const hasRiskProfile = !!riskAppetiteResponse?.data;
 
   const portfolioData = useMemo(() => {
     const summary = portfolioResponse?.data;
@@ -129,9 +131,11 @@ export function MWMLHomeContent() {
         <BannerItem>
           <OnboardingBanner />
         </BannerItem>
-        <BannerItem>
-          <InvestmentStyleBanner />
-        </BannerItem>
+        {!hasRiskProfile && (
+          <BannerItem>
+            <InvestmentStyleBanner />
+          </BannerItem>
+        )}
       </BannersLayout>
 
       {/* Top Section: Portfolio + Today's Rates + My Investments */}

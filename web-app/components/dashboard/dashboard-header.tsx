@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Menu, Clock, ChevronDown, LogOut, CircleHelp, Sun, Moon } from "lucide-react";
+import { Bell, Menu, Clock, ChevronDown, LogOut, CircleHelp, Sun, Moon, ClipboardList } from "lucide-react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
@@ -9,6 +9,7 @@ import { useUser } from "@/hooks/use-user";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useSyncExternalStore, useCallback, useRef, useState } from "react";
 import { NotificationsSheet } from "./notifications-sheet";
+import { RiskAssessmentDialog } from "./risk-assessment-dialog";
 import { useLogout } from "@/hooks/use-auth";
 import { useTheme } from "next-themes";
 import { BiometricsIcon, LighteningIcon } from "@/components/svgs";
@@ -182,6 +183,7 @@ const emptyThemeSubscribe = () => () => {};
 
 function UserMenu({ firstName, lastName }: { firstName: string; lastName: string }) {
   const [open, setOpen] = useState(false);
+  const [riskAssessmentOpen, setRiskAssessmentOpen] = useState(false);
   const logout = useLogout();
   const { theme, setTheme, resolvedTheme } = useTheme();
   const fullName = `${firstName} ${lastName}`.trim();
@@ -198,6 +200,7 @@ function UserMenu({ firstName, lastName }: { firstName: string; lastName: string
     "flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-meristem-grey-600 hover:bg-meristem-grey-100 dark:text-meristem-grey-300 dark:hover:bg-dark-600 transition-colors";
 
   return (
+    <>
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button className="flex items-center gap-2" aria-label="User menu">
@@ -242,10 +245,16 @@ function UserMenu({ firstName, lastName }: { firstName: string; lastName: string
             FAQs
           </button>
           <div className="px-3 py-2">
-            <div className="flex items-center gap-3 text-sm text-meristem-grey-600 dark:text-meristem-grey-300 mb-2">
-              {currentTheme === "dark" ? <Moon className="size-4" /> : <Sun className="size-4" />}
-              Theme
-            </div>
+            <button
+              onClick={() => {
+                setOpen(false);
+                setRiskAssessmentOpen(true);
+              }}
+              className="flex w-full items-center gap-3 text-sm text-meristem-grey-600 dark:text-meristem-grey-300 mb-2 hover:text-meristem-grey-800 dark:hover:text-dark-100 transition-colors"
+            >
+              <ClipboardList className="size-4" />
+              Risk Assessment
+            </button>
             <div className="flex items-center rounded-md bg-meristem-grey-150 p-0.5 dark:bg-meristem-grey-800">
               <button
                 onClick={() => setTheme("light")}
@@ -284,6 +293,12 @@ function UserMenu({ firstName, lastName }: { firstName: string; lastName: string
         </div>
       </PopoverContent>
     </Popover>
+
+    <RiskAssessmentDialog
+      open={riskAssessmentOpen}
+      onOpenChange={setRiskAssessmentOpen}
+    />
+    </>
   );
 }
 

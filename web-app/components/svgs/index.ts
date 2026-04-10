@@ -18,3 +18,4 @@ export { SettingsIcon } from "./settings-icon";
 export { SubsidiaryIcon } from "./subsidiary-icon";
 export { BiometricsIcon } from "./biometrics-icon";
 export { LighteningIcon } from "./lightening-icon";
+export { GreenBulbIcon } from "./green-bulb-icon";

@@ -7,4 +7,6 @@ export {
   resolveProductType,
   resolvePlanProductType,
   INTEGRATED_PRODUCT_TYPES,
+  isDiscountedPlanSlug,
+  getDiscountedPrefixForSlug,
 } from "./investment-product-type";

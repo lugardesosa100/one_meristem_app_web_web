@@ -1,6 +1,7 @@
 "use client";
 
-import { Lightbulb, CircleCheck, X } from "lucide-react";
+import { CircleCheck, X } from "lucide-react";
+import { GreenBulbIcon } from "@/components/svgs";
 import {
   Dialog,
   DialogContent,
@@ -80,10 +81,7 @@ export function InvestmentProfileDialog({
                     "size-[108px] bg-[#E3E3E5] dark:bg-[#3A3A3C]",
                   )}
                 >
-                  <Lightbulb
-                    className="size-10 text-msbl-green-850 dark:text-msbl-green"
-                    strokeWidth={1.5}
-                  />
+                  <GreenBulbIcon size={40} color="#15803D" />
                 </div>
               </div>
             </div>

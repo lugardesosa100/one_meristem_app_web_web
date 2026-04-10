@@ -1,6 +1,8 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { wealthApi } from "@/lib/api/wealth";
+import { getDiscountedApi, type DiscountedPrefix } from "@/lib/api/discounted-instrument";
+import { riskAppetiteApi, type RiskAppetiteResponse } from "@/lib/api/risk-appetite";
 import { useWealthStore } from "@/store";
 import { useAuthStore } from "@/store";
 import type {
@@ -38,6 +40,11 @@ import type {
   FixedIncomeFundTopUpPayload,
   FixedIncomeFundTopUpResponse,
   FundEarningsResponse,
+  DiscountedProductsResponse,
+  DiscountedPreviewPayload,
+  DiscountedPreviewResponse,
+  DiscountedPurchasePayload,
+  DiscountedPurchaseResponse,
 } from "@/lib/types/wealth";
 import type { ApiError } from "@/lib/axios";
 
@@ -297,5 +304,60 @@ export const useInvestmentTransactions = (
     staleTime: 1 * 60 * 1000,
     gcTime: 5 * 60 * 1000,
     retry: 2,
+  });
+};
+
+/* ── Discounted Instruments (MTLIP / Direct Bid) ── */
+
+export const DISCOUNTED_PRODUCTS_KEY = ["wealth", "discounted-products"] as const;
+export const useDiscountedProducts = (prefix: DiscountedPrefix | null) => {
+  const { isAuthenticated } = useAuthStore();
+  const api = prefix ? getDiscountedApi(prefix) : null;
+
+  return useQuery<DiscountedProductsResponse, ApiError>({
+    queryKey: [...DISCOUNTED_PRODUCTS_KEY, prefix],
+    queryFn: () => api!.getProducts(),
+    enabled: isAuthenticated && !!api,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    retry: 2,
+  });
+};
+
+export const useDiscountedPreview = (prefix: DiscountedPrefix) => {
+  const api = getDiscountedApi(prefix);
+  return useMutation<
+    DiscountedPreviewResponse,
+    ApiError,
+    DiscountedPreviewPayload
+  >({
+    mutationFn: (payload) => api.preview(payload),
+  });
+};
+
+export const useDiscountedPurchase = (prefix: DiscountedPrefix) => {
+  const api = getDiscountedApi(prefix);
+  return useMutation<
+    DiscountedPurchaseResponse,
+    ApiError,
+    DiscountedPurchasePayload
+  >({
+    mutationFn: (payload) => api.purchase(payload),
+  });
+};
+
+/* ── Risk Appetite ── */
+
+export const RISK_APPETITE_KEY = ["wealth", "risk-appetite"] as const;
+
+export const useRiskAppetite = () => {
+  const { isAuthenticated } = useAuthStore();
+  return useQuery<RiskAppetiteResponse, ApiError>({
+    queryKey: [...RISK_APPETITE_KEY],
+    queryFn: () => riskAppetiteApi.get(),
+    enabled: isAuthenticated,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    retry: 1,
   });
 };

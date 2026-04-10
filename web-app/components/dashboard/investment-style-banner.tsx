@@ -4,6 +4,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { InvestmentProfileDialog } from "@/components/dashboard/investment-profile-dialog";
+import { RiskAssessmentDialog } from "@/components/dashboard/risk-assessment-dialog";
 
 interface InvestmentStyleBannerProps {
   title?: string;
@@ -19,6 +20,7 @@ export function InvestmentStyleBanner({
   onAction,
 }: InvestmentStyleBannerProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [assessmentOpen, setAssessmentOpen] = useState(false);
 
   const handleClick = () => {
     if (onAction) {
@@ -26,6 +28,12 @@ export function InvestmentStyleBanner({
     } else {
       setDialogOpen(true);
     }
+  };
+
+  const handleTakeAssessment = () => {
+    setDialogOpen(false);
+    // Small delay to let the profile dialog close before opening assessment
+    setTimeout(() => setAssessmentOpen(true), 200);
   };
 
   return (
@@ -53,6 +61,12 @@ export function InvestmentStyleBanner({
       <InvestmentProfileDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
+        onTakeAssessment={handleTakeAssessment}
+      />
+
+      <RiskAssessmentDialog
+        open={assessmentOpen}
+        onOpenChange={setAssessmentOpen}
       />
     </>
   );

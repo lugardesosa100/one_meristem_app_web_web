@@ -599,3 +599,62 @@ export interface FixedIncomeFundTopUpResponse {
   data: FixedIncomeFundTopUpData;
   metadata: string;
 }
+
+/* ── Discounted Instruments (MTLIP / Direct Bid) ── */
+
+/** A single T-Bill product returned by GET /mtlip/products or /direct-bid/products */
+export interface DiscountedProduct {
+  currencyId: string;
+  currencyDescription: string;
+  instrumentId: string;
+  instrumentDescription: string;
+  productId: string;
+  productDescription: string;
+  maturityDate: string;
+}
+
+export interface DiscountedProductsResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: DiscountedProduct[];
+}
+
+/** Preview payload for POST /mtlip/preview or /direct-bid/preview */
+export interface DiscountedPreviewPayload {
+  instrumentId: string;
+  faceValueAmount: number;
+  effectiveDate: string;
+}
+
+export interface DiscountedPreviewData {
+  [key: string]: string | number;
+}
+
+export interface DiscountedPreviewResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: DiscountedPreviewData;
+}
+
+/** Purchase payload for POST /mtlip/purchase or /direct-bid/purchase */
+export interface DiscountedPurchasePayload {
+  instrumentId: string;
+  effectiveDate: string;
+  facevalueAmount: number;
+  creditAccountId: string;
+}
+
+export interface DiscountedPurchaseData {
+  success: boolean;
+  message: string;
+  [key: string]: string | number | boolean;
+}
+
+export interface DiscountedPurchaseResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: DiscountedPurchaseData;
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, Children } from "react";
 import { cn } from "@/lib/utils";
 
 interface BannersLayoutProps {
@@ -12,6 +12,7 @@ export function BannersLayout({ children, className }: BannersLayoutProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [totalItems, setTotalItems] = useState(0);
+  const childCount = Children.toArray(children).length;
 
   useEffect(() => {
     const container = scrollRef.current;
@@ -38,7 +39,11 @@ export function BannersLayout({ children, className }: BannersLayoutProps) {
     <div className={className}>
       <div
         ref={scrollRef}
-        className="flex gap-4 overflow-x-auto scrollbar-hide snap-x snap-mandatory"
+        className={cn(
+          childCount === 1
+            ? "[&>*]:!min-w-0 [&>*]:w-full"
+            : "flex gap-4 overflow-x-auto scrollbar-hide snap-x snap-mandatory",
+        )}
       >
         {children}
       </div>
