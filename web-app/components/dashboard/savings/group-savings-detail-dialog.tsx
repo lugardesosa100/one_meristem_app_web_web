@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
-import { Plus, Minus, Users } from "lucide-react";
+import { ArrowLeft, Plus, Trophy, Users, Settings } from "lucide-react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
   SideDialog,
   SideDialogContent,
@@ -11,10 +11,12 @@ import {
   SideDialogBody,
 } from "@/components/ui/side-dialog";
 import { SavingsActionCard } from "./savings-action-card";
-import { SavingsPlanCard } from "./savings-plan-card";
+import { SavingsPlanCardTwo } from "./savings-plan-card-two";
 import { TransactionHistorySecondary } from "./transaction-history-secondary";
 import { TransactionHistorySheet } from "./transaction-history-sheet";
 import { CreateGroupSavingsDialog } from "./create-group-savings-dialog";
+import { GroupSavingsMembersDialog } from "./group-savings-members-dialog";
+import { GroupSavingsLeaderboardDialog } from "./group-savings-leaderboard-dialog";
 import type { GroupSavingsPlan } from "@/data/group-savings-mock-data";
 
 /* ── Helpers ── */
@@ -43,85 +45,65 @@ export function GroupSavingsDetailDialog({
 }: GroupSavingsDetailDialogProps) {
   const [txSheetOpen, setTxSheetOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [membersOpen, setMembersOpen] = useState(false);
+  const [leaderboardOpen, setLeaderboardOpen] = useState(false);
 
   if (!plan) return null;
 
-  const progressPercent = Math.min(
-    (plan.balance / plan.targetAmount) * 100,
-    100,
-  );
-
   return (
     <SideDialog open={open} onOpenChange={onOpenChange}>
-      <SideDialogContent className="sm:max-w-[484px]">
-        <SideDialogHeader>
-          <div className="flex items-center justify-between">
-            <SideDialogTitle>{plan.name}</SideDialogTitle>
-            <span className="text-sm font-normal text-mwml-purple dark:text-mwml-purple-400">
-              {plan.timeToTarget}
-            </span>
-          </div>
+      <SideDialogContent className="sm:max-w-[540px]">
+        <SideDialogHeader showBack={false}>
+          <SideDialogTitle className="sr-only">{plan.name}</SideDialogTitle>
         </SideDialogHeader>
 
+        <div className="flex items-center justify-between px-5 sm:px-8 -mt-4">
+          <DialogPrimitive.Close asChild>
+            <button className="rounded-full p-1.5 text-meristem-grey-600 transition-colors bg-meristem-grey-75 dark:text-dark-100 dark:hover:bg-dark-500">
+              <ArrowLeft strokeWidth={1.5} className="h-5 w-5" />
+            </button>
+          </DialogPrimitive.Close>
+          <button
+            type="button"
+            className="flex size-9 items-center justify-center rounded-full text-meristem-grey-400 transition-colors bg-neutral-200 hover:bg-meristem-grey-50 hover:text-meristem-grey-650 dark:text-dark-200 dark:hover:bg-dark-600 dark:hover:text-dark-100"
+          >
+            <Settings className="size-5" />
+            <span className="sr-only">Settings</span>
+          </button>
+        </div>
+
         <SideDialogBody className="space-y-6">
-          {/* Progress card */}
-          <div className="rounded-2xl bg-meristem-grey-350 p-1 border border-[#C7CACF80] dark:bg-dark-500">
-            <div className="relative overflow-hidden rounded-2xl border border-[#C7CACF80] bg-white p-5 dark:border-dark-500 dark:bg-dark-600">
-              {/* Light mode background */}
-              <Image
-                src="/svgs/savings-card-image.svg"
-                alt=""
-                fill
-                className="pointer-events-none object-cover opacity-15 dark:hidden"
-              />
-              {/* Dark mode background */}
-              <Image
-                src="/svgs/wealth-background-dark-mode.svg"
-                alt=""
-                fill
-                className="pointer-events-none hidden object-cover opacity-40 dark:block"
-              />
-              <div className="relative z-10">
-                <div className="flex items-center justify-center gap-2">
-                  <span className="text-2xl font-medium text-meristem-grey-900 dark:text-white">
-                    {plan.currency} {formatMoney(plan.balance)}
+          {/* Plan info card */}
+          <div className="rounded-xl border border-meristem-grey-175 p-4 dark:border-dark-500">
+            <div className="flex items-center gap-3">
+              <div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-mwml-purple-775 border-1 border-mwml-purple-850 dark:bg-dark-600 dark:border-dark-400">
+                <span className="text-3xl">{plan.emoji}</span>
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-sm font-normal text-meristem-grey-650 dark:text-dark-100">
+                  {plan.name}
+                </h3>
+                <div className="mt-1.5 flex items-center bg-neutral-100 p-2 justify-between rounded gap-2 text-xs text-meristem-grey-400 dark:text-meristem-grey-300">
+                  <span className="font-light">
+                    Time to Target:{" "}
+                    <span className="font-normal text-meristem-grey-650 dark:text-dark-100">
+                      {plan.timeToTarget}
+                    </span>
                   </span>
-                  <span className="text-sm font-light text-meristem-grey-400 dark:text-meristem-grey-300">
-                    of {plan.currency} {formatMoney(plan.targetAmount)}
-                  </span>
-                </div>
-
-                <p className="mt-2 text-center text-xs font-light text-meristem-grey-400 dark:text-meristem-grey-300">
-                  Great job! You&apos;ve saved {progressPercent.toFixed(0)}% of
-                  your target
-                </p>
-
-                {/* Progress bar */}
-                <div className="mt-3 flex items-center gap-3">
-                  <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-msbl-green-150 dark:bg-dark-500">
-                    <div
-                      className="h-full rounded-full bg-msbl-green-750 transition-all"
-                      style={{ width: `${progressPercent}%` }}
-                    />
-                  </div>
-                  <span className="whitespace-nowrap text-xs font-light text-meristem-grey-400 dark:text-meristem-grey-300">
-                    {progressPercent.toFixed(0)}% Progress
-                  </span>
-                </div>
-
-                {/* Members pill */}
-                <div className="mt-3 flex items-center justify-center gap-1.5">
-                  <Users className="size-3.5 text-meristem-grey-400 dark:text-meristem-grey-300" />
-                  <span className="text-xs font-light text-meristem-grey-400 dark:text-meristem-grey-300">
-                    {plan.memberCount} Member{plan.memberCount !== 1 ? "s" : ""}
-                    {plan.memberCount >= plan.maxMembers ? " (Max)" : ` of ${plan.maxMembers}`}
+                  <div className="h-3 w-px bg-meristem-grey-175 dark:bg-dark-500" />
+                  <span className="font-light">
+                    Member:{" "}
+                    <span className="font-normal text-meristem-grey-650 dark:text-dark-100">
+                      {plan.memberCount}
+                      {plan.memberCount >= plan.maxMembers ? " (Max)" : ""}
+                    </span>
                   </span>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Top Up / Withdraw actions */}
+          {/* Top Up / Leaderboard / Members actions */}
           <SavingsActionCard
             actions={[
               {
@@ -129,21 +111,27 @@ export function GroupSavingsDetailDialog({
                 label: "Top Up",
               },
               {
-                icon: <Minus className="size-5" strokeWidth={1.5} />,
-                label: "Withdraw",
+                icon: <Trophy className="size-5" strokeWidth={1.5} />,
+                label: "Leaderboard",
+                onClick: () => setLeaderboardOpen(true),
+              },
+              {
+                icon: <Users className="size-5" strokeWidth={1.5} />,
+                label: "Members",
+                onClick: () => setMembersOpen(true),
               },
             ]}
           />
 
           {/* Savings Plan */}
-          <SavingsPlanCard
-            headline={`${plan.frequency} Contribution:`}
-            headlineHighlight={`${plan.currency}${formatMoney(plan.contributionAmount)}`}
-            details={[
-              { label: "Next Due Date", value: plan.nextDueDate },
-              { label: "Interest Rate", value: plan.interestRate },
-            ]}
+          <SavingsPlanCardTwo
             onAction={() => setEditDialogOpen(true)}
+            details={[
+              { label: "Start Date", value: plan.nextDueDate },
+              { label: "Interest", value: plan.interestRate },
+              { label: "Withdrawal Date", value: plan.maturityDate },
+              { label: "Individual Target", value: `${plan.currency}${formatMoney(plan.contributionAmount)}` },
+            ]}
           />
 
           {/* Transaction History */}
@@ -180,6 +168,18 @@ export function GroupSavingsDetailDialog({
         open={editDialogOpen}
         onOpenChange={setEditDialogOpen}
         editPlan={plan}
+      />
+
+      <GroupSavingsMembersDialog
+        open={membersOpen}
+        onOpenChange={setMembersOpen}
+        members={plan.members}
+      />
+
+      <GroupSavingsLeaderboardDialog
+        open={leaderboardOpen}
+        onOpenChange={setLeaderboardOpen}
+        members={plan.members}
       />
     </SideDialog>
   );

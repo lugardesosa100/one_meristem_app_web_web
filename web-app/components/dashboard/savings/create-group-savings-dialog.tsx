@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import { CalendarDays, ChevronDown, X, Users, Plus, Minus } from "lucide-react";
+import { useState, useRef } from "react";
+import { CalendarDays, ChevronDown, X, Upload } from "lucide-react";
 import { format } from "date-fns";
 import {
   SideDialog,
@@ -76,13 +76,15 @@ const FUNDING_METHODS = [
   { id: "bank-transfer", name: "Bank Transfer" },
 ];
 
-const MAX_MEMBERS_OPTIONS = [
-  { id: "5", name: "5 members" },
-  { id: "10", name: "10 members" },
-  { id: "15", name: "15 members" },
-  { id: "20", name: "20 members" },
-  { id: "25", name: "25 members" },
-  { id: "30", name: "30 members" },
+const INVITE_OPTIONS = [
+  { id: "admin-only", name: "Only Admin" },
+  { id: "all-members", name: "All Members" },
+];
+
+const COLLECT_FUNDS_OPTIONS = [
+  { id: "admin-only", name: "Only Admin" },
+  { id: "all-members", name: "All Members" },
+  { id: "majority-vote", name: "Majority Vote" },
 ];
 
 type Frequency = "Daily" | "Weekly" | "Monthly";
@@ -113,12 +115,9 @@ export function CreateGroupSavingsDialog({
 
   const [category, setCategory] = useState(initialCategory);
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
-  const [groupName, setGroupName] = useState(editPlan?.name ?? "");
+  const [description, setDescription] = useState("");
   const [targetAmount, setTargetAmount] = useState(
     editPlan ? String(editPlan.targetAmount) : "",
-  );
-  const [maxMembers, setMaxMembers] = useState(
-    editPlan ? String(editPlan.maxMembers) : "",
   );
   const [frequency, setFrequency] = useState<Frequency>(
     editPlan ? (editPlan.frequency as Frequency) : "Monthly",
@@ -127,42 +126,16 @@ export function CreateGroupSavingsDialog({
   const [preferredTime, setPreferredTime] = useState("");
   const [startDate, setStartDate] = useState<Date | undefined>();
   const [endDate, setEndDate] = useState<Date | undefined>();
+  const [weeklyContribution, setWeeklyContribution] = useState(
+    editPlan ? String(editPlan.contributionAmount) : "",
+  );
+  const [inviteOption, setInviteOption] = useState("");
+  const [collectFundsOption, setCollectFundsOption] = useState("");
   const [fundingMethod, setFundingMethod] = useState("");
+  const [idFile, setIdFile] = useState<File | null>(null);
+  const [agreementChecked, setAgreementChecked] = useState(false);
   const [phase, setPhase] = useState<"form" | "preview" | "success">("form");
-
-  const savingsBreakdown = useMemo(() => {
-    const amount = parseFloat(targetAmount.replace(/,/g, ""));
-    if (!amount || !startDate || !endDate || isNaN(amount)) return null;
-
-    const diffTime = endDate.getTime() - startDate.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    if (diffDays <= 0) return null;
-
-    let periods: number;
-    let periodLabel: string;
-
-    switch (frequency) {
-      case "Daily":
-        periods = diffDays;
-        periodLabel = "every day";
-        break;
-      case "Weekly":
-        periods = Math.ceil(diffDays / 7);
-        periodLabel = "every week";
-        break;
-      case "Monthly":
-        periods = Math.ceil(diffDays / 30);
-        periodLabel = "every month";
-        break;
-    }
-
-    const perPeriod = amount / periods;
-    return {
-      total: amount,
-      perPeriod,
-      periodLabel,
-    };
-  }, [targetAmount, startDate, endDate, frequency]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const formatCurrency = (value: number) =>
     new Intl.NumberFormat("en-US", {
@@ -184,6 +157,25 @@ export function CreateGroupSavingsDialog({
     setTargetAmount(sanitized);
   };
 
+  const handleContributionChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value.replace(/[^0-9.]/g, "");
+    const parts = raw.split(".");
+    const sanitized =
+      parts.length > 2 ? `${parts[0]}.${parts.slice(1).join("")}` : raw;
+    setWeeklyContribution(sanitized);
+  };
+
+  const handleFileDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const file = e.dataTransfer.files?.[0];
+    if (file) setIdFile(file);
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) setIdFile(file);
+  };
+
   return (
     <>
       <SideDialog
@@ -198,12 +190,10 @@ export function CreateGroupSavingsDialog({
             <>
               <SideDialogHeader>
                 <SideDialogTitle>
-                  {isEditMode ? "Edit Group Plan" : "Create a Group Plan"}
+                  {isEditMode ? "Edit Group Savings" : "Create Group Savings"}
                 </SideDialogTitle>
                 <SideDialogDescription>
-                  {isEditMode
-                    ? "Update your group savings goal"
-                    : "Start a group savings goal and invite members to contribute together"}
+                  Setup a target savings goal e.g Rent, or Detty December
                 </SideDialogDescription>
               </SideDialogHeader>
 
@@ -211,7 +201,7 @@ export function CreateGroupSavingsDialog({
                 {/* Category */}
                 <div className="space-y-1.5">
                   <Label className="text-xs font-normal text-meristem-grey-400 dark:text-meristem-grey-300">
-                    What is the group saving for?
+                    What are you saving for?
                   </Label>
                   <button
                     type="button"
@@ -237,16 +227,16 @@ export function CreateGroupSavingsDialog({
                   </button>
                 </div>
 
-                {/* Group Name */}
+                {/* Savings Description */}
                 <div className="space-y-1.5">
                   <Label className="text-xs font-normal text-meristem-grey-400 dark:text-meristem-grey-300">
-                    Group Name
+                    Savings Description (Optional)
                   </Label>
                   <Input
                     type="text"
-                    placeholder="e.g. Family Travel Fund"
-                    value={groupName}
-                    onChange={(e) => setGroupName(e.target.value)}
+                    placeholder="Write a brief description about this goal"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
                     className="h-12"
                   />
                 </div>
@@ -265,20 +255,6 @@ export function CreateGroupSavingsDialog({
                     }
                     onChange={handleAmountChange}
                     className="h-12"
-                  />
-                </div>
-
-                {/* Max Members */}
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-normal text-meristem-grey-400 dark:text-meristem-grey-300">
-                    Maximum Members
-                  </Label>
-                  <FormSelect
-                    value={maxMembers}
-                    onValueChange={setMaxMembers}
-                    options={MAX_MEMBERS_OPTIONS}
-                    placeholder="Select max members"
-                    className="h-12 data-[size=default]:h-12"
                   />
                 </div>
 
@@ -335,72 +311,120 @@ export function CreateGroupSavingsDialog({
                   />
                 </div>
 
-                {/* Start Date */}
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-normal text-meristem-grey-400 dark:text-meristem-grey-300">
-                    Start Date
-                  </Label>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <button
-                        type="button"
-                        className={cn(
-                          "flex h-12 w-full items-center justify-between rounded-md border border-neutral-350 bg-neutral-50 px-3 text-sm shadow-xs transition-colors dark:border-dark-300 dark:bg-dark-650",
-                          startDate
-                            ? "text-meristem-grey-600 dark:text-dark-100"
-                            : "text-meristem-grey-300 dark:text-meristem-grey-300",
-                        )}
-                      >
-                        {startDate
-                          ? format(startDate, "PPP")
-                          : "Select Start Date"}
-                        <CalendarDays className="h-4 w-4 text-meristem-grey-400" />
-                      </button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={startDate}
-                        onSelect={setStartDate}
-                        disabled={(date) => date < new Date()}
-                      />
-                    </PopoverContent>
-                  </Popover>
+                {/* Start Date & End Date side by side */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-normal text-meristem-grey-400 dark:text-meristem-grey-300">
+                      Start Date
+                    </Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <button
+                          type="button"
+                          className={cn(
+                            "flex h-12 w-full items-center justify-between rounded-md border border-neutral-350 bg-neutral-50 px-3 text-sm shadow-xs transition-colors dark:border-dark-300 dark:bg-dark-650",
+                            startDate
+                              ? "text-meristem-grey-600 dark:text-dark-100"
+                              : "text-meristem-grey-300 dark:text-meristem-grey-300",
+                          )}
+                        >
+                          {startDate
+                            ? format(startDate, "dd/MM/yyyy")
+                            : "Select Start Date"}
+                          <CalendarDays className="h-4 w-4 text-meristem-grey-400" />
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={startDate}
+                          onSelect={setStartDate}
+                          disabled={(date) => date < new Date()}
+                        />
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-normal text-meristem-grey-400 dark:text-meristem-grey-300">
+                      End Date
+                    </Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <button
+                          type="button"
+                          className={cn(
+                            "flex h-12 w-full items-center justify-between rounded-md border border-neutral-350 bg-neutral-50 px-3 text-sm shadow-xs transition-colors dark:border-dark-300 dark:bg-dark-650",
+                            endDate
+                              ? "text-meristem-grey-600 dark:text-dark-100"
+                              : "text-meristem-grey-300 dark:text-meristem-grey-300",
+                          )}
+                        >
+                          {endDate
+                            ? format(endDate, "dd/MM/yyyy")
+                            : "Select End Date"}
+                          <CalendarDays className="h-4 w-4 text-meristem-grey-400" />
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={endDate}
+                          onSelect={setEndDate}
+                          disabled={(date) =>
+                            date < (startDate || new Date())
+                          }
+                        />
+                      </PopoverContent>
+                    </Popover>
+                  </div>
                 </div>
 
-                {/* End Date */}
+                {/* Weekly Contribution */}
                 <div className="space-y-1.5">
                   <Label className="text-xs font-normal text-meristem-grey-400 dark:text-meristem-grey-300">
-                    End Date
+                    {frequency} Contribution
                   </Label>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <button
-                        type="button"
-                        className={cn(
-                          "flex h-12 w-full items-center justify-between rounded-md border border-neutral-350 bg-neutral-50 px-3 text-sm shadow-xs transition-colors dark:border-dark-300 dark:bg-dark-650",
-                          endDate
-                            ? "text-meristem-grey-600 dark:text-dark-100"
-                            : "text-meristem-grey-300 dark:text-meristem-grey-300",
-                        )}
-                      >
-                        {endDate
-                          ? format(endDate, "PPP")
-                          : "Select End Date"}
-                        <CalendarDays className="h-4 w-4 text-meristem-grey-400" />
-                      </button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={endDate}
-                        onSelect={setEndDate}
-                        disabled={(date) =>
-                          date < (startDate || new Date())
-                        }
-                      />
-                    </PopoverContent>
-                  </Popover>
+                  <Input
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="₦ 200,000"
+                    value={
+                      weeklyContribution
+                        ? `₦ ${formatWithCommas(weeklyContribution)}`
+                        : ""
+                    }
+                    onChange={handleContributionChange}
+                    className="h-12"
+                  />
+                </div>
+
+                {/* Who can invite New Members */}
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-normal text-meristem-grey-425 dark:text-meristem-grey-300">
+                    Who can invite New Members?
+                  </Label>
+                  <FormSelect
+                    value={inviteOption}
+                    onValueChange={setInviteOption}
+                    options={INVITE_OPTIONS}
+                    placeholder="Select an Option"
+                    className="h-12 data-[size=default]:h-12"
+                  />
+                </div>
+
+                {/* Who collects Funds */}
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-normal text-meristem-grey-425 dark:text-meristem-grey-300">
+                    Who collects Funds?
+                  </Label>
+                  <FormSelect
+                    value={collectFundsOption}
+                    onValueChange={setCollectFundsOption}
+                    options={COLLECT_FUNDS_OPTIONS}
+                    placeholder="Select an Option"
+                    className="h-12 data-[size=default]:h-12"
+                  />
                 </div>
 
                 {/* Funding Method */}
@@ -417,27 +441,85 @@ export function CreateGroupSavingsDialog({
                   />
                 </div>
 
-                {/* Savings breakdown info */}
-                {savingsBreakdown && (
-                  <div className="flex items-center gap-3 rounded-lg border border-meristem-grey-150 bg-mwml-purple-50 p-3.5 dark:border-dark-300 dark:bg-dark-600">
-                    <CautionIcon className="h-5 w-5 flex-shrink-0 text-mwml-purple" />
-                    <p className="text-xs font-light leading-relaxed text-meristem-grey-425 dark:text-meristem-grey-300">
-                      To reach your target of{" "}
-                      <span className="font-medium text-meristem-grey-650 dark:text-white">
-                        ₦ {formatCurrency(savingsBreakdown.total)}
-                      </span>{" "}
-                      each member will save{" "}
-                      <span className="font-medium text-meristem-grey-650 dark:text-white">
-                        ₦{" "}
-                        {formatCurrency(
-                          savingsBreakdown.perPeriod /
-                            (parseInt(maxMembers) || 1),
-                        )}
-                      </span>{" "}
-                      {savingsBreakdown.periodLabel}
+                {/* Picture of Selected Means of ID */}
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-normal text-meristem-grey-400 dark:text-meristem-grey-300">
+                    Picture of Selected Means of ID*
+                  </Label>
+                  <div
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={handleFileDrop}
+                    className="flex flex-col items-center gap-2 rounded-lg border-2 border-dashed border-meristem-grey-175 bg-neutral-50 px-4 py-6 text-center transition-colors hover:border-meristem-grey-300 dark:border-dark-500 dark:bg-dark-650 dark:hover:border-dark-400"
+                  >
+                    <Upload className="size-8 text-meristem-grey-300 dark:text-meristem-grey-500" />
+                    {idFile ? (
+                      <p className="text-xs font-normal text-meristem-grey-650 dark:text-dark-100">
+                        {idFile.name}
+                      </p>
+                    ) : (
+                      <p className="text-xs font-light text-meristem-grey-400 dark:text-meristem-grey-300">
+                        Drag your file(s) to start uploading
+                      </p>
+                    )}
+                    <span className="text-xs text-meristem-grey-300">OR</span>
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="rounded-lg border border-msbl-green-75 px-4 py-1.5 text-xs font-normal text-msbl-green-75 transition-colors hover:bg-mwml-purple-50 dark:border-dark-100 dark:text-dark-100 dark:hover:bg-dark-600"
+                    >
+                      Browse files
+                    </button>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".jpg,.jpeg,.png,.svg,.pdf"
+                      onChange={handleFileSelect}
+                      className="hidden"
+                    />
+                    <p className="text-[10px] font-light text-meristem-grey-300 dark:text-meristem-grey-500">
+                      Only .jpg, .png, .svg, and .pdf files are supported (5MB Max)
                     </p>
                   </div>
-                )}
+                </div>
+
+                {/* Agreement toggle */}
+                <div className="flex items-start gap-3 border border-neutral-350 rounded-lg bg-meristem-grey-75 p-3.5 dark:bg-meristem-grey-350/10">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={agreementChecked}
+                    onClick={() => setAgreementChecked((v) => !v)}
+                    className={cn(
+                      "mt-0.5 flex h-6 w-11 shrink-0 items-center rounded-full px-0.5 transition-colors",
+                      agreementChecked
+                        ? "bg-mwml-purple-850 dark:bg-dark-100"
+                        : "bg-meristem-grey-175 dark:bg-dark-500",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "size-5 rounded-full bg-white shadow transition-transform dark:bg-dark-800",
+                        agreementChecked ? "translate-x-5" : "translate-x-0",
+                      )}
+                    />
+                  </button>
+                  <p className="text-xs font-light leading-relaxed text-meristem-grey-425 dark:text-meristem-grey-300">
+                    I agree that any accrued interest will be forfeited if I do not reach the target amount of{" "}
+                    <span className="font-medium text-meristem-grey-650 dark:text-white">
+                      ₦{targetAmount ? formatWithCommas(targetAmount) : "0"}
+                    </span>{" "}
+                    by the scheduled withdrawal date
+                  </p>
+                </div>
+
+                {/* Warning banner */}
+                <div className="flex items-start gap-3 rounded-xl  bg-mwml-purple-50 p-4 dark:border-yellow-800 dark:bg-yellow-950/50">
+                  <CautionIcon className="size-5 shrink-0 text-mwml-purple" />
+                  <p className="text-xs font-light leading-relaxed text-meristem-grey-425 dark:text-meristem-grey-300">
+                    If you withdraw before the set date, you will forfeit all
+                    accrued interest and a 1% payment processing fee will apply
+                  </p>
+                </div>
               </SideDialogBody>
 
               <SideDialogFooter>
@@ -446,33 +528,23 @@ export function CreateGroupSavingsDialog({
                   onClick={() => setPhase("preview")}
                   className="w-full rounded-xl bg-meristem-grey-900 py-3.5 text-sm font-normal text-white transition-colors hover:bg-meristem-grey-800 disabled:opacity-50 dark:bg-dark-100 dark:text-dark-800 dark:hover:bg-dark-200"
                 >
-                  Preview Group Plan
+                  Preview Savings Plan
                 </button>
               </SideDialogFooter>
             </>
           ) : phase === "preview" ? (
             <PreviewSavings
-              title="Preview Group Plan"
+              title="Preview Savings Plan"
               icon={CATEGORIES.find((c) => c.id === category)?.emoji}
               planName={
-                groupName ||
-                `${CATEGORIES.find((c) => c.id === category)?.name ?? "Group"} Plan`
+                description ||
+                `${CATEGORIES.find((c) => c.id === category)?.name ?? "Group"} Savings`
               }
               rows={[
                 {
-                  label: "Group Name",
-                  value: groupName || "—",
-                },
-                {
                   label: "Target Amount",
-                  value: savingsBreakdown
-                    ? `₦ ${formatCurrency(savingsBreakdown.total)}`
-                    : "—",
-                },
-                {
-                  label: "Max Members",
-                  value: maxMembers
-                    ? `${maxMembers} members`
+                  value: targetAmount
+                    ? `₦ ${formatCurrency(parseFloat(targetAmount.replace(/,/g, "")))}`
                     : "—",
                 },
                 {
@@ -489,27 +561,32 @@ export function CreateGroupSavingsDialog({
                 },
                 {
                   label: "Frequency",
-                  value: savingsBreakdown
-                    ? `${frequency} (₦ ${formatCurrency(savingsBreakdown.perPeriod)})`
+                  value: weeklyContribution
+                    ? `${frequency} (₦ ${formatCurrency(parseFloat(weeklyContribution.replace(/,/g, "")))})`
                     : frequency,
                 },
                 { label: "Interest", value: "12% P.A" },
                 {
                   label: "Funding Method",
                   value:
-                    FUNDING_METHODS.find((m) => m.name === fundingMethod)
-                      ?.name ??
-                    (fundingMethod || "—"),
+                    FUNDING_METHODS.find((m) => m.id === fundingMethod)
+                      ?.name ?? (fundingMethod || "—"),
                 },
                 {
-                  label: "Contribution per Member",
-                  value: savingsBreakdown
-                    ? `₦ ${formatCurrency(savingsBreakdown.perPeriod / (parseInt(maxMembers) || 1))} ${savingsBreakdown.periodLabel}`
-                    : "—",
+                  label: "Who can invite?",
+                  value:
+                    INVITE_OPTIONS.find((o) => o.id === inviteOption)
+                      ?.name ?? "—",
+                },
+                {
+                  label: "Who collects Funds?",
+                  value:
+                    COLLECT_FUNDS_OPTIONS.find((o) => o.id === collectFundsOption)
+                      ?.name ?? "—",
                 },
               ]}
               confirmLabel={
-                isEditMode ? "Update Group Plan" : "Confirm Group Plan"
+                isEditMode ? "Update Savings Plan" : "Confirm Savings"
               }
               onConfirm={() => {
                 // TODO: call create/update API, then on success:
