@@ -13,34 +13,20 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useSubsidiary } from "@/components/providers/subsidiary-provider";
-import { LogOut, Moon, Sun } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useTheme } from "next-themes";
 import { motion } from "motion/react";
 import {
   navItemVariant,
   staggerChildren,
-  themeToggleIndicator,
 } from "./animation-variants";
-import { useLogout } from "@/hooks/use-auth";
-import { useSyncExternalStore } from "react";
-
-const emptySubscribe = () => () => {};
+import { SidebarChatButton } from "./sidebar-chat-button";
 
 export function DashboardSidebar() {
   const { subsidiary } = useSubsidiary();
   const pathname = usePathname();
-  const { theme, setTheme, resolvedTheme } = useTheme();
-  const logout = useLogout();
   const { isMobile, setOpenMobile } = useSidebar();
-
-  const mounted = useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false
-  );
 
   const isActive = (href: string) => {
     if (href === `/${subsidiary.id}`) {
@@ -48,8 +34,6 @@ export function DashboardSidebar() {
     }
     return pathname.startsWith(href);
   };
-
-  const currentTheme = mounted ? resolvedTheme || theme : "light";
 
   const handleNavClick = () => {
     if (isMobile) {
@@ -66,7 +50,7 @@ export function DashboardSidebar() {
           onClick={handleNavClick}
         >
           <Image
-            src="/images/meristem-logo-light.svg"
+            src="/svgs/one-meristem-logo.svg"
             alt={subsidiary.name}
             width={150}
             height={50}
@@ -74,7 +58,7 @@ export function DashboardSidebar() {
             priority
           />
           <Image
-            src="/images/meristem-logo-dark.svg"
+            src="/svgs/one-meristem-logo.svg"
             alt={subsidiary.name}
             width={150}
             height={50}
@@ -116,7 +100,7 @@ export function DashboardSidebar() {
                           <Link href={item.href} onClick={handleNavClick}>
                             <Icon
                               className={`size-5 ${
-                                active ? "text-[var(--subsidiary-primary)]" : ""
+                                active ? "text-[var(--subsidiary-general-grey-600)]" : ""
                               }`}
                             />
                             <span className="font-medium">{item.label}</span>
@@ -132,47 +116,8 @@ export function DashboardSidebar() {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="p-4 space-y-4">
-        <button
-          onClick={logout}
-          className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-3 text-error hover:bg-error/10 transition-colors"
-        >
-          <LogOut className="size-5" />
-          <span className="font-medium">Sign Out</span>
-        </button>
-
-        <div className="relative flex items-center overflow-hidden rounded-lg bg-meristem-grey-150 p-1 dark:bg-meristem-grey-800">
-          <motion.div
-            className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-md shadow-md"
-            style={{ backgroundColor: subsidiary.colors.primary }}
-            variants={themeToggleIndicator}
-            initial={false}
-            animate={currentTheme === "dark" ? "dark" : "light"}
-          />
-
-          <button
-            onClick={() => setTheme("light")}
-            className={`relative z-10 flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-medium transition-colors ${
-              mounted && currentTheme === "light"
-                ? "text-white"
-                : "text-meristem-grey-500 dark:text-meristem-grey-400"
-            }`}
-          >
-            <Sun className="size-4" />
-            Light
-          </button>
-          <button
-            onClick={() => setTheme("dark")}
-            className={`relative z-10 flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-medium transition-colors ${
-              mounted && currentTheme === "dark"
-                ? "text-white"
-                : "text-meristem-grey-500 dark:text-meristem-grey-400"
-            }`}
-          >
-            <Moon className="size-4" />
-            Dark
-          </button>
-        </div>
+      <SidebarFooter className="p-4">
+        <SidebarChatButton />
       </SidebarFooter>
     </Sidebar>
   );

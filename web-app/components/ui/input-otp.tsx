@@ -45,21 +45,42 @@ function InputOTPSlot({
 }) {
   const inputOTPContext = React.useContext(OTPInputContext);
   const { char, hasFakeCaret, isActive } = inputOTPContext?.slots[index] ?? {};
+  const [masked, setMasked] = React.useState(false);
+  const prevChar = React.useRef<string | undefined>(undefined);
+
+  React.useEffect(() => {
+    if (char && char !== prevChar.current) {
+      setMasked(false);
+      const timer = setTimeout(() => setMasked(true), 500);
+      prevChar.current = char;
+      return () => clearTimeout(timer);
+    }
+    if (!char) {
+      setMasked(false);
+      prevChar.current = undefined;
+    }
+  }, [char]);
 
   return (
     <div
       data-slot="input-otp-slot"
       data-active={isActive}
       className={cn(
-        "relative flex h-12 w-12 items-center justify-center rounded-md border border-meristem-grey-200 dark:border-dark-300 bg-meristem-grey-550 dark:bg-dark-650 text-base font-medium text-meristem-grey-600 dark:text-dark-100 shadow-xs transition-all outline-none data-[active=true]:border-dark-150 dark:data-[active=true]:border-dark-150 data-[active=true]:ring-0 data-[active=true]:ring-offset-0 aria-invalid:border-error dark:aria-invalid:border-error focus-visible:border-dark-150 dark:focus-visible:border-dark-150 focus-visible:outline-none",
+        "relative flex h-[72px] w-[72px] items-center justify-center rounded-[17px] border-[1.5px] border-meristem-grey-150 dark:border-dark-300 bg-neutral-50 dark:bg-dark-650 text-base font-medium text-meristem-grey-600 dark:text-dark-100 shadow-xs transition-all outline-none data-[active=true]:border-dark-150 dark:data-[active=true]:border-dark-150 data-[active=true]:ring-0 data-[active=true]:ring-offset-0 aria-invalid:border-error dark:aria-invalid:border-error focus-visible:border-dark-150 dark:focus-visible:border-dark-150 focus-visible:outline-none",
         className
       )}
       {...props}
     >
       {char && (
-        <span className="text-lg font-medium text-meristem-grey-600 dark:text-dark-100">
-          {char}
-        </span>
+        masked ? (
+          <span className="text-2xl font-medium text-msbl-green-250 dark:text-meristem-green">
+            *
+          </span>
+        ) : (
+          <span className="text-lg font-medium text-meristem-grey-600 dark:text-dark-100">
+            {char}
+          </span>
+        )
       )}
       {hasFakeCaret && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">

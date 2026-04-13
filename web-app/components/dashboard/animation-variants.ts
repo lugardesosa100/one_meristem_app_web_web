@@ -169,3 +169,23 @@ export const dialogFormFieldVariant = {
     },
   }),
 };
+
+export const cardStaggerItem = {
+  initial: { opacity: 0, y: 20 },
+  animate: (index: number) => ({
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.3,
+      delay: 0.2 + index * 0.08,
+      ease: [0.22, 1, 0.36, 1] as const,
+    },
+  }),
+};
+
+/** Seamless clockwise rotation for MWML invest success sheet (background layer only). */
+export const successCheckBackgroundSpinTransition = {
+  duration: 12,
+  repeat: Infinity,
+  ease: "linear" as const,
+} as const;

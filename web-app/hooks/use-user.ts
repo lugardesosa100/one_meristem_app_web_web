@@ -20,7 +20,8 @@ export const useUserProfile = () => {
 
   useEffect(() => {
     if (query.data) {
-      const profile = query.data.data;
+      const profileData = query.data.data;
+      const profile = profileData.usersDetails;
       setUser({
         id: profile.id,
         email: profile.email,
@@ -28,6 +29,7 @@ export const useUserProfile = () => {
         lastName: profile.lastName,
         phoneNumber: profile.phoneNumber,
         status: profile.status,
+        middlewareCustomerId: profile.middlewareCustomerId,
         referralCode: profile.referralCode,
         passwordSet: profile.passwordSet,
         emailVerified: profile.emailVerified,
@@ -35,8 +37,8 @@ export const useUserProfile = () => {
         pinSet: profile.pinSet,
         interestFreeInvestmentSet: profile.interestFreeInvestmentSet,
         allDataShared: profile.allDataShared,
-        userInstruments: profile.userInstrumentResponses,
-        userOptions: profile.userOptionResponses,
+        userInstruments: profileData.userInstrumentResponses,
+        userOptions: profileData.userOptionResponses,
       });
     }
   }, [query.data, setUser]);

@@ -11,17 +11,18 @@ interface BreadcrumbItem {
 
 interface PageBreadcrumbProps {
   items: BreadcrumbItem[];
+  homeHref?: string;
   className?: string;
 }
 
-export function PageBreadcrumb({ items, className }: PageBreadcrumbProps) {
+export function PageBreadcrumb({ items, homeHref = "/msbl", className }: PageBreadcrumbProps) {
   return (
     <nav
       aria-label="Breadcrumb"
       className={cn("flex items-center gap-1.5 sm:gap-2", className)}
     >
       <Link
-        href="/msbl"
+        href={homeHref}
         className="flex items-center text-meristem-grey-300 transition-colors hover:text-[var(--subsidiary-primary)] dark:text-meristem-purple-50 dark:hover:text-[var(--subsidiary-primary)]"
       >
         <Home className="size-4 sm:size-5" />
@@ -33,12 +34,12 @@ export function PageBreadcrumb({ items, className }: PageBreadcrumbProps) {
           {item.href ? (
             <Link
               href={item.href}
-              className="text-xs font-medium text-meristem-grey-300 transition-colors hover:text-[var(--subsidiary-primary)] sm:text-sm dark:text-meristem-purple-50 dark:hover:text-[var(--subsidiary-primary)]"
+              className="text-xs font-normal text-meristem-grey-300 transition-colors hover:text-[var(--subsidiary-general-green-400)] sm:text-sm dark:text-meristem-purple-50 dark:hover:text-[var(--subsidiary-primary)]"
             >
               {item.label}
             </Link>
           ) : (
-            <span className="text-xs font-medium text-[var(--subsidiary-primary)] sm:text-sm">
+            <span className="text-xs font-normal text-[var(--subsidiary-general-green-400)] sm:text-sm">
               {item.label}
             </span>
           )}
