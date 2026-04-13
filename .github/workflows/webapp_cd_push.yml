@@ -188,6 +188,7 @@ jobs:
           CHANGED_SERVICES: ${{ needs.detect_change.outputs.webapp_changed }}
           NEXT_PUBLIC_API_BASE_URL: ${{ secrets.NEXT_PUBLIC_API_BASE_URL }}
           COMPOSE_CHANGED: ${{ needs.detect_change.outputs.compose_changed }}
+          CHANGED_FOLDERS: ${{ needs.detect_change.outputs.changed_folders }}
           
         run: |
           ssh -o StrictHostKeyChecking=no ${{ secrets.ECS_USER }}@${{ secrets.ECS_WEB_HOST }} <<ENDSSH
@@ -381,8 +382,9 @@ jobs:
           # ============================================================
           # SECTION 7: Build Web App Image (only if web-app files changed)
           # ============================================================
+          CHANGED_FOLDERS="${CHANGED_FOLDERS}"
           WEBAPP_FILES_CHANGED=false
-          if echo "${{ needs.detect_change.outputs.changed_folders }}" | grep -q "^web-app/"; then
+          if echo "\$CHANGED_FOLDERS" | grep -q "^web-app/"; then
             WEBAPP_FILES_CHANGED=true
           fi
 
@@ -419,14 +421,14 @@ jobs:
 
           COMPOSE_CHANGED="${COMPOSE_CHANGED}"
 
-          if [ "$COMPOSE_CHANGED" = "true" ]; then
+          if [ "\$COMPOSE_CHANGED" = "true" ]; then
             echo "docker-compose.yml changed → restarting web-app only (nginx manages itself via acme)"
             sudo docker-compose -f docker-compose.yml stop web-app
             sudo docker-compose -f docker-compose.yml rm -f web-app
             sudo docker-compose -f docker-compose.yml up -d web-app
             DEPLOY_STATUS=\$?
 
-          elif [ "$WEBAPP_FILES_CHANGED" = "true" ]; then
+          elif [ "\$WEBAPP_FILES_CHANGED" = "true" ]; then
             echo "web-app code changed → restarting web-app only"
             sudo docker-compose -f docker-compose.yml stop web-app
             sudo docker-compose -f docker-compose.yml rm -f web-app
@@ -444,13 +446,13 @@ jobs:
           # SECTION 9: Check Deployment Status and Rollback if Needed
           # ============================================================
 
-          if [[ "$DEPLOY_STATUS" -ne 0 ]]; then
+          if [[ "\$DEPLOY_STATUS" -ne 0 ]]; then
             echo "Deployment failed. Rolling back..."
             set +e
             sudo docker-compose -f docker-compose.yml stop \
-              web-app nginx
+              web-app 
             sudo docker-compose -f docker-compose.backup.yml up -d \
-              web-app nginx || {
+              web-app || {
                 echo "Rollback failed. Manual intervention required."
                 exit 1
             }
