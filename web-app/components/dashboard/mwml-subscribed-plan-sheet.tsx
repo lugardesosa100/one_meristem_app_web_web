@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Eye,
@@ -80,6 +81,7 @@ export function MwmlSubscribedPlanSheet({
   detail,
   isLoading,
 }: MwmlSubscribedPlanSheetProps) {
+  const router = useRouter();
   const [balanceVisible, setBalanceVisible] = useState(true);
   const [autoInvestEnabled, setAutoInvestEnabled] = useState(true);
   const [showAllTxns, setShowAllTxns] = useState(false);
@@ -536,6 +538,8 @@ export function MwmlSubscribedPlanSheet({
       onSuccessOkay={() => {
         setBuyMoreSuccess(false);
         setBuyMoreOpen(false);
+        router.push("/mwml");
+        router.refresh();
       }}
     />
     </>

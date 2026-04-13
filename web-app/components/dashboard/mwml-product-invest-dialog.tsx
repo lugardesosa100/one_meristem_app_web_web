@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useId, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Building2,
   Coins,
@@ -336,11 +337,15 @@ export function MwmlProductInvestDialog({
     if (!open) setOrderDraft(null);
   }, []);
 
+  const router = useRouter();
+
   const handleCheckoutSuccessOkay = useCallback(() => {
     setCheckoutOpen(false);
     setOrderDraft(null);
     handleDialogOpenChange(false);
-  }, [handleDialogOpenChange]);
+    router.push("/mwml");
+    router.refresh();
+  }, [handleDialogOpenChange, router]);
 
   const handleFactSheet = () => {
     toast.info("Fund fact sheet", {

@@ -1,16 +1,17 @@
 "use client";
 
-import { Bell, Menu, Clock, ChevronDown, LogOut, CircleHelp, Sun, Moon, ClipboardList } from "lucide-react";
+import { Bell, Menu, Clock, ChevronDown, LogOut, CircleHelp, ClipboardList } from "lucide-react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 import { headerSlideDown, marketStatusPulse } from "./animation-variants";
 import { useUser } from "@/hooks/use-user";
 import { useSidebar } from "@/components/ui/sidebar";
-import { useSyncExternalStore, useCallback, useRef, useState } from "react";
+import { useSyncExternalStore, useCallback, useMemo, useRef, useState } from "react";
 import { NotificationsSheet } from "./notifications-sheet";
-import { RiskAssessmentDialog } from "./risk-assessment-dialog";
+import { RiskAssessmentDialog, toInvestorProfile } from "./risk-assessment-dialog";
 import { useLogout } from "@/hooks/use-auth";
+import { useRiskAppetite } from "@/hooks/use-wealth";
 import { useTheme } from "next-themes";
 import { BiometricsIcon, LighteningIcon } from "@/components/svgs";
 import {
@@ -186,7 +187,13 @@ function UserMenu({ firstName, lastName }: { firstName: string; lastName: string
   const [riskAssessmentOpen, setRiskAssessmentOpen] = useState(false);
   const logout = useLogout();
   const { theme, setTheme, resolvedTheme } = useTheme();
+  const { data: riskAppetiteResponse } = useRiskAppetite();
   const fullName = `${firstName} ${lastName}`.trim();
+
+  const existingProfile = useMemo(
+    () => (riskAppetiteResponse?.data ? toInvestorProfile(riskAppetiteResponse.data) : null),
+    [riskAppetiteResponse],
+  );
 
   const mounted = useSyncExternalStore(
     emptyThemeSubscribe,
@@ -295,8 +302,10 @@ function UserMenu({ firstName, lastName }: { firstName: string; lastName: string
     </Popover>
 
     <RiskAssessmentDialog
+      key={existingProfile?.type ?? "no-profile"}
       open={riskAssessmentOpen}
       onOpenChange={setRiskAssessmentOpen}
+      existingProfile={existingProfile}
     />
     </>
   );

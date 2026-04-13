@@ -2,11 +2,10 @@
 
 import { useState, useCallback } from "react";
 import { ArrowLeft, X, CircleCheck } from "lucide-react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   RISK_ASSESSMENT_QUESTIONS,
   INVESTOR_PROFILES,
@@ -23,6 +22,7 @@ import {
   type RiskAppetitePayload,
   type RiskAppetiteData,
 } from "@/lib/api/risk-appetite";
+import { RISK_APPETITE_KEY } from "@/hooks/use-wealth";
 import { handleApiError } from "@/lib/axios";
 
 /* ------------------------------------------------------------------ */
@@ -56,7 +56,7 @@ function buildPayload(
 }
 
 /** Map API response data → display-friendly InvestorProfile */
-function toInvestorProfile(data: RiskAppetiteData): InvestorProfile {
+export function toInvestorProfile(data: RiskAppetiteData): InvestorProfile {
   const profileKey = data.profile?.toLowerCase().replace(/[\s-]+/g, "_") ?? "";
 
   // Try matching a known profile
@@ -105,6 +105,8 @@ export function RiskAssessmentDialog({
   const totalQuestions = questions.length;
   const question = questions[currentQuestion];
   const progress = ((currentQuestion + 1) / totalQuestions) * 100;
+
+  const queryClient = useQueryClient();
 
   const submitMutation = useMutation({
     mutationFn: (payload: RiskAppetitePayload) =>
@@ -158,6 +160,10 @@ export function RiskAssessmentDialog({
   const handleClose = useCallback(() => {
     onOpenChange(false);
     onComplete?.();
+    // Refresh risk appetite data if the user just completed a new assessment
+    if (phase === "result") {
+      queryClient.invalidateQueries({ queryKey: [...RISK_APPETITE_KEY] });
+    }
     // Reset state after close animation
     setTimeout(() => {
       if (!existingProfile) {
@@ -166,7 +172,7 @@ export function RiskAssessmentDialog({
         setAnswers({});
       }
     }, 300);
-  }, [onOpenChange, onComplete, existingProfile]);
+  }, [onOpenChange, onComplete, existingProfile, phase, queryClient]);
 
   return (
     <SideDialog open={open} onOpenChange={handleClose}>
@@ -384,10 +390,10 @@ function ResultPhase({ profile, onStartInvesting, onClose }: ResultPhaseProps) {
           {profile.investments.map((investment) => (
             <div
               key={investment}
-              className="flex items-center gap-1.5 rounded-full border border-msbl-green-200 bg-msbl-green-25 px-3 py-1.5 dark:border-msbl-green/30 dark:bg-msbl-green/10"
+              className="flex items-center gap-2 rounded-full bg-[#E7F5EC] px-4 py-2.5 dark:bg-[#12823B]/15"
             >
-              <CircleCheck className="size-4 text-msbl-green" strokeWidth={1.5} />
-              <span className="text-xs font-medium text-msbl-green">
+              <CircleCheck className="size-5 text-[#12823B]" strokeWidth={1.5} />
+              <span className="text-sm font-medium text-[#12823B]">
                 {investment}
               </span>
             </div>
@@ -435,9 +441,9 @@ function ProfilePhase({ profile, onRetake, onBack }: ProfilePhaseProps) {
       <div className="flex flex-1 flex-col items-center px-5 pt-6 sm:px-8">
         {/* Rocket in concentric circles */}
         <div className="flex items-center justify-center">
-          <div className="flex size-[200px] items-center justify-center rounded-full bg-[#F8F8F8] dark:bg-[#1C1C1E]">
-            <div className="flex size-[152px] items-center justify-center rounded-full bg-[#ECECED] dark:bg-[#2C2C2E]">
-              <div className="flex size-[108px] items-center justify-center rounded-full bg-[#E3E3E5] dark:bg-[#3A3A3C]">
+          <div className="flex size-[200px] items-center justify-center rounded-full bg-[#15803D08] dark:bg-[#15803D1A]">
+            <div className="flex size-[152px] items-center justify-center rounded-full bg-[#15803D0F] dark:bg-[#15803D26]">
+              <div className="flex size-[108px] items-center justify-center rounded-full bg-[#15803D1F] dark:bg-[#15803D33]">
                 <span className="text-5xl">🚀</span>
               </div>
             </div>
@@ -457,14 +463,17 @@ function ProfilePhase({ profile, onRetake, onBack }: ProfilePhaseProps) {
         {/* Investments that suit your profile */}
         <div className="mt-6 w-full">
           <div className="border-t border-meristem-grey-150 dark:border-dark-500" />
-          <p className="mt-4 text-sm font-normal text-meristem-grey-600 dark:text-meristem-grey-300">
+          {/* <p className="mt-4 text-sm font-normal text-meristem-grey-600 dark:text-meristem-grey-300">
             Investments that suit your profile:
-          </p>
-          <div className="mt-3 flex flex-col gap-3">
+          </p> */}
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
             {profile.investments.map((investment) => (
-              <div key={investment} className="flex items-center gap-3">
-                <Checkbox checked disabled className="size-5" />
-                <span className="text-sm text-meristem-grey-600 dark:text-meristem-grey-300">
+              <div
+                key={investment}
+                className="flex items-center gap-2 rounded-full bg-[#E7F5EC] px-4 py-2.5 dark:bg-[#12823B]/15"
+              >
+                <CircleCheck className="size-5 text-[#12823B]" strokeWidth={1.5} />
+                <span className="text-sm font-medium text-[#12823B]">
                   {investment}
                 </span>
               </div>
