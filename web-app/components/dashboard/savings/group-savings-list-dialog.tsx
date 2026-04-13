@@ -109,13 +109,14 @@ export function GroupSavingsListDialog({
                 </button>
               </div>
 
-              <div className="mt-1.5 flex items-center gap-1.5 text-sm">
+             { balanceVisible &&  <div className="mt-1.5 flex items-center gap-1.5 text-sm">
                 <ArrowUp className="size-3.5 text-mwml-purple-300" />
                 <span className="font-normal underline text-mwml-purple-300">
                   +₦{formatMoney(groupSavingsSummary.gain)} in{" "}
                   {groupSavingsSummary.gainPeriod}
                 </span>
-              </div>
+                </div>
+            }
             </div>
 
             {/* Tabs */}
@@ -153,7 +154,7 @@ export function GroupSavingsListDialog({
                   >
                     <div className="flex items-center gap-3">
                       {/* Plan emoji icon */}
-                      <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-mwml-purple-775 border border-mwml-purple-850 dark:bg-dark-600">
+                      <div className="flex size-12 shrink-0 items-center justify-center rounded-md bg-mwml-purple-775 border border-mwml-purple-850 dark:bg-dark-600">
                         <span className="text-2xl">{plan.emoji}</span>
                       </div>
 
@@ -162,17 +163,17 @@ export function GroupSavingsListDialog({
                         <span className="block text-sm font-normal text-meristem-grey-650 dark:text-dark-100">
                           {plan.name}
                         </span>
-                        <div className="mt-1.5 flex items-center gap-2 text-xs text-meristem-grey-400 dark:text-meristem-grey-300">
+                        <div className="mt-1.5 flex bg-meristem-grey-350 rounded-md justify-between p-2 items-center gap-2 text-xs text-meristem-grey-400 dark:text-meristem-grey-300">
                           <span className="font-light">
                             Time to Target:{" "}
-                            <span className="font-medium text-meristem-grey-650 dark:text-dark-100">
+                            <span className="font-normal text-meristem-grey-650 dark:text-dark-100">
                               {plan.timeToTarget}
                             </span>
                           </span>
                           <div className="h-3 w-px bg-meristem-grey-175 dark:bg-dark-500" />
                           <span className="font-light">
                             Member:{" "}
-                            <span className="font-medium text-meristem-grey-650 dark:text-dark-100">
+                            <span className="font-normal text-meristem-grey-650 dark:text-dark-100">
                               {plan.memberCount}
                               {plan.memberCount >= plan.maxMembers
                                 ? " (Max)"
@@ -188,8 +189,8 @@ export function GroupSavingsListDialog({
             </div>
 
             {/* Warning banner */}
-            <div className="flex items-start gap-3 rounded-xl border border-[#FEEFC3] bg-[#FFF8E1] p-4 dark:border-yellow-800 dark:bg-yellow-950/50">
-              <CautionIcon className="size-5 shrink-0 text-[#F9A825]" />
+            <div className="flex items-start gap-3 rounded-xl bg-mwml-purple-50 p-4 dark:border-yellow-800 dark:bg-yellow-950/50">
+              <CautionIcon className="size-5 shrink-0 text-mwml-purple" />
               <p className="text-xs font-light leading-relaxed text-meristem-grey-425 dark:text-meristem-grey-300">
                 If you withdraw before the set date, you will forfeit all
                 accrued interest and a 1% payment processing fee will apply 😩
@@ -208,7 +209,7 @@ export function GroupSavingsListDialog({
               </button>
               <button
                 type="button"
-                className="flex size-[52px] shrink-0 items-center justify-center rounded-xl border border-meristem-grey-175 bg-white text-meristem-grey-650 transition-colors hover:bg-meristem-grey-50 dark:border-dark-500 dark:bg-dark-600 dark:text-dark-100 dark:hover:bg-dark-500"
+                className="flex size-[52px] shrink-0 bg-meristem-grey-900 items-center justify-center rounded-xl border border-meristem-grey-175 bg-meristem-grey-900 text-neutral-50 transition-colors hover:bg-meristem-grey-50 dark:border-dark-500 dark:bg-dark-600 dark:text-dark-100 dark:hover:bg-dark-500"
               >
                 <Users className="size-5" />
               </button>
