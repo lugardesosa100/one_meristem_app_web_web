@@ -23,8 +23,8 @@ jobs:
     environment: dev
     runs-on: [self-hosted, linux-runner]
     outputs:
-      changed_folders: ${{ steps.check_change.outputs.changed_folders }}
-      webapp_changed: ${{ steps.check_change.outputs.webapp_changed }}
+      changed_folders: ${{ steps.detect_change.outputs.changed_folders }}
+      webapp_changed: ${{ steps.detect_change.outputs.webapp_changed }}
     steps:
       - name: Checkout Frontend Repo
         uses: actions/checkout@v4.1.0
@@ -100,7 +100,7 @@ jobs:
     runs-on: [self-hosted, linux-runner]
     environment: dev
     needs: Detect_Changes 
-    if: needs.detect_changes.outputs.webapp_changed == 'true'
+    if: needs.Detect_Changes.outputs.webapp_changed == 'true'
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4.1.0
