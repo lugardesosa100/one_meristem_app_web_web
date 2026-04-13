@@ -32,6 +32,7 @@ jobs:
     outputs:
       changed_folders: ${{ steps.check_change.outputs.changed_folders }}
       webapp_changed: ${{ steps.check_change.outputs.webapp_changed }}
+      compose_changed: ${{ steps.check_change.outputs.compose_changed }}
     steps:
       - name: Checkout Frontend Repo
         uses: actions/checkout@v4.1.0
@@ -186,6 +187,8 @@ jobs:
           GH_PAT: ${{ secrets.GH_PAT }}
           CHANGED_SERVICES: ${{ needs.detect_change.outputs.webapp_changed }}
           NEXT_PUBLIC_API_BASE_URL: ${{ secrets.NEXT_PUBLIC_API_BASE_URL }}
+          COMPOSE_CHANGED: ${{ needs.detect_change.outputs.compose_changed }}
+          
         run: |
           ssh -o StrictHostKeyChecking=no ${{ secrets.ECS_USER }}@${{ secrets.ECS_WEB_HOST }} <<ENDSSH
           set -e
@@ -375,101 +378,66 @@ jobs:
           }
           echo "Backup created: docker-compose.backup.yml"
           
-          #############################################################
-          # SECTION 6. Fix SSL Certificate Permissions (pipeline-safe)
-          #############################################################
-          echo "========== SSL Certificate Setup =========="
-          
-          # Debug: Show current location
-          echo "Current directory: \$(pwd)"
-          echo "Directory contents:"
-          ls -la | head -10
-          
-          CERT_DIR="certs"
-          
-          if [ -d "\$CERT_DIR" ]; then
-              echo "Found certs/ directory"
-              echo "Setting SSL certificate permissions..."
-              
-              # List cert files
-              echo "Certificate files:"
-              ls -la \$CERT_DIR/
-              
-              # Change permissions
-              sudo chmod 600 \$CERT_DIR/*.key 2>/dev/null && echo "  Set .key permissions to 600" || echo "  ℹ No .key files found"
-              sudo chmod 644 \$CERT_DIR/*.crt 2>/dev/null && echo "  Set .crt permissions to 644" || echo "  ℹ No .crt files found"
-              
-              echo "SSL certificate permissions updated"
-          else
-              echo "No certs/ directory found in \$(pwd)"
+          # ============================================================
+          # SECTION 7: Build Web App Image (only if web-app files changed)
+          # ============================================================
+          WEBAPP_FILES_CHANGED=false
+          if echo "${{ needs.detect_change.outputs.changed_folders }}" | grep -q "^web-app/"; then
+            WEBAPP_FILES_CHANGED=true
           fi
-          
-          echo "=========================================="
-          
-          #############################################################
-          # SECTION 7. Build Node.js App using Docker File
-          #############################################################
-          echo "========== Building Web App with Dockerfile =========="
-          
-          if [ -d "web-app" ]; then
-              echo "Navigating to web-app directory..."
-              cd web-app
-          
-              echo "Docker Version: \$(docker --version)"
-              echo ""
-          
-              # Verify Dockerfile exists in repo
-              if [ ! -f "Dockerfile" ]; then
-                  echo "ERROR: Dockerfile not found in web-app/"
-                  echo "Please ensure Dockerfile is committed to the repository"
-                  exit 1
-              fi
-          
-              echo "Building app image with Docker (Node 20 + Next.js 16)..."
-              docker build \
-                --build-arg NEXT_PUBLIC_API_BASE_URL=${{ secrets.NEXT_PUBLIC_API_BASE_URL }} \
-                -t web-app:latest .
-                
-              #docker build -t web-app:latest .
-              
-              BUILD_STATUS=\$?
-              
-              if [ \$BUILD_STATUS -eq 0 ]; then
-                  echo ""
-                  echo "Docker build complete!"
-                  echo ""
-                  echo "Image details:"
-                  docker images | grep web-app | head -1
-              else
-                  echo ""
-                  echo "Build failed with exit code: \$BUILD_STATUS"
-                  exit 1
-              fi
-          
-              cd ..
+
+          if [ "$WEBAPP_FILES_CHANGED" = "true" ]; then
+            echo "========== Building Web App with Dockerfile =========="
+            cd web-app
+
+            if [ ! -f "Dockerfile" ]; then
+              echo "ERROR: Dockerfile not found in web-app/"
+              exit 1
+            fi
+
+            docker build \
+              --build-arg NEXT_PUBLIC_API_BASE_URL=${{ secrets.NEXT_PUBLIC_API_BASE_URL }} \
+              -t web-app:latest .
+
+            BUILD_STATUS=\$?
+            if [ \$BUILD_STATUS -ne 0 ]; then
+              echo "Build failed with exit code: \$BUILD_STATUS"
+              exit 1
+            fi
+
+            echo "Docker build complete!"
+            docker images | grep web-app | head -1
+            cd ..
           else
-              echo "Directory web-app not found. Skipping build."
+            echo "No web-app file changes. Skipping image build."
           fi
 
           # ============================================================
-          # SECTION 8: Deploy Web App with Rollback
+          # SECTION 8: Deploy with Rollback
           # ============================================================
-          echo "Restarting application services only..."
-
           set +e
-          # Bring down only app-layer services
-          sudo docker-compose -f docker-compose.yml stop \
-            web-app nginx 
 
-          # Remove only containers for app-layer services (keeps infra running)
-          sudo docker-compose -f docker-compose.yml rm -f \
-            web-app nginx 
+          COMPOSE_CHANGED="${COMPOSE_CHANGED}"
 
-          # Rebuild and start only app-layer services
-          sudo docker-compose -f docker-compose.yml up -d --build \
-            web-app nginx  
-          
-          DEPLOY_STATUS=$?
+          if [ "$COMPOSE_CHANGED" = "true" ]; then
+            echo "docker-compose.yml changed → restarting web-app only (nginx manages itself via acme)"
+            sudo docker-compose -f docker-compose.yml stop web-app
+            sudo docker-compose -f docker-compose.yml rm -f web-app
+            sudo docker-compose -f docker-compose.yml up -d web-app
+            DEPLOY_STATUS=\$?
+
+          elif [ "$WEBAPP_FILES_CHANGED" = "true" ]; then
+            echo "web-app code changed → restarting web-app only"
+            sudo docker-compose -f docker-compose.yml stop web-app
+            sudo docker-compose -f docker-compose.yml rm -f web-app
+            sudo docker-compose -f docker-compose.yml up -d web-app
+            DEPLOY_STATUS=\$?
+
+          else
+            echo "No deployment-relevant changes. Skipping."
+            DEPLOY_STATUS=0
+          fi
+
           set -e
 
           # ============================================================
@@ -504,8 +472,3 @@ jobs:
             sudo docker-compose -f docker-compose.yml ps
           fi
           ENDSSH
-
-      - name: Debug Outputs
-        run: |
-          echo "webapp_changed output: ${{ steps.check_change.outputs.webapp_changed }}"
-          echo "changed_folders output: ${{ steps.check_change.outputs.changed_folders }}"         
