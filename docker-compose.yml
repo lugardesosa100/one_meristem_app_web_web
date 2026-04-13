@@ -55,11 +55,30 @@ services:
     environment:
       PORT: "3000"
       NODE_ENV: "production"
-      NEXT_PUBLIC_API_BASE_URL: "https://onemeristemdev.meristemng.com/api/"
       VIRTUAL_HOST: "onemeristemwebdev.meristemng.com"
       VIRTUAL_PORT: "3000"
       LETSENCRYPT_HOST: "onemeristemwebdev.meristemng.com"
       LETSENCRYPT_EMAIL: "esosamumen@meristemng.com"
+
+      #BASE URLS
+      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL}
+      NEXT_PUBLIC_WALLET_API_BASE_URL: ${NEXT_PUBLIC_WALLET_API_BASE_URL}
+      NEXT_PUBLIC_WEALTH_API_BASE_URL: ${NEXT_PUBLIC_WEALTH_API_BASE_URL}
+      NEXT_PUBLIC_SIMULATE_SMILE_CALLBACK: "true"
+      NEXT_PUBLIC_SKIP_PHONE_OTP: "true"
+      NEXT_PUBLIC_MOCK_DATE_SETUP: "true"
+      NEXT_PUBLIC_SHOW_EXISTING_TARGET_SAVINGS: "true"
+      NEXT_PUBLIC_ONESIGNAL_APP_ID: ${NEXT_PUBLIC_ONESIGNAL_APP_ID}
+
+      #SMILE ID CREDENTIALS
+      SMILE_ID_API_KEY: ${SMILE_ID_API_KEY}
+      SMILE_ID_PARTNER_ID: "7496"
+      SMILE_ID_PROD_LAMBDA_URL: ${SMILE_ID_PROD_LAMBDA_URL}
+      SMILE_ID_TEST_LAMBDA_URL: ${SMILE_ID_TEST_LAMBDA_URL}
+      SMILE_ID_CALLBACK_URL: ${SMILE_ID_CALLBACK_URL}
+  
+      
+      
 
 # ======================
 # NETWORK

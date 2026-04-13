@@ -1,9 +1,0 @@
-# ======================
-# Server-only files
-# ======================
-acme/
-certs/
-docker-compose.backup.yml
-html/
-nginx/
-vhost/
