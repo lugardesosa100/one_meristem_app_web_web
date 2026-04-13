@@ -388,7 +388,7 @@ jobs:
             WEBAPP_FILES_CHANGED=true
           fi
 
-          if [ "$WEBAPP_FILES_CHANGED" = "true" ]; then
+          if [ "\$WEBAPP_FILES_CHANGED" = "true" ]; then
             echo "========== Building Web App with Dockerfile =========="
             cd web-app
 
