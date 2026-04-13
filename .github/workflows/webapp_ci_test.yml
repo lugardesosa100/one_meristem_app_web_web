@@ -50,7 +50,7 @@ jobs:
           echo "Triggered by GitHub user: ${{ github.actor }}" 
 
       - name: Detect Changed Microservices
-        id: check_change
+        id: detect_change
         run: |
 
           set -e
@@ -99,9 +99,8 @@ jobs:
     name: Web Application Code Test
     runs-on: [self-hosted, linux-runner]
     environment: dev
-    needs: Detect_Changes
+    needs: Detect_Changes 
     if: needs.detect_changes.outputs.webapp_changed == 'true'
-
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4.1.0
@@ -110,37 +109,25 @@ jobs:
         uses: actions/setup-node@v6.1.0
         with:
           node-version: "22"
-          #cache: "yarn"
-          #cache: "npm"
 
-      # - name: Install Yarn
-      #   run: |
-      #     npm install -g yarn
-      #     echo "$(npm bin -g)" >> $GITHUB_PATH
+      # Cache MUST come before npm ci to get restore benefit
+      - name: Cache NPM dependencies
+        uses: actions/cache@v4
+        with:
+          path: web-app/node_modules
+          key: ${{ runner.os }}-npm-${{ hashFiles('web-app/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
 
       - name: Install dependencies (web-app)
         run: |
           cd web-app
           npm ci
-          
 
-      # Cache NPM Dependencies
-      - name: Cache NPM dependencies
-        uses: actions/cache@v4
-        with:
-          path: |
-            web-app/node_modules
-          key: ${{ runner.os }}-npm-${{ hashFiles('web-app/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-
-
-      # Install and test
       - name: Run Lint & Tests
         continue-on-error: true
         run: |
-          set -e
           cd web-app
-
           echo "Installing dev dependencies for reports..."
           npm install --save-dev eslint-html-reporter jest-html-reporter || true
 
@@ -148,13 +135,18 @@ jobs:
           npx eslint . --format json -o lint-report.json || true
           npx eslint . --format html -o lint-report.html || true
 
-          # Run tests JSON + HTML
-          if npm run test -- --ci --coverage --json --outputFile=test-report.json; then
-            echo "Tests completed successfully."
+          # TEMPORARY: Skip Tests Until Web Team Creates Test Scripts
+          export SKIP_TESTS=true
+
+          if [ "$SKIP_TESTS" = "true" ]; then
+            echo "TEST EXECUTION SKIPPED — No test scripts available yet."
+            echo "{}" > test-report.json
+            echo "<html><body><h3>No Tests Available</h3></body></html>" > test-report.html
           else
-            echo "Some tests failed."
+            echo "Running tests..."
+            npm run test -- --ci --coverage --json --outputFile=test-report.json || true
+            npx jest --ci --coverage --reporters=default --reporters=jest-html-reporter || true
           fi
-          npx jest --ci --coverage --reporters=default --reporters=jest-html-reporter || true
 
           echo "Running dependency vulnerability audit......"
           npm audit --json > audit-report.json || true
