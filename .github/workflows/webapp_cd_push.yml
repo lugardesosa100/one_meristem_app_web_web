@@ -11,8 +11,8 @@ on:
       - dev_env
     paths:
       - 'web-app/**'               # app src  
-      #- 'github/workflows/webapp_cd_push.yml' # CI/CD pipeline file.
-      #- 'docker-compose.yml'
+      - 'github/workflows/webapp_cd_push.yml' # CI/CD pipeline file.
+      - 'docker-compose.yml'
 
 # Global environment variables
 env:
