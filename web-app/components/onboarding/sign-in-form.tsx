@@ -11,15 +11,18 @@ import {
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Spinner } from "@/components/ui/spinner";
+import { FormPanel } from "@/components/onboarding/form-panel";
+import { AnimatedFormField } from "@/components/onboarding/animated-form";
+import { staggerItem } from "@/components/onboarding/animation-variants";
 import { useSignIn } from "@/hooks/use-auth";
+import { userApi } from "@/lib/api/user";
+import { useAuthStore } from "@/store";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { motion } from "motion/react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { AnimatedForm, AnimatedFormField } from "./animated-form";
-import { staggerItem } from "./animation-variants";
 
 const signInSchema = z.object({
   email: z.email("Please enter a valid email address"),
@@ -33,41 +36,88 @@ type SignInFormValues = z.infer<typeof signInSchema>;
 
 export function SignInForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const loginType = searchParams.get("type") === "joint" ? "JOINT" as const : "INDIVIDUAL" as const;
   const { mutate: signIn, isPending } = useSignIn();
+  const { setUser } = useAuthStore();
 
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors },
   } = useForm<SignInFormValues>({
     resolver: zodResolver(signInSchema),
+    mode: "onChange",
   });
+
+  const email = watch("email");
+  const password = watch("password");
+  const isFormValid = signInSchema.safeParse({ email, password }).success;
 
   const onSubmit = (data: SignInFormValues) => {
     signIn(
       {
         username: data.email,
         password: data.password,
+        loginType,
       },
       {
-        onSuccess: () => {
-          router.push("/msbl");
+        onSuccess: async () => {
+          try {
+            const profile = await userApi.getProfile();
+            const profileData = profile.data;
+            const userData = profileData.usersDetails;
+            setUser({
+              id: userData.id,
+              email: userData.email,
+              firstName: userData.firstName,
+              lastName: userData.lastName,
+              phoneNumber: userData.phoneNumber,
+              status: userData.status,
+              middlewareCustomerId: userData.middlewareCustomerId,
+              referralCode: userData.referralCode,
+              pinSet: userData.pinSet,
+              emailVerified: userData.emailVerified,
+              onboardingCompleted: userData.onboardingCompleted,
+              allDataShared: userData.allDataShared,
+              userInstruments: profileData.userInstrumentResponses,
+              userOptions: profileData.userOptionResponses,
+            });
+
+            if (!userData.pinSet) {
+              router.push("/create-pin");
+            } else {
+              router.push("/landing");
+            }
+          } catch {
+            router.push("/landing");
+          }
         },
       }
     );
   };
 
   return (
-    <AnimatedForm>
+    <FormPanel>
+      <div className="mb-6 space-y-2">
+        <h1 className="text-2xl font-medium text-meristem-grey-650 dark:text-dark-50">
+          {loginType === "JOINT" ? "Sign in to Joint Account" : "Sign in to continue"}
+        </h1>
+        <p className="text-sm font-light text-meristem-grey-425 dark:text-meristem-grey-300">
+          Enter your details to continue where you left off
+        </p>
+      </div>
+
       <form onSubmit={handleSubmit(onSubmit)}>
-        <FieldGroup>
+        <FieldGroup className="gap-4">
           <AnimatedFormField>
             <Field>
               <FieldLabel
                 htmlFor="email"
-                className="text-meristem-grey-400 dark:text-dark-200"
+                className="text-meristem-grey-400 dark:text-dark-200 font-light"
               >
-                Email Address<span className="text-error">*</span>
+                Email Address
               </FieldLabel>
               <FieldContent>
                 <Input
@@ -77,7 +127,7 @@ export function SignInForm() {
                   aria-invalid={!!errors.email}
                   {...register("email")}
                 />
-                <FieldError errors={[errors.email]} />
+                <FieldError className="text-xs" errors={[errors.email]} />
               </FieldContent>
             </Field>
           </AnimatedFormField>
@@ -86,18 +136,18 @@ export function SignInForm() {
             <Field>
               <FieldLabel
                 htmlFor="password"
-                className="text-meristem-grey-400 dark:text-dark-200"
+                className="text-meristem-grey-400 dark:text-dark-200 font-light"
               >
-                Password<span className="text-error">*</span>
+                Password
               </FieldLabel>
               <FieldContent>
                 <PasswordInput
                   id="password"
-                  placeholder="Enter Password"
+                  placeholder="Enter your Password"
                   aria-invalid={!!errors.password}
                   {...register("password")}
                 />
-                <FieldError errors={[errors.password]} />
+                <FieldError className="text-xs" errors={[errors.password]} />
               </FieldContent>
             </Field>
           </AnimatedFormField>
@@ -105,17 +155,17 @@ export function SignInForm() {
           <motion.div className="flex justify-end" variants={staggerItem}>
             <Link
               href="/forgot-password"
-              className="text-sm font-medium text-meristem-green hover:underline dark:text-dark-green-200"
+              className="text-sm font-light text-meristem-grey-400 hover:underline dark:text-meristem-grey-300"
             >
-              Forgot Password?
+              Forgot password?
             </Link>
           </motion.div>
 
           <motion.div variants={staggerItem}>
             <Button
               type="submit"
-              className="mt-2 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350 disabled:opacity-100 h-12"
-              disabled={isPending}
+              className="mt-2 h-12 w-full rounded-md text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 disabled:opacity-100 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350"
+              disabled={isPending || !isFormValid}
             >
               {isPending ? (
                 <>
@@ -123,12 +173,12 @@ export function SignInForm() {
                   Signing In...
                 </>
               ) : (
-                "Sign Into Your Account"
+                "Sign In"
               )}
             </Button>
           </motion.div>
         </FieldGroup>
       </form>
-    </AnimatedForm>
+    </FormPanel>
   );
 }

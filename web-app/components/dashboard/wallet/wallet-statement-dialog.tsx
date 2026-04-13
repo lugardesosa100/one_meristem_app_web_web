@@ -4,18 +4,20 @@ import { useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { motion, AnimatePresence } from "motion/react";
 import { format } from "date-fns";
-import { CalendarIcon, Wallet } from "lucide-react";
+import { CalendarIcon, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 
+import { NairaIcon, DollarIcon } from "@/components/svgs";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+  SideDialog,
+  SideDialogContent,
+  SideDialogHeader,
+  SideDialogTitle,
+  SideDialogDescription,
+  SideDialogBody,
+  SideDialogFooter,
+} from "@/components/ui/side-dialog";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -32,7 +34,6 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { useSubsidiary } from "@/components/providers/subsidiary-provider";
 import { useUser } from "@/hooks/use-user";
-import { dialogFormFieldVariant } from "../animation-variants";
 import { cn } from "@/lib/utils";
 
 function maskEmail(email: string): string {
@@ -137,291 +138,253 @@ export function WalletStatementDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent
-        className="max-w-[464px] gap-0 overflow-hidden rounded-2xl border-meristem-grey-150 bg-white p-0 dark:border-dark-300 dark:bg-dark-700"
-        showCloseButton={!isLoading}
-      >
-        <AnimatePresence mode="wait">
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="p-6 lg:p-8"
-          >
-            <DialogHeader className="mb-5 space-y-2">
-              <DialogTitle className="text-lg font-semibold text-meristem-grey-900 dark:text-white">
-                Wallet Statement
-              </DialogTitle>
-              <DialogDescription className="text-xs leading-relaxed text-meristem-grey-500 dark:text-meristem-grey-300">
-                Your statement will be sent to {maskedEmail}. It includes all
-                transactions, deposits, withdrawals, and balances for the
-                selected period. You can request statements for up to the past
-                12 months.
-              </DialogDescription>
-            </DialogHeader>
+    <SideDialog open={open} onOpenChange={handleClose}>
+      <SideDialogContent>
+        <SideDialogHeader>
+          <SideDialogTitle>Wallet Statement</SideDialogTitle>
+          <SideDialogDescription className="text-xs sm:text-sm">
+            Your statement will be sent to {maskedEmail}
+          </SideDialogDescription>
+        </SideDialogHeader>
 
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-              <motion.div
-                variants={dialogFormFieldVariant}
-                initial="initial"
-                animate="animate"
-                custom={0}
-              >
-                <Controller
-                  name="wallet"
-                  control={control}
-                  render={({ field }) => (
-                    <Select
-                      value={field.value}
-                      onValueChange={field.onChange}
-                      disabled={isLoading}
+        <SideDialogBody>
+          <form
+            id="wallet-statement-form"
+            onSubmit={handleSubmit(onSubmit)}
+            className="space-y-5"
+          >
+            {/* Wallet Selector */}
+            <div>
+              <Controller
+                name="wallet"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    disabled={isLoading}
+                  >
+                    <SelectTrigger
+                      className={cn(
+                        "h-auto data-[size=default]:h-auto w-full rounded-lg border border-neutral-350 px-4 py-1",
+                        "bg-neutral-100 dark:border-dark-300 dark:bg-dark-550",
+                        "focus:ring-0 focus:ring-offset-0",
+                        "[&>svg]:hidden"
+                      )}
                     >
-                      <SelectTrigger
-                        className={cn(
-                          "h-[72px] w-full rounded-xl border-0 px-4",
-                          "bg-(--subsidiary-accent) dark:bg-dark-550",
-                          "focus:ring-0 focus:ring-offset-0",
-                          "[&>svg]:size-5 [&>svg]:text-meristem-grey-400 dark:[&>svg]:text-meristem-grey-500"
-                        )}
+                      <div className="flex items-center gap-3">
+                        <div
+                          className="flex size-9 bg-neutral-350 items-center justify-center rounded-full"
+                        >
+                          {field.value === "NGN" ? (
+                            <NairaIcon size={16} color="#696D77" />
+                          ) : (
+                            <DollarIcon size={16} color="#696D77" />
+                          )}
+                        </div>
+                        <span className="text-sm font-light text-meristem-grey-425 dark:text-white">
+                          {field.value} wallet
+                        </span>
+                        <ChevronDown className="size-4 text-meristem-grey-400 dark:text-meristem-grey-500" />
+                      </div>
+                      <span className="ml-auto text-sm font-normal text-meristem-grey-600 dark:text-white">
+                        {field.value === "NGN" ? "₦" : "$"}
+                        {formatBalance(getWalletBalance(field.value || "NGN"))}
+                      </span>
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl border-meristem-grey-150 p-1 dark:border-dark-300 dark:bg-dark-500">
+                      <SelectItem
+                        value="NGN"
+                        className="rounded-lg px-3 py-3 focus:bg-(--subsidiary-accent) dark:focus:bg-dark-400"
                       >
                         <div className="flex items-center gap-3">
-                          <div className="flex size-12 items-center justify-center rounded-xl bg-white dark:bg-dark-400">
-                            <Wallet
-                              className="size-6"
-                              style={{ color: subsidiary.colors.primary }}
-                            />
+                          <div
+                            className="flex size-9 items-center bg-neutral-350 justify-center rounded-full"
+                          >
+                            <NairaIcon size={16} color="#696D77" />
                           </div>
                           <div className="flex flex-col items-start">
-                            <span className="text-sm font-medium text-meristem-grey-900 dark:text-white">
-                              {field.value} Wallet
+                            <span className="text-sm font-normal">
+                              NGN wallet
                             </span>
-                            <span className="text-xs text-meristem-grey-500 dark:text-meristem-grey-400">
-                              Available: {field.value === "NGN" ? "NGN" : "$"}{" "}
-                              {formatBalance(
-                                getWalletBalance(field.value || "NGN")
-                              )}
+                            <span className="text-xs text-meristem-grey-500">
+                              ₦{formatBalance(walletBalances.ngn)}
                             </span>
                           </div>
                         </div>
-                      </SelectTrigger>
-                      <SelectContent className="rounded-xl border-meristem-grey-150 p-1 dark:border-dark-300 dark:bg-dark-500">
-                        <SelectItem
-                          value="NGN"
-                          className="rounded-lg px-3 py-3 focus:bg-(--subsidiary-accent) dark:focus:bg-dark-400"
-                        >
-                          <div className="flex items-center gap-3">
-                            <div
-                              className="flex size-9 items-center justify-center rounded-lg"
-                              style={{
-                                backgroundColor: subsidiary.colors.primary,
-                              }}
-                            >
-                              <Wallet className="size-4 text-white" />
-                            </div>
-                            <div className="flex flex-col items-start">
-                              <span className="text-sm font-medium">
-                                NGN Wallet
-                              </span>
-                              <span className="text-xs text-meristem-grey-500">
-                                ₦{formatBalance(walletBalances.ngn)}
-                              </span>
-                            </div>
-                          </div>
-                        </SelectItem>
-                        <SelectItem
-                          value="USD"
-                          className="rounded-lg px-3 py-3 focus:bg-(--subsidiary-accent) dark:focus:bg-dark-400"
-                        >
-                          <div className="flex items-center gap-3">
-                            <div
-                              className="flex size-9 items-center justify-center rounded-lg"
-                              style={{
-                                backgroundColor: subsidiary.colors.primary,
-                              }}
-                            >
-                              <Wallet className="size-4 text-white" />
-                            </div>
-                            <div className="flex flex-col items-start">
-                              <span className="text-sm font-medium">
-                                USD Wallet
-                              </span>
-                              <span className="text-xs text-meristem-grey-500">
-                                ${formatBalance(walletBalances.usd)}
-                              </span>
-                            </div>
-                          </div>
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </motion.div>
-
-              <motion.div
-                variants={dialogFormFieldVariant}
-                initial="initial"
-                animate="animate"
-                custom={1}
-                className="space-y-3"
-              >
-                <label className="block text-sm font-medium text-meristem-grey-900 dark:text-white">
-                  Start Date
-                </label>
-                <Controller
-                  name="startDate"
-                  control={control}
-                  render={({ field }) => (
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          disabled={isLoading}
-                          className={cn(
-                            "h-12 w-full justify-between rounded-xl border-meristem-grey-200 bg-transparent px-4 font-normal dark:border-dark-300 dark:bg-transparent",
-                            !field.value && "text-meristem-grey-400",
-                            errors.startDate && "border-error dark:border-error"
-                          )}
-                        >
-                          {field.value ? (
-                            format(field.value, "MMM d, yyyy")
-                          ) : (
-                            <span className="text-meristem-grey-400 dark:text-meristem-grey-500">
-                              Select Date
-                            </span>
-                          )}
-                          <CalendarIcon className="size-5 text-meristem-grey-400 dark:text-meristem-grey-500" />
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent
-                        className="w-auto rounded-xl border-meristem-grey-150 p-0 dark:border-dark-300 dark:bg-dark-500"
-                        align="start"
-                        style={
-                          {
-                            "--color-primary": subsidiary.colors.primary,
-                            "--color-primary-foreground": "#ffffff",
-                          } as React.CSSProperties
-                        }
+                      </SelectItem>
+                      <SelectItem
+                        value="USD"
+                        className="rounded-lg px-3 py-3 focus:bg-(--subsidiary-accent) dark:focus:bg-dark-400"
                       >
-                        <Calendar
-                          mode="single"
-                          selected={field.value}
-                          onSelect={field.onChange}
-                          disabled={(date) =>
-                            date > new Date() ||
-                            date <
-                              new Date(
-                                new Date().setFullYear(
-                                  new Date().getFullYear() - 1
-                                )
+                        <div className="flex items-center gap-3">
+                          <div
+                            className="flex size-9  bg-neutral-350 items-center justify-center rounded-full"
+                           
+                          >
+                            <DollarIcon size={16} color="#696D77" />
+                          </div>
+                          <div className="flex flex-col items-start">
+                            <span className="text-sm font-normal">
+                              USD wallet
+                            </span>
+                            <span className="text-xs text-meristem-grey-500">
+                              ${formatBalance(walletBalances.usd)}
+                            </span>
+                          </div>
+                        </div>
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </div>
+
+            {/* Start Date */}
+            <div className="space-y-2">
+              <label className="block text-sm font-light text-meristem-grey-425 dark:text-dark-200">
+                Start date
+              </label>
+              <Controller
+                name="startDate"
+                control={control}
+                render={({ field }) => (
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        disabled={isLoading}
+                        className={cn(
+                          "h-12 w-full justify-between rounded-xl border-neutral-350 bg-transparent px-4 font-normal dark:border-dark-300 dark:bg-transparent",
+                          !field.value && "text-meristem-grey-400",
+                          errors.startDate && "border-error dark:border-error"
+                        )}
+                      >
+                        {field.value ? (
+                          format(field.value, "MMM d, yyyy")
+                        ) : (
+                          <span className="text-meristem-grey-400 dark:text-meristem-grey-500">
+                            Select Start date
+                          </span>
+                        )}
+                        <CalendarIcon className="size-5 text-meristem-grey-400 dark:text-meristem-grey-500" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      className="w-auto rounded-xl border-meristem-grey-150 p-0 dark:border-dark-300 dark:bg-dark-500"
+                      align="start"
+                      style={
+                        {
+                          "--color-primary": subsidiary.colors.primary,
+                          "--color-primary-foreground": "#ffffff",
+                        } as React.CSSProperties
+                      }
+                    >
+                      <Calendar
+                        mode="single"
+                        selected={field.value}
+                        onSelect={field.onChange}
+                        disabled={(date) =>
+                          date > new Date() ||
+                          date <
+                            new Date(
+                              new Date().setFullYear(
+                                new Date().getFullYear() - 1
                               )
-                          }
-                          initialFocus
-                        />
-                      </PopoverContent>
-                    </Popover>
-                  )}
-                />
-                {errors.startDate && (
-                  <p className="text-xs text-error">
-                    {errors.startDate.message}
-                  </p>
-                )}
-              </motion.div>
-
-              <motion.div
-                variants={dialogFormFieldVariant}
-                initial="initial"
-                animate="animate"
-                custom={2}
-                className="space-y-3"
-              >
-                <label className="block text-sm font-medium text-meristem-grey-900 dark:text-white">
-                  End Date
-                </label>
-                <Controller
-                  name="endDate"
-                  control={control}
-                  render={({ field }) => (
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          disabled={isLoading || !startDate}
-                          className={cn(
-                            "h-12 w-full justify-between rounded-xl border-meristem-grey-200 bg-transparent px-4 font-normal dark:border-dark-300 dark:bg-transparent",
-                            !field.value && "text-meristem-grey-400",
-                            errors.endDate && "border-error dark:border-error"
-                          )}
-                        >
-                          {field.value ? (
-                            format(field.value, "MMM d, yyyy")
-                          ) : (
-                            <span className="text-meristem-grey-400 dark:text-meristem-grey-500">
-                              Select Date
-                            </span>
-                          )}
-                          <CalendarIcon className="size-5 text-meristem-grey-400 dark:text-meristem-grey-500" />
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent
-                        className="w-auto rounded-xl border-meristem-grey-150 p-0 dark:border-dark-300 dark:bg-dark-500"
-                        align="start"
-                        style={
-                          {
-                            "--color-primary": subsidiary.colors.primary,
-                            "--color-primary-foreground": "#ffffff",
-                          } as React.CSSProperties
+                            )
                         }
-                      >
-                        <Calendar
-                          mode="single"
-                          selected={field.value}
-                          onSelect={field.onChange}
-                          disabled={(date) =>
-                            date > new Date() ||
-                            (startDate && date <= startDate)
-                          }
-                          initialFocus
-                        />
-                      </PopoverContent>
-                    </Popover>
-                  )}
-                />
-                {errors.endDate && (
-                  <p className="text-xs text-error">{errors.endDate.message}</p>
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
                 )}
-              </motion.div>
+              />
+              {errors.startDate && (
+                <p className="text-xs text-error">
+                  {errors.startDate.message}
+                </p>
+              )}
+            </div>
 
-              <motion.div
-                variants={dialogFormFieldVariant}
-                initial="initial"
-                animate="animate"
-                custom={3}
-                className="pt-4"
-              >
-                <Button
-                  type="submit"
-                  disabled={!isValid || isLoading}
-                  className="h-14 w-full rounded-xl text-base font-medium text-white disabled:opacity-50"
-                  style={{
-                    backgroundColor: subsidiary.colors.primary,
-                  }}
-                >
-                  {isLoading ? (
-                    <span className="flex items-center gap-2">
-                      <Spinner className="size-5" />
-                      Generating...
-                    </span>
-                  ) : (
-                    "Generate Statement"
-                  )}
-                </Button>
-              </motion.div>
-            </form>
-          </motion.div>
-        </AnimatePresence>
-      </DialogContent>
-    </Dialog>
+            {/* End Date */}
+            <div className="space-y-2">
+              <label className="block text-sm font-light text-meristem-grey-425 dark:text-dark-200">
+                End date
+              </label>
+              <Controller
+                name="endDate"
+                control={control}
+                render={({ field }) => (
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        disabled={isLoading || !startDate}
+                        className={cn(
+                          "h-12 w-full justify-between rounded-xl border-neutral-350 bg-transparent px-4 font-normal dark:border-dark-300 dark:bg-transparent",
+                          !field.value && "text-meristem-grey-400",
+                          errors.endDate && "border-error dark:border-error"
+                        )}
+                      >
+                        {field.value ? (
+                          format(field.value, "MMM d, yyyy")
+                        ) : (
+                          <span className="text-meristem-grey-400 dark:text-meristem-grey-500">
+                            Select End date
+                          </span>
+                        )}
+                        <CalendarIcon className="size-5 text-meristem-grey-400 dark:text-meristem-grey-500" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      className="w-auto rounded-xl border-meristem-grey-150 p-0 dark:border-dark-300 dark:bg-dark-500"
+                      align="start"
+                      style={
+                        {
+                          "--color-primary": subsidiary.colors.primary,
+                          "--color-primary-foreground": "#ffffff",
+                        } as React.CSSProperties
+                      }
+                    >
+                      <Calendar
+                        mode="single"
+                        selected={field.value}
+                        onSelect={field.onChange}
+                        disabled={(date) =>
+                          date > new Date() ||
+                          (startDate && date <= startDate)
+                        }
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                )}
+              />
+              {errors.endDate && (
+                <p className="text-xs text-error">{errors.endDate.message}</p>
+              )}
+            </div>
+          </form>
+        </SideDialogBody>
+
+        <SideDialogFooter>
+          <Button
+            type="submit"
+            form="wallet-statement-form"
+            disabled={!isValid || isLoading}
+            className={`h-12 w-full rounded-xl text-sm ${isValid && !isLoading ? "bg-meristem-grey-900" : undefined} font-normal text-white disabled:bg-meristem-grey-175 disabled:text-neutral-50 disabled:opacity-100 dark:disabled:bg-dark-350 dark:disabled:text-dark-200`}
+          >
+            {isLoading ? (
+              <span className="flex items-center gap-2">
+                <Spinner className="size-5" />
+                Generating...
+              </span>
+            ) : (
+              "Continue"
+            )}
+          </Button>
+        </SideDialogFooter>
+      </SideDialogContent>
+    </SideDialog>
   );
 }

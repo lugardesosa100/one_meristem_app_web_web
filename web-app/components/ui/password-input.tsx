@@ -1,12 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeClosed } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-interface PasswordInputProps
-  extends React.ComponentPropsWithoutRef<typeof Input> {}
+type PasswordInputProps = React.ComponentPropsWithoutRef<typeof Input>;
 
 const PasswordInput = React.forwardRef<
   HTMLInputElement,
@@ -29,9 +28,9 @@ const PasswordInput = React.forwardRef<
         aria-label={showPassword ? "Hide password" : "Show password"}
       >
         {showPassword ? (
-          <EyeOff className="size-5" />
-        ) : (
           <Eye className="size-5" />
+        ) : (
+          <EyeClosed className="size-5" />
         )}
       </button>
     </div>
