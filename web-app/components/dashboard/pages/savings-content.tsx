@@ -11,6 +11,7 @@ import { InvestmentStyleBanner } from "@/components/dashboard/investment-style-b
 import { BannersLayout, BannerItem } from "@/components/dashboard/banners-layout";
 import { CreateTargetSavingsDialog } from "@/components/dashboard/savings/create-target-savings-dialog";
 import { TargetSavingsListDialog } from "@/components/dashboard/savings/target-savings-list-dialog";
+import { GroupSavingsListDialog } from "@/components/dashboard/savings/group-savings-list-dialog";
 import { FlexibleSavingsDialog } from "@/components/dashboard/savings/flexible-savings-dialog";
 import { walletCardVariant, balanceReveal } from "@/components/dashboard/animation-variants";
 
@@ -177,6 +178,7 @@ function SavingsCard({ label, balance, index, onClick }: SavingsCardProps) {
 export function SavingsContent() {
   const [targetSavingsOpen, setTargetSavingsOpen] = useState(false);
   const [targetSavingsListOpen, setTargetSavingsListOpen] = useState(false);
+  const [groupSavingsListOpen, setGroupSavingsListOpen] = useState(false);
   const [flexibleSavingsOpen, setFlexibleSavingsOpen] = useState(false);
 
   const showExisting =
@@ -215,7 +217,9 @@ export function SavingsContent() {
                 ? handleTargetSavingsClick
                 : account.id === "flexible"
                   ? () => setFlexibleSavingsOpen(true)
-                  : undefined
+                  : account.id === "group"
+                    ? () => setGroupSavingsListOpen(true)
+                    : undefined
             }
           />
         ))}
@@ -240,6 +244,12 @@ export function SavingsContent() {
       <TargetSavingsListDialog
         open={targetSavingsListOpen}
         onOpenChange={setTargetSavingsListOpen}
+      />
+
+      {/* Group Savings List Dialog */}
+      <GroupSavingsListDialog
+        open={groupSavingsListOpen}
+        onOpenChange={setGroupSavingsListOpen}
       />
 
       {/* Flexible Savings Dialog */}
