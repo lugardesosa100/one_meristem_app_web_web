@@ -12,6 +12,8 @@ export interface SuccessViewAction {
   onClick: () => void;
   /** "primary" = filled dark button, "secondary" = text-only link */
   variant?: "primary" | "secondary";
+  /** Optional icon rendered before the label */
+  icon?: React.ReactNode;
 }
 
 export interface SuccessViewProps {
@@ -85,8 +87,9 @@ export function SuccessView({
                 key={action.label}
                 type="button"
                 onClick={action.onClick}
-                className="w-full py-2 text-sm font-normal text-meristem-grey-600 transition-colors hover:text-meristem-grey-800 dark:text-dark-200 dark:hover:text-dark-100"
+                className="flex w-full items-center justify-center gap-2 py-2 text-sm font-normal text-meristem-grey-600 transition-colors hover:text-meristem-grey-800 dark:text-dark-200 dark:hover:text-dark-100"
               >
+                {action.icon}
                 {action.label}
               </button>
             ) : (
