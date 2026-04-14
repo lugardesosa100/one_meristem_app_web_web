@@ -45,6 +45,14 @@ import type {
   DiscountedPreviewResponse,
   DiscountedPurchasePayload,
   DiscountedPurchaseResponse,
+  PersonalSavingsPreviewPayload,
+  PersonalSavingsPreviewResponse,
+  PersonalSavingsCreatePayload,
+  PersonalSavingsCreateResponse,
+  CustomerSavingsListResponse,
+  SavingsTransactionsResponse,
+  SavingsTopUpPayload,
+  SavingsTopUpResponse,
 } from "@/lib/types/wealth";
 import type { ApiError } from "@/lib/axios";
 
@@ -359,5 +367,65 @@ export const useRiskAppetite = () => {
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
     retry: 1,
+  });
+};
+
+/* ── Personal Savings ── */
+
+export const PERSONAL_SAVINGS_KEY = ["wealth", "personal-savings"] as const;
+
+export const usePersonalSavings = () => {
+  const { isAuthenticated } = useAuthStore();
+  return useQuery<CustomerSavingsListResponse, ApiError>({
+    queryKey: PERSONAL_SAVINGS_KEY,
+    queryFn: wealthApi.getPersonalSavings,
+    enabled: isAuthenticated,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    retry: 2,
+  });
+};
+
+export const usePersonalSavingsPreview = () => {
+  return useMutation<
+    PersonalSavingsPreviewResponse,
+    ApiError,
+    PersonalSavingsPreviewPayload
+  >({
+    mutationFn: wealthApi.previewPersonalSavings,
+  });
+};
+
+export const usePersonalSavingsCreate = () => {
+  return useMutation<
+    PersonalSavingsCreateResponse,
+    ApiError,
+    PersonalSavingsCreatePayload
+  >({
+    mutationFn: wealthApi.createPersonalSavings,
+  });
+};
+
+export const SAVINGS_TRANSACTIONS_KEY = ["wealth", "savings-transactions"] as const;
+
+export const useSavingsTransactions = (uuid: string | null) => {
+  const { isAuthenticated } = useAuthStore();
+  return useQuery<SavingsTransactionsResponse, ApiError>({
+    queryKey: [...SAVINGS_TRANSACTIONS_KEY, uuid],
+    queryFn: () => wealthApi.getSavingsTransactions(uuid!),
+    enabled: isAuthenticated && !!uuid,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    retry: 2,
+  });
+};
+
+export const useSavingsTopUp = () => {
+  return useMutation<
+    SavingsTopUpResponse,
+    ApiError,
+    { uuid: string; payload: SavingsTopUpPayload }
+  >({
+    mutationFn: ({ uuid, payload }) => wealthApi.topUpSavings(uuid, payload),
   });
 };

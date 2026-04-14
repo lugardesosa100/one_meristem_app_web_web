@@ -13,27 +13,11 @@ import { CreateTargetSavingsDialog } from "@/components/dashboard/savings/create
 import { TargetSavingsListDialog } from "@/components/dashboard/savings/target-savings-list-dialog";
 import { GroupSavingsListDialog } from "@/components/dashboard/savings/group-savings-list-dialog";
 import { FlexibleSavingsDialog } from "@/components/dashboard/savings/flexible-savings-dialog";
+import { FlexibleSavingsListDialog } from "@/components/dashboard/savings/flexible-savings-list-dialog";
 import { walletCardVariant, balanceReveal } from "@/components/dashboard/animation-variants";
+import { usePersonalSavings } from "@/hooks/use-wealth";
 
-/* ── Mock data (will be replaced with API data) ── */
-
-const savingsAccounts = [
-  {
-    id: "flexible",
-    label: "Flexible Savings",
-    balance: 200000983.24,
-  },
-  {
-    id: "target",
-    label: "Target Savings",
-    balance: 200000983.24,
-  },
-  {
-    id: "group",
-    label: "Group Savings",
-    balance: 200000983.24,
-  },
-];
+/* ── Mock data (transaction history – will be replaced with API data) ── */
 
 const transactionHistory = [
   {
@@ -180,6 +164,9 @@ export function SavingsContent() {
   const [targetSavingsListOpen, setTargetSavingsListOpen] = useState(false);
   const [groupSavingsListOpen, setGroupSavingsListOpen] = useState(false);
   const [flexibleSavingsOpen, setFlexibleSavingsOpen] = useState(false);
+  const [flexibleSavingsListOpen, setFlexibleSavingsListOpen] = useState(false);
+
+  const { data: savingsData } = usePersonalSavings();
 
   const showExisting =
     process.env.NEXT_PUBLIC_SHOW_EXISTING_TARGET_SAVINGS === "true";
@@ -189,6 +176,38 @@ export function SavingsContent() {
       setTargetSavingsListOpen(true);
     } else {
       setTargetSavingsOpen(true);
+    }
+  };
+
+  // Compute balances from API data
+  const savings = savingsData?.data ?? [];
+  const flexibleBalance = savings
+    .filter((s) => s.savingsType?.toLowerCase().includes("flexible"))
+    .reduce((sum, s) => sum + (s.currentAmount ?? 0), 0);
+  const targetBalance = savings
+    .filter((s) => s.savingsType?.toLowerCase().includes("target"))
+    .reduce((sum, s) => sum + (s.currentAmount ?? 0), 0);
+  const groupBalance = savings
+    .filter((s) => s.savingsType?.toLowerCase().includes("group"))
+    .reduce((sum, s) => sum + (s.currentAmount ?? 0), 0);
+
+  const savingsAccounts = [
+    { id: "flexible", label: "Flexible Savings", balance: flexibleBalance },
+    { id: "target", label: "Target Savings", balance: targetBalance },
+    { id: "group", label: "Group Savings", balance: groupBalance },
+  ];
+
+  const hasExistingFlexible = savings.some(
+    (s) =>
+      s.savingsType?.toUpperCase().includes("FLEXIBLE") ||
+      s.savingsType?.toUpperCase().includes("LOCK"),
+  );
+
+  const handleFlexibleSavingsClick = () => {
+    if (hasExistingFlexible) {
+      setFlexibleSavingsListOpen(true);
+    } else {
+      setFlexibleSavingsOpen(true);
     }
   };
 
@@ -216,7 +235,7 @@ export function SavingsContent() {
               account.id === "target"
                 ? handleTargetSavingsClick
                 : account.id === "flexible"
-                  ? () => setFlexibleSavingsOpen(true)
+                  ? handleFlexibleSavingsClick
                   : account.id === "group"
                     ? () => setGroupSavingsListOpen(true)
                     : undefined
@@ -252,7 +271,13 @@ export function SavingsContent() {
         onOpenChange={setGroupSavingsListOpen}
       />
 
-      {/* Flexible Savings Dialog */}
+      {/* Flexible Savings List Dialog */}
+      <FlexibleSavingsListDialog
+        open={flexibleSavingsListOpen}
+        onOpenChange={setFlexibleSavingsListOpen}
+      />
+
+      {/* Flexible Savings Dialog (create new) */}
       <FlexibleSavingsDialog
         open={flexibleSavingsOpen}
         onOpenChange={setFlexibleSavingsOpen}

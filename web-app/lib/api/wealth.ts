@@ -34,6 +34,14 @@ import type {
   FixedIncomeFundTopUpPayload,
   FixedIncomeFundTopUpResponse,
   FundEarningsResponse,
+  PersonalSavingsPreviewPayload,
+  PersonalSavingsPreviewResponse,
+  PersonalSavingsCreatePayload,
+  PersonalSavingsCreateResponse,
+  CustomerSavingsListResponse,
+  SavingsTransactionsResponse,
+  SavingsTopUpPayload,
+  SavingsTopUpResponse,
 } from "../types/wealth";
 
 const WEALTH_BASE_URL = process.env.NEXT_PUBLIC_WEALTH_API_BASE_URL;
@@ -252,6 +260,58 @@ export const wealthApi = {
     const response = await axiosInstance.get<InvestmentTransactionsResponse>(
       endpoint,
       { baseURL: WEALTH_BASE_URL, params: { placementId } },
+    );
+    return response.data;
+  },
+
+  /* ── Personal Savings ── */
+
+  async previewPersonalSavings(
+    payload: PersonalSavingsPreviewPayload,
+  ): Promise<PersonalSavingsPreviewResponse> {
+    const response = await axiosInstance.post<PersonalSavingsPreviewResponse>(
+      "personal-savings/preview",
+      payload,
+      { baseURL: WEALTH_BASE_URL },
+    );
+    return response.data;
+  },
+
+  async createPersonalSavings(
+    payload: PersonalSavingsCreatePayload,
+  ): Promise<PersonalSavingsCreateResponse> {
+    const response = await axiosInstance.post<PersonalSavingsCreateResponse>(
+      "personal-savings/create",
+      payload,
+      { baseURL: WEALTH_BASE_URL },
+    );
+    return response.data;
+  },
+
+  async getPersonalSavings(): Promise<CustomerSavingsListResponse> {
+    const response = await axiosInstance.get<CustomerSavingsListResponse>(
+      "personal-savings",
+      { baseURL: WEALTH_BASE_URL },
+    );
+    return response.data;
+  },
+
+  async getSavingsTransactions(uuid: string): Promise<SavingsTransactionsResponse> {
+    const response = await axiosInstance.get<SavingsTransactionsResponse>(
+      `personal-savings/${encodeURIComponent(uuid)}/transactions`,
+      { baseURL: WEALTH_BASE_URL },
+    );
+    return response.data;
+  },
+
+  async topUpSavings(
+    uuid: string,
+    payload: SavingsTopUpPayload,
+  ): Promise<SavingsTopUpResponse> {
+    const response = await axiosInstance.post<SavingsTopUpResponse>(
+      `personal-savings/${encodeURIComponent(uuid)}/topup`,
+      payload,
+      { baseURL: WEALTH_BASE_URL },
     );
     return response.data;
   },

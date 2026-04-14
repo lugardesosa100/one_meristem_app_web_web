@@ -658,3 +658,126 @@ export interface DiscountedPurchaseResponse {
   message: string;
   data: DiscountedPurchaseData;
 }
+
+/* ── Personal Savings ── */
+
+export interface PersonalSavingsPayload {
+  savingsName: string;
+  targetAmount: number;
+  frequency: string;
+  isInterestSavings: boolean;
+  startDate?: string;
+  maturityDate: string;
+  allowAccess: boolean;
+}
+
+export type PersonalSavingsPreviewPayload = PersonalSavingsPayload;
+export type PersonalSavingsCreatePayload = PersonalSavingsPayload;
+
+export interface PersonalSavingsPreviewData {
+  savingsType: string;
+  savingsName: string;
+  targetAmount: number;
+  frequency: string;
+  isInterestSavings: boolean;
+  startDate: string;
+  maturityDate: string;
+  durationDays: number;
+  interestRate: number;
+  estimatedInterest: number;
+  totalExpectedAmount: number;
+  periodicAmount: number;
+  fundActivePlan: boolean;
+}
+
+export interface PersonalSavingsPreviewResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: PersonalSavingsPreviewData;
+  metadata: string;
+}
+
+export interface PersonalSavingsCreateData {
+  uuid: string;
+  savingsType: string;
+  savingsName: string;
+  targetAmount: number;
+  frequency: string;
+  startDate: string;
+  maturityDate: string;
+  status: string;
+  message: string;
+}
+
+export interface PersonalSavingsCreateResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: PersonalSavingsCreateData;
+  metadata: string;
+}
+
+export interface CustomerSavingsData {
+  id: number;
+  uuid: string;
+  savingsType: string;
+  savingsName: string;
+  frequency: string;
+  targetAmount: number;
+  currentAmount: number;
+  interestRate: number;
+  startDate: string;
+  maturityDate: string;
+  isInterestSavings: boolean;
+  allowAccess: boolean;
+  savingsStatus: string;
+}
+
+export interface CustomerSavingsListResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: CustomerSavingsData[];
+  metadata: string;
+}
+
+export interface SavingsTopUpPayload {
+  amount: number;
+}
+
+export interface SavingsTopUpData {
+  savingsId: number;
+  amount: number;
+  currentAmount: number;
+  targetAmount: number;
+  reference: string;
+  status: string;
+  message: string;
+}
+
+export interface SavingsTopUpResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: SavingsTopUpData;
+  metadata: string;
+}
+
+/* ── Savings Transactions ── */
+
+export interface SavingsTransactionItem {
+  id: number;
+  amount: number;
+  transactionType: string;
+  description: string;
+  reference: string;
+}
+
+export interface SavingsTransactionsResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: SavingsTransactionItem[];
+  metadata: string;
+}

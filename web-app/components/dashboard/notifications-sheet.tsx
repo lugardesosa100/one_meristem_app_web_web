@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useMemo, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import {
   ArrowLeft,
   Banknote,
+  Loader2,
   Megaphone,
   PiggyBank,
   RotateCcw,
@@ -14,11 +15,12 @@ import {
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import {
-  INITIAL_NOTIFICATIONS,
   NOTIFICATION_CATEGORIES,
   type NotificationCategoryId,
-  type NotificationItem,
 } from "@/data/notifications-mock-data";
+import { useNotifications, useInvalidateNotifications } from "@/hooks/use-notifications";
+import { NotificationSettingsDialog } from "@/components/dashboard/notification-settings-dialog";
+import type { NotificationItemData } from "@/lib/api/notification";
 
 type InboxTab = "all" | "unread";
 
@@ -38,8 +40,31 @@ const categoryLabels: Record<NotificationCategoryId, string> =
     {} as Record<NotificationCategoryId, string>,
   );
 
-function cloneNotifications(items: NotificationItem[]) {
-  return items.map((n) => ({ ...n }));
+function mapNotificationType(type: number): NotificationCategoryId {
+  switch (type) {
+    case 1: return "investments";
+    case 2: return "savings";
+    case 3: return "wallet";
+    default: return "general";
+  }
+}
+
+function formatNotificationDate(dateStr: string): string {
+  const date = new Date(dateStr);
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+  if (diffDays === 0) {
+    return date.toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    }).toLowerCase();
+  }
+  if (diffDays === 1) return "Yesterday";
+  if (diffDays < 7) return `${diffDays} days ago`;
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
 interface NotificationsSheetProps {
@@ -51,40 +76,71 @@ export function NotificationsSheet({
   open,
   onOpenChange,
 }: NotificationsSheetProps) {
-  const [items, setItems] = useState<NotificationItem[]>(() =>
-    cloneNotifications(INITIAL_NOTIFICATIONS),
-  );
   const [tab, setTab] = useState<InboxTab>("all");
   const [category, setCategory] = useState<NotificationCategoryId>("general");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const {
+    data,
+    isLoading,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useNotifications();
+  const invalidateNotifications = useInvalidateNotifications();
+
+  const allNotifications = useMemo(() => {
+    if (!data?.pages) return [];
+    return data.pages.flatMap((page) => page.items);
+  }, [data]);
+
+  const notificationsWithCategory = useMemo(() => {
+    return allNotifications.map((n) => ({
+      ...n,
+      category: mapNotificationType(n.metadata?.type ?? 0),
+    }));
+  }, [allNotifications]);
 
   const unreadByCategory = useMemo(() => {
     const map = new Map<NotificationCategoryId, number>();
     for (const id of NOTIFICATION_CATEGORIES.map((c) => c.id)) {
       map.set(id, 0);
     }
-    for (const n of items) {
-      if (!n.read) {
+    for (const n of notificationsWithCategory) {
+      if (n.metadata?.status === "PENDING") {
         map.set(n.category, (map.get(n.category) ?? 0) + 1);
       }
     }
     return map;
-  }, [items]);
+  }, [notificationsWithCategory]);
 
   const filtered = useMemo(() => {
-    return items.filter((n) => {
+    return notificationsWithCategory.filter((n) => {
       if (n.category !== category) return false;
-      if (tab === "unread" && n.read) return false;
+      if (tab === "unread" && n.metadata?.status !== "PENDING") return false;
       return true;
     });
-  }, [items, category, tab]);
+  }, [notificationsWithCategory, category, tab]);
 
-  const markAllAsRead = useCallback(() => {
-    setItems((prev) => prev.map((n) => ({ ...n, read: true })));
-  }, []);
+  // Infinite scroll observer
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!sentinelRef.current || !hasNextPage) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasNextPage && !isFetchingNextPage) {
+          fetchNextPage();
+        }
+      },
+      { threshold: 0.1 },
+    );
+    observer.observe(sentinelRef.current);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const refresh = useCallback(() => {
-    setItems(cloneNotifications(INITIAL_NOTIFICATIONS));
-  }, []);
+    invalidateNotifications();
+  }, [invalidateNotifications]);
 
   const sectionTitle = `${categoryLabels[category]} Notifications`;
 
@@ -126,6 +182,7 @@ export function NotificationsSheet({
                 </button>
                 <button
                   type="button"
+                  onClick={() => setSettingsOpen(true)}
                   className="flex size-10 items-center justify-center rounded-full border border-meristem-grey-200 bg-transparent text-meristem-grey-600 transition-colors hover:bg-meristem-grey-75 dark:border-dark-500 dark:text-dark-100 dark:hover:bg-dark-600"
                   aria-label="Notification settings"
                 >
@@ -213,7 +270,11 @@ export function NotificationsSheet({
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto py-6">
-            {filtered.length === 0 ? (
+            {isLoading ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="size-6 animate-spin text-meristem-grey-400" />
+              </div>
+            ) : filtered.length === 0 ? (
               <div className="flex flex-col items-center justify-center px-2 pt-4 text-center">
                 <div className="flex size-[88px] items-center justify-center rounded-full bg-meristem-grey-350 dark:bg-dark-550">
                   <Megaphone className="size-10 text-meristem-grey-400 dark:text-dark-200" />
@@ -224,8 +285,8 @@ export function NotificationsSheet({
               </div>
             ) : (
               <ul className="flex flex-col gap-3">
-                {filtered.map((n) => (
-                  <li key={n.id}>
+                {filtered.map((n, index) => (
+                  <li key={`${n.metadata?.reference ?? ""}-${index}`}>
                     <article className="rounded-xl border border-meristem-grey-150 bg-white p-4 dark:border-dark-500 dark:bg-dark-550">
                       <div className="flex gap-3">
                         <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-meristem-grey-100 dark:bg-dark-700">
@@ -243,9 +304,9 @@ export function NotificationsSheet({
                             </h4>
                             <time
                               className="shrink-0 text-xs text-meristem-grey-400 dark:text-dark-200"
-                              dateTime={n.timeLabel}
+                              dateTime={n.metadata?.date}
                             >
-                              {n.timeLabel}
+                              {n.metadata?.date ? formatNotificationDate(n.metadata.date) : ""}
                             </time>
                           </div>
                           <p className="mt-2 text-sm leading-relaxed text-meristem-grey-500 dark:text-dark-200">
@@ -256,20 +317,32 @@ export function NotificationsSheet({
                     </article>
                   </li>
                 ))}
+                {/* Infinite scroll sentinel */}
+                <div ref={sentinelRef} className="h-1" />
+                {isFetchingNextPage && (
+                  <li className="flex justify-center py-3">
+                    <Loader2 className="size-5 animate-spin text-meristem-grey-400" />
+                  </li>
+                )}
               </ul>
             )}
           </div>
 
-          <footer className="shrink-0 border-t border-meristem-grey-150 pt-4 dark:border-dark-500">
+          <footer className="shrink-0 pt-4 dark:border-dark-500">
             <button
               type="button"
-              onClick={markAllAsRead}
-              className="h-12 w-full rounded-xl bg-msbl-green-850 text-sm font-normal text-white shadow-sm transition-colors hover:bg-msbl-green-700 disabled:opacity-50 dark:bg-msbl-green-850 dark:text-white dark:hover:bg-msbl-green-700"
+              onClick={refresh}
+              className="h-12 w-full rounded-xl bg-dark-750 text-sm font-normal text-white shadow-sm transition-colors hover:bg-msbl-green-700 disabled:opacity-50 dark:bg-msbl-green-850 dark:text-white dark:hover:bg-msbl-green-700"
             >
               Mark All As Read
             </button>
           </footer>
         </div>
+
+        <NotificationSettingsDialog
+          open={settingsOpen}
+          onOpenChange={setSettingsOpen}
+        />
       </SheetContent>
     </Sheet>
   );
