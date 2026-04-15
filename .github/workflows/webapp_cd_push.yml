@@ -11,7 +11,7 @@ on:
       - dev_env
     paths:
       - 'web-app/**'               # app src  
-      - 'github/workflows/webapp_cd_push.yml' # CI/CD pipeline file.
+      - '.github/workflows/webapp_cd_push.yml' # CI/CD pipeline file.
       - 'docker-compose.yml'
 
 # Global environment variables
@@ -393,16 +393,15 @@ jobs:
 
           if [ "\$WEBAPP_FILES_CHANGED" = "true" ]; then
             echo "========== Building Web App with Dockerfile =========="
-            cd web-app
-
-            if [ ! -f "Dockerfile" ]; then
+            # Verify Dockerfile exists in web-app/
+            if [ ! -f "web-app/Dockerfile" ]; then
               echo "ERROR: Dockerfile not found in web-app/"
               exit 1
             fi
 
-            # Verify .env file exists
+            # .env lives at repo root — verify it exists here
             if [ ! -f ".env" ]; then
-              echo "ERROR: .env file not found in web-app/"
+              echo "ERROR: .env file not found in repo root"
               exit 1
             fi
 
@@ -433,7 +432,9 @@ jobs:
               --build-arg NEXT_PUBLIC_MOCK_DATE_SETUP=\$NEXT_PUBLIC_MOCK_DATE_SETUP \
               --build-arg NEXT_PUBLIC_SHOW_EXISTING_TARGET_SAVINGS=\$NEXT_PUBLIC_SHOW_EXISTING_TARGET_SAVINGS \
               --build-arg NEXT_PUBLIC_ONESIGNAL_APP_ID=\$NEXT_PUBLIC_ONESIGNAL_APP_ID \
-              -t web-app:latest .
+              -t web-app:latest \
+              -f web-app/Dockerfile \
+              web-app/
 
             BUILD_STATUS=\$?
             if [ \$BUILD_STATUS -ne 0 ]; then
