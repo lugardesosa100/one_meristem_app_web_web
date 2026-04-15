@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, EyeOff, ArrowUp, Users } from "lucide-react";
+import { Eye, EyeOff, Users } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   SideDialog,
@@ -14,22 +14,7 @@ import {
 import { cn } from "@/lib/utils";
 import { balanceReveal } from "@/components/dashboard/animation-variants";
 import { CautionIcon } from "@/components/svgs";
-import {
-  groupSavingsSummary,
-  groupSavingsPlans,
-  type GroupSavingsPlan,
-} from "@/data/group-savings-mock-data";
-import { GroupSavingsDetailDialog } from "./group-savings-detail-dialog";
 import { CreateGroupSavingsDialog } from "./create-group-savings-dialog";
-
-/* ── Helpers ── */
-
-function formatMoney(amount: number) {
-  return new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
-}
 
 /* ── Props ── */
 
@@ -46,12 +31,7 @@ export function GroupSavingsListDialog({
 }: GroupSavingsListDialogProps) {
   const [balanceVisible, setBalanceVisible] = useState(true);
   const [tab, setTab] = useState<"ongoing" | "completed">("ongoing");
-  const [selectedPlan, setSelectedPlan] = useState<GroupSavingsPlan | null>(
-    null,
-  );
   const [createOpen, setCreateOpen] = useState(false);
-
-  const filteredPlans = groupSavingsPlans.filter((p) => p.status === tab);
 
   return (
     <>
@@ -61,7 +41,7 @@ export function GroupSavingsListDialog({
             <div className="flex items-center justify-between">
               <SideDialogTitle className="text-2xl sm:text-2xl">Group Savings</SideDialogTitle>
               <span className="rounded-full border border-msbl-green-150 bg-msbl-green-50 px-3 py-1 text-xs font-medium text-msbl-green-750 dark:border-green-800 dark:bg-green-950 dark:text-green-400">
-                {groupSavingsSummary.interestRate}
+                0% P.A
               </span>
             </div>
           </SideDialogHeader>
@@ -80,7 +60,7 @@ export function GroupSavingsListDialog({
                       exit="hidden"
                       className="text-2xl font-medium text-meristem-grey-900 dark:text-white sm:text-3xl"
                     >
-                      ₦{formatMoney(groupSavingsSummary.totalBalance)}
+                      ₦0.00
                     </motion.span>
                   ) : (
                     <motion.span
@@ -108,15 +88,6 @@ export function GroupSavingsListDialog({
                   )}
                 </button>
               </div>
-
-             { balanceVisible &&  <div className="mt-1.5 flex items-center gap-1.5 text-sm">
-                <ArrowUp className="size-3.5 text-mwml-purple-300" />
-                <span className="font-normal underline text-mwml-purple-300">
-                  +₦{formatMoney(groupSavingsSummary.gain)} in{" "}
-                  {groupSavingsSummary.gainPeriod}
-                </span>
-                </div>
-            }
             </div>
 
             {/* Tabs */}
@@ -138,54 +109,11 @@ export function GroupSavingsListDialog({
               ))}
             </div>
 
-            {/* Plan cards */}
+            {/* Empty state */}
             <div className="space-y-3">
-              {filteredPlans.length === 0 ? (
-                <p className="py-8 text-center text-sm text-meristem-grey-400 dark:text-meristem-grey-300">
-                  No {tab} group savings
-                </p>
-              ) : (
-                filteredPlans.map((plan) => (
-                  <button
-                    key={plan.id}
-                    type="button"
-                    onClick={() => setSelectedPlan(plan)}
-                    className="w-full rounded-xl border border-neutral-350 p-4 text-left transition-colors hover:border-meristem-grey-200 dark:border-dark-500 dark:hover:border-dark-400"
-                  >
-                    <div className="flex items-center gap-3">
-                      {/* Plan emoji icon */}
-                      <div className="flex size-12 shrink-0 items-center justify-center rounded-md bg-mwml-purple-775 border border-mwml-purple-850 dark:bg-dark-600">
-                        <span className="text-2xl">{plan.emoji}</span>
-                      </div>
-
-                      {/* Plan info */}
-                      <div className="min-w-0 flex-1">
-                        <span className="block text-sm font-normal text-meristem-grey-650 dark:text-dark-100">
-                          {plan.name}
-                        </span>
-                        <div className="mt-1.5 flex bg-meristem-grey-350 rounded-md justify-between p-2 items-center gap-2 text-xs text-meristem-grey-400 dark:text-meristem-grey-300">
-                          <span className="font-light">
-                            Time to Target:{" "}
-                            <span className="font-normal text-meristem-grey-650 dark:text-dark-100">
-                              {plan.timeToTarget}
-                            </span>
-                          </span>
-                          <div className="h-3 w-px bg-meristem-grey-175 dark:bg-dark-500" />
-                          <span className="font-light">
-                            Member:{" "}
-                            <span className="font-normal text-meristem-grey-650 dark:text-dark-100">
-                              {plan.memberCount}
-                              {plan.memberCount >= plan.maxMembers
-                                ? " (Max)"
-                                : ""}
-                            </span>
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </button>
-                ))
-              )}
+              <p className="py-8 text-center text-sm text-meristem-grey-400 dark:text-meristem-grey-300">
+                No Group Savings Yet
+              </p>
             </div>
 
             {/* Warning banner */}
@@ -217,15 +145,6 @@ export function GroupSavingsListDialog({
           </SideDialogFooter>
         </SideDialogContent>
       </SideDialog>
-
-      {/* Detail view for selected plan */}
-      <GroupSavingsDetailDialog
-        open={!!selectedPlan}
-        onOpenChange={(v: boolean) => {
-          if (!v) setSelectedPlan(null);
-        }}
-        plan={selectedPlan}
-      />
 
       {/* Create new group goal */}
       <CreateGroupSavingsDialog

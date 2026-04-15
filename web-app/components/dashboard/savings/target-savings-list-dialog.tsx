@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, ArrowUp } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   SideDialog,
@@ -54,6 +54,25 @@ export function TargetSavingsListDialog({
 
   const totalBalance = summaryData?.data?.personalTargetSavings
     ?? targetSavings.reduce((sum, s) => sum + (s.currentAmount ?? 0), 0);
+
+  const totalInterest = targetSavings.reduce(
+    (sum, s) => sum + ((s.interestRate ?? 0) > 0 ? s.currentAmount * (s.interestRate / 100) : 0),
+    0,
+  );
+
+  const savingsDays = (() => {
+    const now = new Date();
+    const activePlans = targetSavings.filter(
+      (s) => s.savingsStatus?.toUpperCase() === "ACTIVE" && s.startDate,
+    );
+    if (activePlans.length === 0) return 0;
+    const earliest = activePlans.reduce((min, s) => {
+      const start = new Date(s.startDate);
+      return start < min ? start : min;
+    }, new Date(activePlans[0].startDate));
+    const diff = Math.ceil((now.getTime() - earliest.getTime()) / (1000 * 60 * 60 * 24));
+    return Math.max(diff, 0);
+  })();
 
   const filteredPlans = targetSavings.filter((p) =>
     tab === "ongoing"
@@ -111,6 +130,15 @@ export function TargetSavingsListDialog({
                   )}
                 </button>
               </div>
+
+              {totalInterest > 0 && (
+                <div className="mt-1.5 flex items-center gap-1.5 text-sm">
+                  <ArrowUp className="size-3.5 text-mwml-purple-300" />
+                  <span className="font-normal underline text-mwml-purple-300">
+                    +₦{formatMoney(totalInterest)} in {savingsDays} days
+                  </span>
+                </div>
+              )}
             </div>
 
             {/* Tabs */}

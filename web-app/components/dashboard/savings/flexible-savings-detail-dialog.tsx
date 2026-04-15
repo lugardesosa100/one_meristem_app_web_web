@@ -185,10 +185,10 @@ export function FlexibleSavingsDetailDialog({
             headlineHighlight={isLocked ? "Locked Savings" : "Flexible Savings"}
             actionLabel=""
             details={[
+              { label: "Maturity", value: formatDate(plan.maturityDate) },
               ...(plan.interestRate > 0
                 ? [{ label: "Interest Rate", value: `${plan.interestRate}% P.A` }]
                 : []),
-              { label: "Maturity", value: formatDate(plan.maturityDate) },
             ]}
           />
 

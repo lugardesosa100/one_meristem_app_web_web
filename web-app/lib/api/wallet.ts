@@ -30,7 +30,8 @@ export const walletApi = {
       useAuthStore.getState().user?.middlewareCustomerId;
 
     const response = await axiosInstance.get<WalletTransactionsResponse>(
-      `wallets/transactions/recent/${walletId}`,
+      `wallets/transactions/recent`,
+      // `wallets/transactions/recent/${walletId}`,
       {
         baseURL: WALLET_BASE_URL,
         headers: {

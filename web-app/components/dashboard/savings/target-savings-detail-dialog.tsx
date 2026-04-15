@@ -153,8 +153,8 @@ export function TargetSavingsDetailDialog({
             headline={`${plan.frequency ?? "Monthly"} Contribution:`}
             headlineHighlight={`₦${formatMoney(plan.targetAmount)}`}
             details={[
-              { label: "Interest Rate", value: plan.interestRate ? `${plan.interestRate}%` : "—" },
               { label: "Maturity", value: plan.maturityDate ?? "—" },
+              { label: "Interest Rate", value: plan.interestRate ? `${plan.interestRate}%` : "—" },
             ]}
           />
 
