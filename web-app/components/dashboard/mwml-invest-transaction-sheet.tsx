@@ -291,6 +291,8 @@ export function MwmlInvestTransactionSheet({
         {
           fundId: coreFundId,
           amount: order.amount,
+          reinvest: order.reinvestEnabled ? "Yes" : "No",
+          reinvestPercentage: order.reinvestEnabled ? String(order.reinvestmentPercent) : "0",
         },
         {
           onSuccess: () => {
@@ -308,6 +310,8 @@ export function MwmlInvestTransactionSheet({
         {
           fundId: coreFundId,
           units,
+          reinvest: order.reinvestEnabled ? "Yes" : "No",
+          reinvestPercentage: order.reinvestEnabled ? String(order.reinvestmentPercent) : "0",
         },
         {
           onSuccess: () => {
@@ -325,6 +329,8 @@ export function MwmlInvestTransactionSheet({
         {
           fundId: coreFundId,
           units,
+          reinvest: order.reinvestEnabled ? "Yes" : "No",
+          reinvestPercentage: order.reinvestEnabled ? String(order.reinvestmentPercent) : "0",
         },
         {
           onSuccess: () => {

@@ -21,3 +21,7 @@ export { LighteningIcon } from "./lightening-icon";
 export { GreenBulbIcon } from "./green-bulb-icon";
 export { UpVectorIcon } from "./up-vector-icon";
 export { DownVectorIcon } from "./down-vector-icon";
+export { HomeIconInactive } from "./home-icon-inactive";
+export { SavingsIconInactive } from "./savings-icon-inactive";
+export { SubsidiaryIconInactive } from "./subsidiary-icon-inactive";
+export { WalletIconInactive } from "./wallet-icon-inactive";

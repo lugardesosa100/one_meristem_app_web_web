@@ -4,7 +4,7 @@ interface SvgProps {
   className?: string;
 }
 
-export function LearnIcon({ size = 14, color = "currentColor", className }: SvgProps) {
+export function LearnIcon({ size = 20, color = "currentColor", className }: SvgProps) {
   return (
     <svg
       width={size}

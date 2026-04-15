@@ -141,7 +141,7 @@ export function MWMLHomeContent() {
       {/* Top Section: Portfolio + Today's Rates + My Investments */}
       <div className="flex flex-col gap-6 lg:flex-row">
         {/* Left Column - Portfolio Card with Chart */}
-        <div className="flex-1">
+        <div className="lg:w-[58%]">
           <WealthPortfolioCard
             portfolioBalance={portfolioData.balance}
             profit={portfolioData.profit}
@@ -153,7 +153,7 @@ export function MWMLHomeContent() {
         </div>
 
         {/* Right Column - Today's Rates + My Investments */}
-        <div className="w-full space-y-6 lg:w-[340px] xl:w-[380px]">
+        <div className="w-full space-y-6 lg:w-[42%]">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}

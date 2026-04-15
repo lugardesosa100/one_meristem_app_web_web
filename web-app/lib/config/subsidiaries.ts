@@ -9,6 +9,10 @@ import {
   SubsidiaryIcon,
   LearnIcon,
   SettingsIcon,
+  HomeIconInactive,
+  WalletIconInactive,
+  SavingsIconInactive,
+  SubsidiaryIconInactive,
 } from "@/components/svgs";
 
 export const SUBSIDIARY_CONFIGS: Record<SubsidiaryId, SubsidiaryConfig> = {
@@ -59,14 +63,15 @@ export const SUBSIDIARY_CONFIGS: Record<SubsidiaryId, SubsidiaryConfig> = {
       backgroundDark: "#0F0E13",
     },
     navigationItems: [
-      { id: "home", label: "Dashboard", href: "/msbl", icon: DashboardIcon },
-      { id: "wallet", label: "Wallet", href: "/msbl/wallet", icon: WalletIcon },
-      { id: "savings", label: "Savings", href: "/msbl/savings", icon: SavingsIcon },
+      { id: "home", label: "Dashboard", href: "/msbl", icon: DashboardIcon, inactiveIcon: HomeIconInactive },
+      { id: "wallet", label: "Wallet", href: "/msbl/wallet", icon: WalletIcon, inactiveIcon: WalletIconInactive },
+      { id: "savings", label: "Savings", href: "/msbl/savings", icon: SavingsIcon, inactiveIcon: SavingsIconInactive },
       {
         id: "subsidiaries",
         label: "Subsidiaries",
         href: "/msbl/subsidiaries",
         icon: SubsidiaryIcon,
+        inactiveIcon: SubsidiaryIconInactive,
       },
       { id: "learn", label: "Learn", href: "/msbl/learn", icon: LearnIcon },
       { id: "settings", label: "Settings", href: "/msbl/settings", icon: SettingsIcon },
@@ -119,14 +124,15 @@ export const SUBSIDIARY_CONFIGS: Record<SubsidiaryId, SubsidiaryConfig> = {
       backgroundDark: "#0F0E13",
     },
     navigationItems: [
-      { id: "home", label: "Dashboard", href: "/mwml", icon: DashboardIcon },
-      { id: "wallet", label: "Wallet", href: "/mwml/wallet", icon: WalletIcon },
-      { id: "savings", label: "Savings", href: "/mwml/savings", icon: SavingsIcon },
+      { id: "home", label: "Dashboard", href: "/mwml", icon: DashboardIcon, inactiveIcon: HomeIconInactive },
+      { id: "wallet", label: "Wallet", href: "/mwml/wallet", icon: WalletIcon, inactiveIcon: WalletIconInactive },
+      { id: "savings", label: "Savings", href: "/mwml/savings", icon: SavingsIcon, inactiveIcon: SavingsIconInactive },
       {
         id: "subsidiaries",
         label: "Subsidiaries",
         href: "/mwml/subsidiaries",
         icon: SubsidiaryIcon,
+        inactiveIcon: SubsidiaryIconInactive,
       },
       { id: "learn", label: "Learn", href: "/mwml/learn", icon: LearnIcon },
       { id: "settings", label: "Settings", href: "/mwml/settings", icon: SettingsIcon },
@@ -179,7 +185,7 @@ export const SUBSIDIARY_CONFIGS: Record<SubsidiaryId, SubsidiaryConfig> = {
       backgroundDark: "#0F0E13",
     },
     navigationItems: [
-      { id: "home", label: "Dashboard", href: "/trustees", icon: DashboardIcon },
+      { id: "home", label: "Dashboard", href: "/trustees", icon: DashboardIcon, inactiveIcon: HomeIconInactive },
       {
         id: "estate-tools",
         label: "Estate Tools",
@@ -191,6 +197,7 @@ export const SUBSIDIARY_CONFIGS: Record<SubsidiaryId, SubsidiaryConfig> = {
         label: "Subsidiaries",
         href: "/trustees/subsidiaries",
         icon: SubsidiaryIcon,
+        inactiveIcon: SubsidiaryIconInactive,
       },
       { id: "learn", label: "Learn", href: "/trustees/learn", icon: LearnIcon },
       { id: "settings", label: "Settings", href: "/trustees/settings", icon: SettingsIcon },

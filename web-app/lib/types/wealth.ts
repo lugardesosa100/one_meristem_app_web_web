@@ -262,6 +262,8 @@ export interface MoneyMarketFundPreviewResponse {
 export interface MoneyMarketFundSubscribePayload {
   fundId: string;
   amount: number;
+  reinvest: string;
+  reinvestPercentage: string;
 }
 
 export interface MoneyMarketFundSubscribeData {
@@ -437,6 +439,8 @@ export interface EquityMarketFundPreviewResponse {
 export interface EquityMarketFundSubscribePayload {
   fundId: string;
   units: number;
+  reinvest: string;
+  reinvestPercentage: string;
 }
 
 export interface EquityMarketFundSubscribeData {
@@ -491,6 +495,8 @@ export interface FixedIncomeFundPreviewResponse {
 export interface FixedIncomeFundSubscribePayload {
   fundId: string;
   units: number;
+  reinvest: string;
+  reinvestPercentage: string;
 }
 
 export interface FixedIncomeFundSubscribeData {
@@ -657,4 +663,176 @@ export interface DiscountedPurchaseResponse {
   status: string;
   message: string;
   data: DiscountedPurchaseData;
+}
+
+/* ── Personal Savings ── */
+
+export interface PersonalSavingsPayload {
+  savingsName: string;
+  targetAmount: number;
+  frequency: string;
+  isInterestSavings: boolean;
+  startDate?: string;
+  maturityDate: string;
+  allowAccess: boolean;
+}
+
+export type PersonalSavingsPreviewPayload = PersonalSavingsPayload;
+export type PersonalSavingsCreatePayload = PersonalSavingsPayload;
+
+export interface PersonalSavingsPreviewData {
+  savingsType: string;
+  savingsName: string;
+  targetAmount: number;
+  frequency: string;
+  isInterestSavings: boolean;
+  startDate: string;
+  maturityDate: string;
+  durationDays: number;
+  interestRate: number;
+  estimatedInterest: number;
+  totalExpectedAmount: number;
+  periodicAmount: number;
+  fundActivePlan: boolean;
+}
+
+export interface PersonalSavingsPreviewResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: PersonalSavingsPreviewData;
+  metadata: string;
+}
+
+export interface PersonalSavingsCreateData {
+  uuid: string;
+  savingsType: string;
+  savingsName: string;
+  targetAmount: number;
+  frequency: string;
+  startDate: string;
+  maturityDate: string;
+  status: string;
+  message: string;
+}
+
+export interface PersonalSavingsCreateResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: PersonalSavingsCreateData;
+  metadata: string;
+}
+
+export interface CustomerSavingsData {
+  id: number;
+  uuid: string;
+  savingsType: string;
+  savingsName: string;
+  frequency: string;
+  targetAmount: number;
+  currentAmount: number;
+  interestRate: number;
+  startDate: string;
+  maturityDate: string;
+  isInterestSavings: boolean;
+  allowAccess: boolean;
+  savingsStatus: string;
+}
+
+export interface CustomerSavingsListResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: CustomerSavingsData[];
+  metadata: string;
+}
+
+export interface CustomerSavingsDetailResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: CustomerSavingsData;
+  metadata: string;
+}
+
+export interface SavingsTopUpPayload {
+  amount: number;
+}
+
+export interface SavingsTopUpData {
+  savingsId: number;
+  amount: number;
+  currentAmount: number;
+  targetAmount: number;
+  reference: string;
+  status: string;
+  message: string;
+}
+
+export interface SavingsTopUpResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: SavingsTopUpData;
+  metadata: string;
+}
+
+/* ── Savings Withdrawal ── */
+
+export interface SavingsWithdrawPayload {
+  amount: number;
+}
+
+export interface SavingsWithdrawData {
+  uuid: string;
+  amount: number;
+  currentAmount: number;
+  targetAmount: number;
+  reference: string;
+  status: string;
+  message: string;
+}
+
+export interface SavingsWithdrawResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: SavingsWithdrawData;
+  metadata: string;
+}
+
+/* ── Savings Transactions ── */
+
+export interface SavingsTransactionItem {
+  id: number;
+  amount: number;
+  transactionType: string;
+  description: string;
+  reference: string;
+}
+
+export interface SavingsTransactionsResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: SavingsTransactionItem[];
+  metadata: string;
+}
+
+/* ── Savings Summary ── */
+
+export interface SavingsSummaryData {
+  totalSavings: number;
+  personalTargetSavings: number;
+  fixedLockSavings: number;
+  fixedFlexibleSavings: number;
+}
+
+export interface SavingsSummaryResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: SavingsSummaryData;
+  metadata: string;
 }

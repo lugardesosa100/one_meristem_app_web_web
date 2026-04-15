@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import { CalendarDays, ChevronDown, X } from "lucide-react";
+import { useState, useMemo, useCallback } from "react";
+import { CalendarDays, ChevronDown, Loader2, X } from "lucide-react";
 import { format } from "date-fns";
+import { toast } from "sonner";
 import {
   SideDialog,
   SideDialogContent,
@@ -16,6 +17,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { FormSelect } from "@/components/ui/form-select";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -27,6 +29,10 @@ import { cn } from "@/lib/utils";
 import { CautionIcon } from "@/components/svgs";
 import { PreviewSavings } from "./preview-savings";
 import { SuccessView } from "@/components/dashboard/success-view";
+import { usePersonalSavingsPreview, usePersonalSavingsCreate, PERSONAL_SAVINGS_KEY } from "@/hooks/use-wealth";
+import { handleApiError } from "@/lib/axios";
+import { useQueryClient } from "@tanstack/react-query";
+import type { PersonalSavingsPreviewData } from "@/lib/types/wealth";
 
 /* ── Constants ── */
 
@@ -75,7 +81,11 @@ const FUNDING_METHODS = [
   { id: "bank-transfer", name: "Bank Transfer" },
 ];
 
-import type { TargetSavingsPlan } from "@/data/target-savings-mock-data";
+const FREQUENCY_MAP: Record<string, string> = {
+  Daily: "DAILY",
+  Weekly: "WEEKLY",
+  Monthly: "MONTHLY",
+};
 
 type Frequency = "Daily" | "Weekly" | "Monthly";
 const FREQUENCIES: Frequency[] = ["Daily", "Weekly", "Monthly"];
@@ -85,7 +95,6 @@ const FREQUENCIES: Frequency[] = ["Daily", "Weekly", "Monthly"];
 interface CreateTargetSavingsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  editPlan?: TargetSavingsPlan | null;
 }
 
 /* ── Component ── */
@@ -93,29 +102,38 @@ interface CreateTargetSavingsDialogProps {
 export function CreateTargetSavingsDialog({
   open,
   onOpenChange,
-  editPlan,
 }: CreateTargetSavingsDialogProps) {
-  const isEditMode = !!editPlan;
-
-  // Derive initial values from editPlan
-  const initialCategory = editPlan
-    ? CATEGORIES.find((c) => editPlan.name.toLowerCase().includes(c.name.toLowerCase()))?.id ?? ""
-    : "";
-
-  const [category, setCategory] = useState(initialCategory);
+  const [category, setCategory] = useState("");
+  const [customName, setCustomName] = useState("");
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
-  const [targetAmount, setTargetAmount] = useState(editPlan ? String(editPlan.targetAmount) : "");
-  const [frequency, setFrequency] = useState<Frequency>(editPlan ? (editPlan.frequency as Frequency) : "Monthly");
+  const [targetAmount, setTargetAmount] = useState("");
+  const [frequency, setFrequency] = useState<Frequency>("Monthly");
   const [dayOfWeek, setDayOfWeek] = useState("");
   const [preferredTime, setPreferredTime] = useState("");
   const [startDate, setStartDate] = useState<Date | undefined>();
   const [endDate, setEndDate] = useState<Date | undefined>();
   const [fundingMethod, setFundingMethod] = useState("");
-  const [phase, setPhase] = useState<"form" | "preview" | "success">("form");
+  const [lockSavings, setLockSavings] = useState(false);
+  const [interestSavings, setInterestSavings] = useState(true);
+  const [phase, setPhase] = useState<"form" | "setup" | "preview" | "success">("form");
+  const [previewData, setPreviewData] = useState<PersonalSavingsPreviewData | null>(null);
+
+  const queryClient = useQueryClient();
+  const { mutate: previewSavings, isPending: isPreviewing } = usePersonalSavingsPreview();
+  const { mutate: createSavings, isPending: isCreating } = usePersonalSavingsCreate();
+
+  const selectedCat = CATEGORIES.find((c) => c.id === category);
+  const savingsName =
+    category === "others"
+      ? customName.trim() || "Target Savings"
+      : selectedCat?.name
+        ? `${selectedCat.name} Savings`
+        : "Target Savings";
+
+  const parsedAmount = parseFloat(targetAmount.replace(/,/g, "")) || 0;
 
   const savingsBreakdown = useMemo(() => {
-    const amount = parseFloat(targetAmount.replace(/,/g, ""));
-    if (!amount || !startDate || !endDate || isNaN(amount)) return null;
+    if (!parsedAmount || !startDate || !endDate) return null;
 
     const diffTime = endDate.getTime() - startDate.getTime();
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
@@ -139,13 +157,9 @@ export function CreateTargetSavingsDialog({
         break;
     }
 
-    const perPeriod = amount / periods;
-    return {
-      total: amount,
-      perPeriod,
-      periodLabel,
-    };
-  }, [targetAmount, startDate, endDate, frequency]);
+    const perPeriod = parsedAmount / periods;
+    return { total: parsedAmount, perPeriod, periodLabel };
+  }, [parsedAmount, startDate, endDate, frequency]);
 
   const formatCurrency = (value: number) =>
     new Intl.NumberFormat("en-US", {
@@ -166,18 +180,85 @@ export function CreateTargetSavingsDialog({
     setTargetAmount(sanitized);
   };
 
+  const buildPayload = useCallback(() => {
+    return {
+      savingsName,
+      targetAmount: parsedAmount,
+      frequency: FREQUENCY_MAP[frequency] || "MONTHLY",
+      isInterestSavings: interestSavings,
+      ...(startDate ? { startDate: startDate.toISOString().split("T")[0] } : {}),
+      maturityDate: endDate
+        ? endDate.toISOString().split("T")[0]
+        : (() => {
+            const d = new Date();
+            d.setFullYear(d.getFullYear() + 1);
+            return d.toISOString().split("T")[0];
+          })(),
+      allowAccess: !lockSavings,
+    };
+  }, [savingsName, parsedAmount, frequency, interestSavings, startDate, endDate, lockSavings]);
+
+  const handlePreview = useCallback(() => {
+    const payload = buildPayload();
+    previewSavings(payload, {
+      onSuccess: (res) => {
+        setPreviewData(res.data);
+        setPhase("preview");
+      },
+      onError: (error) => {
+        const apiError = handleApiError(error);
+        toast.error(apiError.message);
+      },
+    });
+  }, [buildPayload, previewSavings]);
+
+  const handleCreate = useCallback(() => {
+    const payload = buildPayload();
+    createSavings(payload, {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: PERSONAL_SAVINGS_KEY });
+        setPhase("success");
+      },
+      onError: (error) => {
+        const apiError = handleApiError(error);
+        toast.error(apiError.message);
+      },
+    });
+  }, [buildPayload, createSavings, queryClient]);
+
+  const handleClose = (v: boolean) => {
+    if (!v) {
+      setPhase("form");
+      setCategory("");
+      setCustomName("");
+      setTargetAmount("");
+      setFrequency("Monthly");
+      setDayOfWeek("");
+      setPreferredTime("");
+      setStartDate(undefined);
+      setEndDate(undefined);
+      setFundingMethod("");
+      setLockSavings(false);
+      setInterestSavings(true);
+      setPreviewData(null);
+    }
+    onOpenChange(v);
+  };
+
+  const isFormValid = category && parsedAmount > 0 && endDate != null;
+
   return (
     <>
-    <SideDialog open={open} onOpenChange={(v) => { if (!v) setPhase("form"); onOpenChange(v); }}>
+    <SideDialog open={open} onOpenChange={handleClose}>
       <SideDialogContent className="sm:max-w-[484px]">
+
+        {/* ── Phase 1: Create a Plan ── */}
         {phase === "form" ? (
           <>
         <SideDialogHeader>
-          <SideDialogTitle>{isEditMode ? "Edit Savings Plan" : "Create a Plan"}</SideDialogTitle>
+          <SideDialogTitle>Create a Plan</SideDialogTitle>
           <SideDialogDescription>
-            {isEditMode
-              ? "Update your target savings goal"
-              : "Setup a target savings goal e.g Rent, or Detty December"}
+            Setup a target savings goal e.g Rent, or Detty December
           </SideDialogDescription>
         </SideDialogHeader>
 
@@ -206,6 +287,22 @@ export function CreateTargetSavingsDialog({
               <ChevronDown className="h-4 w-4 text-meristem-grey-400" />
             </button>
           </div>
+
+          {/* Custom Name (only when Others is selected) */}
+          {category === "others" && (
+            <div className="space-y-1.5">
+              <Label className="text-xs font-normal text-meristem-grey-400 dark:text-meristem-grey-300">
+                Savings Name
+              </Label>
+              <Input
+                type="text"
+                placeholder="e.g. Detty December Fund"
+                value={customName}
+                onChange={(e) => setCustomName(e.target.value)}
+                className="h-12"
+              />
+            </div>
+          )}
 
           {/* Target Amount */}
           <div className="space-y-1.5">
@@ -247,19 +344,21 @@ export function CreateTargetSavingsDialog({
             </div>
           </div>
 
-          {/* Day of the week */}
-          <div className="space-y-1.5">
-            <Label className="text-xs font-normal text-meristem-grey-400 dark:text-meristem-grey-300">
-              Day of the week
-            </Label>
-            <FormSelect
-              value={dayOfWeek}
-              onValueChange={setDayOfWeek}
-              options={DAYS_OF_WEEK}
-              placeholder="Select preferred Day"
-              className="h-12 data-[size=default]:h-12"
-            />
-          </div>
+          {/* Day of the week (hidden for Daily) */}
+          {frequency !== "Daily" && (
+            <div className="space-y-1.5">
+              <Label className="text-xs font-normal text-meristem-grey-400 dark:text-meristem-grey-300">
+                Day of the week
+              </Label>
+              <FormSelect
+                value={dayOfWeek}
+                onValueChange={setDayOfWeek}
+                options={DAYS_OF_WEEK}
+                placeholder="Select preferred Day"
+                className="h-12 data-[size=default]:h-12"
+              />
+            </div>
+          )}
 
           {/* Preferred Time */}
           <div className="space-y-1.5">
@@ -375,17 +474,86 @@ export function CreateTargetSavingsDialog({
         <SideDialogFooter>
           <button
             type="button"
-            onClick={() => setPhase("preview")}
+            disabled={!isFormValid}
+            onClick={() => setPhase("setup")}
             className="w-full rounded-xl bg-meristem-grey-900 py-3.5 text-sm font-normal text-white transition-colors hover:bg-meristem-grey-800 disabled:opacity-50 dark:bg-dark-100 dark:text-dark-800 dark:hover:bg-dark-200"
           >
+            Continue
+          </button>
+        </SideDialogFooter>
+          </>
+
+        /* ── Phase 2: Savings Setup (Lock & Interest) ── */
+        ) : phase === "setup" ? (
+          <>
+        <SideDialogHeader>
+          <SideDialogTitle>Savings Setup</SideDialogTitle>
+        </SideDialogHeader>
+
+        <SideDialogBody className="space-y-5">
+          {/* Toggles */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between rounded-lg border border-meristem-grey-150 px-4 py-3 dark:border-dark-300">
+              <div>
+                <p className="text-sm font-normal text-meristem-grey-650 dark:text-white">
+                  Lock Savings
+                </p>
+                <p className="text-xs font-light text-meristem-grey-400 dark:text-meristem-grey-300">
+                  Restrict withdrawals until maturity
+                </p>
+              </div>
+              <Switch
+                checked={lockSavings}
+                onCheckedChange={setLockSavings}
+              />
+            </div>
+
+            <div className="flex items-center justify-between rounded-lg border border-meristem-grey-150 px-4 py-3 dark:border-dark-300">
+              <div>
+                <p className="text-sm font-normal text-meristem-grey-650 dark:text-white">
+                  Interest on Savings
+                </p>
+                <p className="text-xs font-light text-meristem-grey-400 dark:text-meristem-grey-300">
+                  Earn interest on your savings
+                </p>
+              </div>
+              <Switch
+                checked={interestSavings}
+                onCheckedChange={setInterestSavings}
+              />
+            </div>
+          </div>
+
+          {/* Info Banner */}
+          <div className="flex items-center gap-3 rounded-lg border border-meristem-grey-150 bg-mwml-purple-50 p-3.5 dark:border-dark-300 dark:bg-dark-600">
+            <CautionIcon className="h-5 w-5 flex-shrink-0 text-mwml-purple" />
+            <p className="text-xs font-light leading-relaxed text-meristem-grey-425 dark:text-meristem-grey-300">
+              {lockSavings
+                ? "Your savings will be locked and you won't be able to withdraw until maturity."
+                : "You can make withdrawals from your savings at any time."}
+            </p>
+          </div>
+        </SideDialogBody>
+
+        <SideDialogFooter>
+          <button
+            type="button"
+            disabled={isPreviewing}
+            onClick={handlePreview}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-meristem-grey-900 py-3.5 text-sm font-normal text-white transition-colors hover:bg-meristem-grey-800 disabled:opacity-50 dark:bg-dark-100 dark:text-dark-800 dark:hover:bg-dark-200"
+          >
+            {isPreviewing && <Loader2 className="h-4 w-4 animate-spin" />}
             Preview Savings Plan
           </button>
         </SideDialogFooter>
           </>
+
+        /* ── Phase 3: Preview ── */
         ) : phase === "preview" ? (
           <PreviewSavings
-            icon={CATEGORIES.find((c) => c.id === category)?.emoji}
-            planName={`${CATEGORIES.find((c) => c.id === category)?.name ?? "Savings"} Plan`}
+            icon={selectedCat?.emoji}
+            planName={savingsName}
+            isSubmitting={isCreating}
             rows={[
               { label: "Start Date", value: startDate ? format(startDate, "do MMMM, yyyy") : "—" },
               { label: "Maturity Date", value: endDate ? format(endDate, "do MMMM, yyyy") : "—" },
@@ -395,55 +563,65 @@ export function CreateTargetSavingsDialog({
                   ? `${frequency} (₦ ${formatCurrency(savingsBreakdown.perPeriod)})`
                   : frequency,
               },
-              { label: "Interest", value: "29% P.A" },
+              {
+                label: "Interest",
+                value: previewData?.interestRate != null
+                  ? `${previewData.interestRate}% P.A`
+                  : "—",
+              },
               {
                 label: "Funding Method",
-                value: FUNDING_METHODS.find((m) => m.name === fundingMethod)?.name ?? (fundingMethod || "—"),
+                value: FUNDING_METHODS.find((m) => m.id === fundingMethod)?.name ?? (fundingMethod || "Wallet"),
               },
-              { label: "Expected Interest Amount", value: "—" },
+              {
+                label: "Expected Interest Amount",
+                value: previewData?.estimatedInterest != null
+                  ? `₦ ${formatCurrency(previewData.estimatedInterest)}`
+                  : "—",
+              },
               {
                 label: "Gross Maturity Amount",
-                value: savingsBreakdown ? `₦ ${formatCurrency(savingsBreakdown.total)}` : "—",
+                value: previewData?.totalExpectedAmount != null
+                  ? `₦ ${formatCurrency(previewData.totalExpectedAmount)}`
+                  : savingsBreakdown
+                    ? `₦ ${formatCurrency(savingsBreakdown.total)}`
+                    : "—",
               },
               { label: "Tax on Interest (WHT)", value: "10.0% of Accrued Interest" },
               {
                 label: "Net Maturity Amount",
-                value: savingsBreakdown ? `₦ ${formatCurrency(savingsBreakdown.total)}` : "—",
+                value: previewData?.totalExpectedAmount != null
+                  ? `₦ ${formatCurrency(previewData.totalExpectedAmount)}`
+                  : savingsBreakdown
+                    ? `₦ ${formatCurrency(savingsBreakdown.total)}`
+                    : "—",
               },
+              { label: "Lock Savings", value: lockSavings ? "Yes" : "No" },
+              { label: "Interest on Savings", value: interestSavings ? "Yes" : "No" },
             ]}
-            confirmLabel={isEditMode ? "Update Savings Plan" : "Confirm Savings"}
-            onConfirm={() => {
-              // TODO: call create/update API, then on success:
-              setPhase("success");
-            }}
+            confirmLabel="Confirm Savings"
+            onConfirm={handleCreate}
           />
+
+        /* ── Phase 4: Success ── */
         ) : (
           <>
           <SideDialogHeader showBack={false} showClose={true}>
             <span className="sr-only">Goal Created Successfully</span>
           </SideDialogHeader>
           <SuccessView
-            title={isEditMode ? "Plan Updated Successfully!" : "Goal Created Successfully!"}
-            description={isEditMode
-              ? "Your savings plan has been updated. Keep saving towards your goal!"
-              : "Your savings journey has officially begun. Every step takes you closer to your goal keep it up!"}
+            title="Goal Created Successfully!"
+            description="Your savings journey has officially begun. Every step takes you closer to your goal keep it up!"
             actions={[
               {
                 label: "Go to Dashboard",
                 variant: "primary",
-                onClick: () => {
-                  setPhase("form");
-                  onOpenChange(false);
-                },
+                onClick: () => handleClose(false),
               },
               {
                 label: "View Goal",
                 variant: "secondary",
-                onClick: () => {
-                  setPhase("form");
-                  onOpenChange(false);
-                  // TODO: navigate to view the goal
-                },
+                onClick: () => handleClose(false),
               },
             ]}
           />
@@ -477,6 +655,7 @@ export function CreateTargetSavingsDialog({
               type="button"
               onClick={() => {
                 setCategory(cat.id);
+                if (cat.id !== "others") setCustomName("");
                 setCategoryModalOpen(false);
               }}
               className={cn(
