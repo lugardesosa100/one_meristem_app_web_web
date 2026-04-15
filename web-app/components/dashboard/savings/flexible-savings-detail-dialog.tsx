@@ -15,7 +15,7 @@ import { SavingsPlanCard } from "./savings-plan-card";
 import { TransactionHistorySecondary } from "./transaction-history-secondary";
 import { TransactionHistorySheet } from "./transaction-history-sheet";
 import { TopUpSavingsDialog } from "./topup-savings-dialog";
-import { useSavingsTransactions } from "@/hooks/use-wealth";
+import { useSavingsById, useSavingsTransactions } from "@/hooks/use-wealth";
 import type { CustomerSavingsData } from "@/lib/types/wealth";
 
 /* ── Helpers ── */
@@ -56,7 +56,7 @@ function daysUntil(dateStr: string) {
 interface FlexibleSavingsDetailDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  plan: CustomerSavingsData | null;
+  savingsUuid: string | null;
 }
 
 /* ── Component ── */
@@ -64,14 +64,29 @@ interface FlexibleSavingsDetailDialogProps {
 export function FlexibleSavingsDetailDialog({
   open,
   onOpenChange,
-  plan,
+  savingsUuid,
 }: FlexibleSavingsDetailDialogProps) {
   const [txSheetOpen, setTxSheetOpen] = useState(false);
   const [topUpOpen, setTopUpOpen] = useState(false);
 
-  const { data: txData } = useSavingsTransactions(plan?.uuid ?? null);
+  const { data: savingsData, isLoading } = useSavingsById(open ? savingsUuid : null);
+  const plan = savingsData?.data ?? null;
+  const { data: txData } = useSavingsTransactions(plan?.uuid ?? savingsUuid);
 
-  if (!plan) return null;
+  if (!plan) {
+    if (open && isLoading) {
+      return (
+        <SideDialog open={open} onOpenChange={onOpenChange}>
+          <SideDialogContent className="sm:max-w-[484px]">
+            <SideDialogBody className="flex items-center justify-center py-20">
+              <div className="h-8 w-8 animate-spin rounded-full border-2 border-mwml-purple-850 border-t-transparent" />
+            </SideDialogBody>
+          </SideDialogContent>
+        </SideDialog>
+      );
+    }
+    return null;
+  }
 
   const isLocked = !plan.allowAccess;
   const progressPercent = plan.targetAmount > 0

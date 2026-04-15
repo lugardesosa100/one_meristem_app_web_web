@@ -50,9 +50,11 @@ import type {
   PersonalSavingsCreatePayload,
   PersonalSavingsCreateResponse,
   CustomerSavingsListResponse,
+  CustomerSavingsDetailResponse,
   SavingsTransactionsResponse,
   SavingsTopUpPayload,
   SavingsTopUpResponse,
+  SavingsSummaryResponse,
 } from "@/lib/types/wealth";
 import type { ApiError } from "@/lib/axios";
 
@@ -386,6 +388,20 @@ export const usePersonalSavings = () => {
   });
 };
 
+export const SAVINGS_DETAIL_KEY = ["wealth", "savings-detail"] as const;
+
+export const useSavingsById = (uuid: string | null) => {
+  const { isAuthenticated } = useAuthStore();
+  return useQuery<CustomerSavingsDetailResponse, ApiError>({
+    queryKey: [...SAVINGS_DETAIL_KEY, uuid],
+    queryFn: () => wealthApi.getSavingsById(uuid!),
+    enabled: isAuthenticated && !!uuid,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    retry: 2,
+  });
+};
+
 export const usePersonalSavingsPreview = () => {
   return useMutation<
     PersonalSavingsPreviewResponse,
@@ -427,5 +443,37 @@ export const useSavingsTopUp = () => {
     { uuid: string; payload: SavingsTopUpPayload }
   >({
     mutationFn: ({ uuid, payload }) => wealthApi.topUpSavings(uuid, payload),
+  });
+};
+
+/* ── All Savings Transactions ── */
+
+export const ALL_SAVINGS_TRANSACTIONS_KEY = ["wealth", "all-savings-transactions"] as const;
+
+export const useAllSavingsTransactions = () => {
+  const { isAuthenticated } = useAuthStore();
+  return useQuery<SavingsTransactionsResponse, ApiError>({
+    queryKey: ALL_SAVINGS_TRANSACTIONS_KEY,
+    queryFn: wealthApi.getAllSavingsTransactions,
+    enabled: isAuthenticated,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    retry: 2,
+  });
+};
+
+/* ── Savings Summary ── */
+
+export const SAVINGS_SUMMARY_KEY = ["wealth", "savings-summary"] as const;
+
+export const useSavingsSummary = () => {
+  const { isAuthenticated } = useAuthStore();
+  return useQuery<SavingsSummaryResponse, ApiError>({
+    queryKey: SAVINGS_SUMMARY_KEY,
+    queryFn: wealthApi.getSavingsSummary,
+    enabled: isAuthenticated,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    retry: 2,
   });
 };

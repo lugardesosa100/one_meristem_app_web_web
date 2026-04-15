@@ -742,6 +742,14 @@ export interface CustomerSavingsListResponse {
   metadata: string;
 }
 
+export interface CustomerSavingsDetailResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: CustomerSavingsData;
+  metadata: string;
+}
+
 export interface SavingsTopUpPayload {
   amount: number;
 }
@@ -779,5 +787,22 @@ export interface SavingsTransactionsResponse {
   status: string;
   message: string;
   data: SavingsTransactionItem[];
+  metadata: string;
+}
+
+/* ── Savings Summary ── */
+
+export interface SavingsSummaryData {
+  totalSavings: number;
+  personalTargetSavings: number;
+  fixedLockSavings: number;
+  fixedFlexibleSavings: number;
+}
+
+export interface SavingsSummaryResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: SavingsSummaryData;
   metadata: string;
 }

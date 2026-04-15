@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import { Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -15,62 +16,7 @@ import { GroupSavingsListDialog } from "@/components/dashboard/savings/group-sav
 import { FlexibleSavingsDialog } from "@/components/dashboard/savings/flexible-savings-dialog";
 import { FlexibleSavingsListDialog } from "@/components/dashboard/savings/flexible-savings-list-dialog";
 import { walletCardVariant, balanceReveal } from "@/components/dashboard/animation-variants";
-import { usePersonalSavings } from "@/hooks/use-wealth";
-
-/* ── Mock data (transaction history – will be replaced with API data) ── */
-
-const transactionHistory = [
-  {
-    id: "1",
-    date: "August 26, 2025",
-    time: "3:24 AM",
-    description: "Q3, 2025 Dividend Reinvestment",
-    amount: "2,000.90",
-    currency: "₦",
-    status: "Failed" as const,
-    type: "credit" as const,
-  },
-  {
-    id: "2",
-    date: "July 10, 2025",
-    time: "3:24 AM",
-    description: "Sold 8,020 units @ 1.44",
-    amount: "15,900.45",
-    currency: "₦",
-    status: "Successful" as const,
-    type: "debit" as const,
-  },
-  {
-    id: "3",
-    date: "July 1, 2025",
-    time: "3:24 AM",
-    description: "Bought 3,000 units @ 2.90",
-    amount: "20,200.89",
-    currency: "₦",
-    status: "Successful" as const,
-    type: "credit" as const,
-  },
-  {
-    id: "4",
-    date: "June 30, 2025",
-    time: "3:24 AM",
-    description: "Q2, 2025 Dividend Reinvestment",
-    amount: "280,549.01",
-    currency: "₦",
-    status: "Failed" as const,
-    type: "credit" as const,
-  },
-  {
-    id: "5",
-    date: "June 12, 2025",
-    time: "3:24 AM",
-    description: "Q2, 2025 Dividend Reinvestment",
-    amount: "280,549.01",
-    currency: "₦",
-    status: "Pending" as const,
-    type: "credit" as const,
-  },
-];
+import { usePersonalSavings, useSavingsSummary, useAllSavingsTransactions } from "@/hooks/use-wealth";
 
 /* ── Helpers ── */
 
@@ -79,6 +25,13 @@ function formatBalance(amount: number) {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(amount);
+}
+
+function formatTransactionAmount(amount: number) {
+  return new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Math.abs(amount));
 }
 
 /* ── Savings balance card ── */
@@ -165,8 +118,11 @@ export function SavingsContent() {
   const [groupSavingsListOpen, setGroupSavingsListOpen] = useState(false);
   const [flexibleSavingsOpen, setFlexibleSavingsOpen] = useState(false);
   const [flexibleSavingsListOpen, setFlexibleSavingsListOpen] = useState(false);
+  const router = useRouter();
 
   const { data: savingsData } = usePersonalSavings();
+  const { data: summaryData } = useSavingsSummary();
+  const { data: allTransactionsData } = useAllSavingsTransactions();
 
   const showExisting =
     process.env.NEXT_PUBLIC_SHOW_EXISTING_TARGET_SAVINGS === "true";
@@ -179,14 +135,20 @@ export function SavingsContent() {
     }
   };
 
-  // Compute balances from API data
+  // Use summary API for savings balances, fall back to computed from list
   const savings = savingsData?.data ?? [];
-  const flexibleBalance = savings
-    .filter((s) => s.savingsType?.toLowerCase().includes("flexible"))
-    .reduce((sum, s) => sum + (s.currentAmount ?? 0), 0);
-  const targetBalance = savings
-    .filter((s) => s.savingsType?.toLowerCase().includes("target"))
-    .reduce((sum, s) => sum + (s.currentAmount ?? 0), 0);
+  const summary = summaryData?.data;
+
+  const flexibleBalance = summary
+    ? summary.fixedFlexibleSavings + summary.fixedLockSavings
+    : savings
+        .filter((s) => s.savingsType?.toLowerCase().includes("flexible") || s.savingsType?.toLowerCase().includes("lock"))
+        .reduce((sum, s) => sum + (s.currentAmount ?? 0), 0);
+  const targetBalance = summary
+    ? summary.personalTargetSavings
+    : savings
+        .filter((s) => s.savingsType?.toLowerCase().includes("target"))
+        .reduce((sum, s) => sum + (s.currentAmount ?? 0), 0);
   const groupBalance = savings
     .filter((s) => s.savingsType?.toLowerCase().includes("group"))
     .reduce((sum, s) => sum + (s.currentAmount ?? 0), 0);
@@ -210,6 +172,22 @@ export function SavingsContent() {
       setFlexibleSavingsOpen(true);
     }
   };
+
+  // Map API transactions to TransactionHistory format
+  const transactionHistory = (allTransactionsData?.data ?? []).map((tx) => ({
+    id: String(tx.id),
+    date: tx.description,
+    time: "",
+    description: tx.description,
+    amount: formatTransactionAmount(tx.amount),
+    currency: "₦",
+    status: (tx.transactionType?.toLowerCase().includes("failed")
+      ? "Failed"
+      : tx.transactionType?.toLowerCase().includes("pending")
+        ? "Pending"
+        : "Successful") as "Successful" | "Failed" | "Pending",
+    type: (tx.amount >= 0 ? "credit" : "debit") as "credit" | "debit",
+  }));
 
   return (
     <div className="space-y-6">
@@ -250,7 +228,10 @@ export function SavingsContent() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.2 }}
       >
-        <TransactionHistory transactions={transactionHistory} />
+        <TransactionHistory
+          transactions={transactionHistory.slice(0, 5)}
+          onViewAll={() => router.push("/mwml/savings/transaction-history")}
+        />
       </motion.div>
 
       {/* Create Target Savings Dialog */}

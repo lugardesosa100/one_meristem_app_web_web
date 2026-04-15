@@ -39,9 +39,11 @@ import type {
   PersonalSavingsCreatePayload,
   PersonalSavingsCreateResponse,
   CustomerSavingsListResponse,
+  CustomerSavingsDetailResponse,
   SavingsTransactionsResponse,
   SavingsTopUpPayload,
   SavingsTopUpResponse,
+  SavingsSummaryResponse,
 } from "../types/wealth";
 
 const WEALTH_BASE_URL = process.env.NEXT_PUBLIC_WEALTH_API_BASE_URL;
@@ -296,6 +298,14 @@ export const wealthApi = {
     return response.data;
   },
 
+  async getSavingsById(uuid: string): Promise<CustomerSavingsDetailResponse> {
+    const response = await axiosInstance.get<CustomerSavingsDetailResponse>(
+      `personal-savings/${encodeURIComponent(uuid)}`,
+      { baseURL: WEALTH_BASE_URL },
+    );
+    return response.data;
+  },
+
   async getSavingsTransactions(uuid: string): Promise<SavingsTransactionsResponse> {
     const response = await axiosInstance.get<SavingsTransactionsResponse>(
       `personal-savings/${encodeURIComponent(uuid)}/transactions`,
@@ -311,6 +321,22 @@ export const wealthApi = {
     const response = await axiosInstance.post<SavingsTopUpResponse>(
       `personal-savings/${encodeURIComponent(uuid)}/topup`,
       payload,
+      { baseURL: WEALTH_BASE_URL },
+    );
+    return response.data;
+  },
+
+  async getAllSavingsTransactions(): Promise<SavingsTransactionsResponse> {
+    const response = await axiosInstance.get<SavingsTransactionsResponse>(
+      "personal-savings/transactions",
+      { baseURL: WEALTH_BASE_URL },
+    );
+    return response.data;
+  },
+
+  async getSavingsSummary(): Promise<SavingsSummaryResponse> {
+    const response = await axiosInstance.get<SavingsSummaryResponse>(
+      "personal-savings/summary",
       { baseURL: WEALTH_BASE_URL },
     );
     return response.data;

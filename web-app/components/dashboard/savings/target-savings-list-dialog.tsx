@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, EyeOff, ArrowUp } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   SideDialog,
@@ -13,11 +13,7 @@ import {
 } from "@/components/ui/side-dialog";
 import { cn } from "@/lib/utils";
 import { balanceReveal } from "@/components/dashboard/animation-variants";
-import {
-  targetSavingsSummary,
-  targetSavingsPlans,
-  type TargetSavingsPlan,
-} from "@/data/target-savings-mock-data";
+import { usePersonalSavings, useSavingsSummary } from "@/hooks/use-wealth";
 import { TargetSavingsDetailDialog } from "./target-savings-detail-dialog";
 import { CreateTargetSavingsDialog } from "./create-target-savings-dialog";
 
@@ -45,12 +41,25 @@ export function TargetSavingsListDialog({
 }: TargetSavingsListDialogProps) {
   const [balanceVisible, setBalanceVisible] = useState(true);
   const [tab, setTab] = useState<"ongoing" | "completed">("ongoing");
-  const [selectedPlan, setSelectedPlan] = useState<TargetSavingsPlan | null>(
-    null,
-  );
+  const [selectedUuid, setSelectedUuid] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
 
-  const filteredPlans = targetSavingsPlans.filter((p) => p.status === tab);
+  const { data: savingsData } = usePersonalSavings();
+  const { data: summaryData } = useSavingsSummary();
+
+  // Filter for target savings only
+  const targetSavings = (savingsData?.data ?? []).filter(
+    (s) => s.savingsType?.toUpperCase().includes("TARGET"),
+  );
+
+  const totalBalance = summaryData?.data?.personalTargetSavings
+    ?? targetSavings.reduce((sum, s) => sum + (s.currentAmount ?? 0), 0);
+
+  const filteredPlans = targetSavings.filter((p) =>
+    tab === "ongoing"
+      ? p.savingsStatus?.toUpperCase() === "ACTIVE"
+      : p.savingsStatus?.toUpperCase() !== "ACTIVE",
+  );
 
   return (
     <>
@@ -74,7 +83,7 @@ export function TargetSavingsListDialog({
                       exit="hidden"
                       className="text-2xl font-medium text-meristem-grey-900 dark:text-white sm:text-3xl"
                     >
-                      ₦{formatMoney(targetSavingsSummary.totalBalance)}
+                      ₦{formatMoney(totalBalance)}
                     </motion.span>
                   ) : (
                     <motion.span
@@ -101,13 +110,6 @@ export function TargetSavingsListDialog({
                     <EyeOff className="size-5" />
                   )}
                 </button>
-              </div>
-
-              <div className="mt-1.5 flex items-center gap-1.5 text-sm">
-                <ArrowUp className="size-3.5 text-mwml-purple-300" />
-                <span className="font-normal underline text-mwml-purple-300">
-                  +₦{formatMoney(targetSavingsSummary.gain)} in {targetSavingsSummary.gainPeriod}
-                </span>
               </div>
             </div>
 
@@ -137,31 +139,36 @@ export function TargetSavingsListDialog({
                   No {tab} savings plans
                 </p>
               ) : (
-                filteredPlans.map((plan) => (
-                  <button
-                    key={plan.id}
-                    type="button"
-                    onClick={() => setSelectedPlan(plan)}
-                    className="w-full rounded-xl border border-neutral-350 p-4 text-left transition-colors hover:border-meristem-grey-200 dark:border-dark-500 dark:hover:border-dark-400"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-light text-meristem-grey-650 dark:text-dark-100">
-                        {plan.name}
-                      </span>
-                      <span className="text-sm font-normal text-meristem-grey-900 dark:text-white">
-                        {plan.currency} {formatMoney(plan.balance)}
-                      </span>
-                    </div>
-                    <div className="mt-2.5 flex bg-meristem-grey-350 p-2 rounded-lg items-center justify-between">
-                      <span className="text-xs font-light text-meristem-grey-400 dark:text-meristem-grey-300">
-                        Savings Progress
-                      </span>
-                      <span className="text-xs font-normal text-meristem-grey-400 dark:text-meristem-grey-300">
-                        {plan.savingsProgress.toFixed(2)}%
-                      </span>
-                    </div>
-                  </button>
-                ))
+                filteredPlans.map((plan) => {
+                  const progress = plan.targetAmount > 0
+                    ? (plan.currentAmount / plan.targetAmount) * 100
+                    : 0;
+                  return (
+                    <button
+                      key={plan.uuid}
+                      type="button"
+                      onClick={() => setSelectedUuid(plan.uuid)}
+                      className="w-full rounded-xl border border-neutral-350 p-4 text-left transition-colors hover:border-meristem-grey-200 dark:border-dark-500 dark:hover:border-dark-400"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-light text-meristem-grey-650 dark:text-dark-100">
+                          {plan.savingsName}
+                        </span>
+                        <span className="text-sm font-normal text-meristem-grey-900 dark:text-white">
+                          ₦ {formatMoney(plan.currentAmount)}
+                        </span>
+                      </div>
+                      <div className="mt-2.5 flex bg-meristem-grey-350 p-2 rounded-lg items-center justify-between">
+                        <span className="text-xs font-light text-meristem-grey-400 dark:text-meristem-grey-300">
+                          Savings Progress
+                        </span>
+                        <span className="text-xs font-normal text-meristem-grey-400 dark:text-meristem-grey-300">
+                          {progress.toFixed(2)}%
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })
               )}
             </div>
           </SideDialogBody>
@@ -180,11 +187,11 @@ export function TargetSavingsListDialog({
 
       {/* Detail view for selected plan */}
       <TargetSavingsDetailDialog
-        open={!!selectedPlan}
+        open={!!selectedUuid}
         onOpenChange={(v: boolean) => {
-          if (!v) setSelectedPlan(null);
+          if (!v) setSelectedUuid(null);
         }}
-        plan={selectedPlan}
+        savingsUuid={selectedUuid}
       />
 
       {/* Create new goal */}

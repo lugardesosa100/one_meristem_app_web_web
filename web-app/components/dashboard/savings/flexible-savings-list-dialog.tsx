@@ -17,7 +17,6 @@ import { usePersonalSavings } from "@/hooks/use-wealth";
 import { FlexibleSavingsDialog } from "./flexible-savings-dialog";
 import { FlexibleSavingsDetailDialog } from "./flexible-savings-detail-dialog";
 import type { CustomerSavingsData } from "@/lib/types/wealth";
-
 /* ── Helpers ── */
 
 function formatMoney(amount: number) {
@@ -43,7 +42,7 @@ export function FlexibleSavingsListDialog({
   const [balanceVisible, setBalanceVisible] = useState(true);
   const [tab, setTab] = useState<"ongoing" | "completed">("ongoing");
   const [createOpen, setCreateOpen] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState<CustomerSavingsData | null>(null);
+  const [selectedUuid, setSelectedUuid] = useState<string | null>(null);
 
   const { data: savingsData } = usePersonalSavings();
 
@@ -172,7 +171,7 @@ export function FlexibleSavingsListDialog({
                   <button
                     key={plan.uuid}
                     type="button"
-                    onClick={() => setSelectedPlan(plan)}
+                    onClick={() => setSelectedUuid(plan.uuid)}
                     className="w-full rounded-xl border border-neutral-350 p-4 text-left transition-colors hover:border-meristem-grey-200 dark:border-dark-500 dark:hover:border-dark-400"
                   >
                     <div className="flex items-center justify-between">
@@ -236,11 +235,11 @@ export function FlexibleSavingsListDialog({
 
       {/* Detail view for selected plan */}
       <FlexibleSavingsDetailDialog
-        open={!!selectedPlan}
+        open={!!selectedUuid}
         onOpenChange={(v: boolean) => {
-          if (!v) setSelectedPlan(null);
+          if (!v) setSelectedUuid(null);
         }}
-        plan={selectedPlan}
+        savingsUuid={selectedUuid}
       />
 
       {/* Create new flexible savings */}
