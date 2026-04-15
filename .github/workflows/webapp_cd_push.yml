@@ -457,7 +457,6 @@ jobs:
 
             echo "Docker build complete!"
             docker images | grep web-app | head -1
-            cd ..
           else
             echo "No web-app file changes. Skipping image build."
           fi
