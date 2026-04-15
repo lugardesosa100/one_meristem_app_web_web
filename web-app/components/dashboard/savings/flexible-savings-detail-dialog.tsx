@@ -15,8 +15,8 @@ import { SavingsPlanCard } from "./savings-plan-card";
 import { TransactionHistorySecondary } from "./transaction-history-secondary";
 import { TransactionHistorySheet } from "./transaction-history-sheet";
 import { TopUpSavingsDialog } from "./topup-savings-dialog";
+import { WithdrawSavingsDialog } from "./withdraw-savings-dialog";
 import { useSavingsById, useSavingsTransactions } from "@/hooks/use-wealth";
-import type { CustomerSavingsData } from "@/lib/types/wealth";
 
 /* ── Helpers ── */
 
@@ -68,6 +68,7 @@ export function FlexibleSavingsDetailDialog({
 }: FlexibleSavingsDetailDialogProps) {
   const [txSheetOpen, setTxSheetOpen] = useState(false);
   const [topUpOpen, setTopUpOpen] = useState(false);
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
 
   const { data: savingsData, isLoading } = useSavingsById(open ? savingsUuid : null);
   const plan = savingsData?.data ?? null;
@@ -101,10 +102,12 @@ export function FlexibleSavingsDetailDialog({
     date: tx.reference,
     amount: `₦ ${formatMoney(Math.abs(tx.amount))}`,
     currency: "₦",
-    status: "Successful" as const,
-    type: tx.transactionType?.toUpperCase() === "CREDIT"
-      ? ("credit" as const)
-      : ("debit" as const),
+    status: (tx.transactionType?.toLowerCase().includes("failed")
+      ? "Failed"
+      : tx.transactionType?.toLowerCase().includes("pending")
+        ? "Pending"
+        : "Successful") as "Successful" | "Failed" | "Pending",
+    type: (tx.transactionType?.toUpperCase() === "CREDIT" || tx.transactionType?.toUpperCase() === "INITIAL" ? "credit" : "debit") as "credit" | "debit",
   }));
 
   return (
@@ -175,7 +178,7 @@ export function FlexibleSavingsDetailDialog({
           <SavingsActionCard
             actions={[
               { icon: <Plus className="size-5" strokeWidth={1.5} />, label: "Top Up", onClick: () => setTopUpOpen(true) },
-              { icon: <Minus className="size-5" strokeWidth={1.5} />, label: "Withdraw" },
+              { icon: <Minus className="size-5" strokeWidth={1.5} />, label: "Withdraw", onClick: () => !isLocked && setWithdrawOpen(true) },
             ]}
           />
 
@@ -230,6 +233,14 @@ export function FlexibleSavingsDetailDialog({
         onOpenChange={setTopUpOpen}
         savingsUuid={plan.uuid}
         savingsName={plan.savingsName}
+      />
+
+      <WithdrawSavingsDialog
+        open={withdrawOpen}
+        onOpenChange={setWithdrawOpen}
+        savingsUuid={plan.uuid}
+        savingsName={plan.savingsName}
+        currentAmount={plan.currentAmount}
       />
     </SideDialog>
   );

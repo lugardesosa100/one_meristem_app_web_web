@@ -15,6 +15,7 @@ import { SavingsPlanCard } from "./savings-plan-card";
 import { TransactionHistorySecondary } from "./transaction-history-secondary";
 import { TransactionHistorySheet } from "./transaction-history-sheet";
 import { TopUpSavingsDialog } from "./topup-savings-dialog";
+import { WithdrawSavingsDialog } from "./withdraw-savings-dialog";
 import { useSavingsById, useSavingsTransactions } from "@/hooks/use-wealth";
 
 /* ── Helpers ── */
@@ -43,6 +44,7 @@ export function TargetSavingsDetailDialog({
 }: TargetSavingsDetailDialogProps) {
   const [txSheetOpen, setTxSheetOpen] = useState(false);
   const [topUpOpen, setTopUpOpen] = useState(false);
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
 
   const { data: savingsData, isLoading } = useSavingsById(open ? savingsUuid : null);
   const plan = savingsData?.data ?? null;
@@ -78,7 +80,7 @@ export function TargetSavingsDetailDialog({
       : tx.transactionType?.toLowerCase().includes("pending")
         ? "Pending"
         : "Successful") as "Successful" | "Failed" | "Pending",
-    type: (tx.amount >= 0 ? "credit" : "debit") as "credit" | "debit",
+    type: (tx.transactionType?.toUpperCase() === "CREDIT" || tx.transactionType?.toUpperCase() === "INITIAL" ? "credit" : "debit") as "credit" | "debit",
   }));
 
   return (
@@ -144,7 +146,7 @@ export function TargetSavingsDetailDialog({
                 label: "Top Up",
                 onClick: () => setTopUpOpen(true),
               },
-              { icon: <Minus className="size-5" strokeWidth={1.5} />, label: "Withdraw" },
+              { icon: <Minus className="size-5" strokeWidth={1.5} />, label: "Withdraw", onClick: () => setWithdrawOpen(true) },
             ]}
           />
 
@@ -177,6 +179,14 @@ export function TargetSavingsDetailDialog({
         onOpenChange={setTopUpOpen}
         savingsUuid={plan.uuid}
         savingsName={plan.savingsName}
+      />
+
+      <WithdrawSavingsDialog
+        open={withdrawOpen}
+        onOpenChange={setWithdrawOpen}
+        savingsUuid={plan.uuid}
+        savingsName={plan.savingsName}
+        currentAmount={plan.currentAmount}
       />
     </SideDialog>
   );

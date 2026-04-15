@@ -97,7 +97,7 @@ export function MyInvestments({
         <h3 className="text-sm font-normal text-meristem-grey-800 dark:text-white">
           My Investments
         </h3>
-        {onViewAll ? (
+        {mapped.length > 2 && (onViewAll ? (
           <button
             onClick={onViewAll}
             className="text-xs font-normal underline text-[var(--subsidiary-general-green-400)] hover:underline"
@@ -111,7 +111,7 @@ export function MyInvestments({
           >
             View All
           </Link>
-        )}
+        ))}
       </div>
 
       {isLoading ? (

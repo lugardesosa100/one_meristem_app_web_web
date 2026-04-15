@@ -54,6 +54,8 @@ import type {
   SavingsTransactionsResponse,
   SavingsTopUpPayload,
   SavingsTopUpResponse,
+  SavingsWithdrawPayload,
+  SavingsWithdrawResponse,
   SavingsSummaryResponse,
 } from "@/lib/types/wealth";
 import type { ApiError } from "@/lib/axios";
@@ -443,6 +445,16 @@ export const useSavingsTopUp = () => {
     { uuid: string; payload: SavingsTopUpPayload }
   >({
     mutationFn: ({ uuid, payload }) => wealthApi.topUpSavings(uuid, payload),
+  });
+};
+
+export const useSavingsWithdraw = () => {
+  return useMutation<
+    SavingsWithdrawResponse,
+    ApiError,
+    { uuid: string; payload: SavingsWithdrawPayload }
+  >({
+    mutationFn: ({ uuid, payload }) => wealthApi.withdrawSavings(uuid, payload),
   });
 };
 

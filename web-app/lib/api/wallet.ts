@@ -31,7 +31,6 @@ export const walletApi = {
 
     const response = await axiosInstance.get<WalletTransactionsResponse>(
       `wallets/transactions/recent`,
-      // `wallets/transactions/recent/${walletId}`,
       {
         baseURL: WALLET_BASE_URL,
         headers: {

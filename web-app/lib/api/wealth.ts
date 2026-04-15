@@ -43,6 +43,8 @@ import type {
   SavingsTransactionsResponse,
   SavingsTopUpPayload,
   SavingsTopUpResponse,
+  SavingsWithdrawPayload,
+  SavingsWithdrawResponse,
   SavingsSummaryResponse,
 } from "../types/wealth";
 
@@ -320,6 +322,18 @@ export const wealthApi = {
   ): Promise<SavingsTopUpResponse> {
     const response = await axiosInstance.post<SavingsTopUpResponse>(
       `personal-savings/${encodeURIComponent(uuid)}/topup`,
+      payload,
+      { baseURL: WEALTH_BASE_URL },
+    );
+    return response.data;
+  },
+
+  async withdrawSavings(
+    uuid: string,
+    payload: SavingsWithdrawPayload,
+  ): Promise<SavingsWithdrawResponse> {
+    const response = await axiosInstance.post<SavingsWithdrawResponse>(
+      `personal-savings/${encodeURIComponent(uuid)}/withdraw`,
       payload,
       { baseURL: WEALTH_BASE_URL },
     );

@@ -79,10 +79,12 @@ export interface NotificationMetadata {
 }
 
 export interface NotificationItemData {
+  id: number;
   title: string;
   body: string;
   metadata: NotificationMetadata;
   userId: number;
+  read: boolean;
 }
 
 export interface GetNotificationsResponse {

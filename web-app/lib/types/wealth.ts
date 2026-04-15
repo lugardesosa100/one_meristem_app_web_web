@@ -772,6 +772,30 @@ export interface SavingsTopUpResponse {
   metadata: string;
 }
 
+/* ── Savings Withdrawal ── */
+
+export interface SavingsWithdrawPayload {
+  amount: number;
+}
+
+export interface SavingsWithdrawData {
+  uuid: string;
+  amount: number;
+  currentAmount: number;
+  targetAmount: number;
+  reference: string;
+  status: string;
+  message: string;
+}
+
+export interface SavingsWithdrawResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: SavingsWithdrawData;
+  metadata: string;
+}
+
 /* ── Savings Transactions ── */
 
 export interface SavingsTransactionItem {

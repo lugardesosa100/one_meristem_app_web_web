@@ -20,7 +20,6 @@ import {
 } from "@/data/notifications-mock-data";
 import { useNotifications, useInvalidateNotifications } from "@/hooks/use-notifications";
 import { NotificationSettingsDialog } from "@/components/dashboard/notification-settings-dialog";
-import type { NotificationItemData } from "@/lib/api/notification";
 
 type InboxTab = "all" | "unread";
 
@@ -42,9 +41,11 @@ const categoryLabels: Record<NotificationCategoryId, string> =
 
 function mapNotificationType(type: number): NotificationCategoryId {
   switch (type) {
-    case 1: return "investments";
-    case 2: return "savings";
-    case 3: return "wallet";
+    case 1: return "general";
+    case 2: return "wallet";  // CREDIT
+    case 3: return "wallet";  // DEBIT
+    case 4: return "investments";
+    case 5: return "savings";
     default: return "general";
   }
 }
@@ -107,7 +108,7 @@ export function NotificationsSheet({
       map.set(id, 0);
     }
     for (const n of notificationsWithCategory) {
-      if (n.metadata?.status === "PENDING") {
+      if (!n.read) {
         map.set(n.category, (map.get(n.category) ?? 0) + 1);
       }
     }
@@ -117,7 +118,7 @@ export function NotificationsSheet({
   const filtered = useMemo(() => {
     return notificationsWithCategory.filter((n) => {
       if (n.category !== category) return false;
-      if (tab === "unread" && n.metadata?.status !== "PENDING") return false;
+      if (tab === "unread" && n.read) return false;
       return true;
     });
   }, [notificationsWithCategory, category, tab]);
