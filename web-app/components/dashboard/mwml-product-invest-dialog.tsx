@@ -56,6 +56,7 @@ import {
 import type { MwmlProductInfoDetail } from "@/data/mwml-product-info";
 import type { InvestmentPlan, InvestmentPlanSettings } from "@/lib/types/wealth";
 import type { InvestmentProductType } from "@/lib/enums";
+import { InvestmentProductType as InvestmentProductTypeEnum } from "@/lib/enums";
 import {
   MwmlInvestTransactionSheet,
   type MwmlInvestOrderDraft,
@@ -679,7 +680,7 @@ export function MwmlProductInvestDialog({
             minimumAmount={minInvestmentAmount}
             navPerUnit={invest.navPerUnit}
             walletBalance={availableBalance}
-            tenorOptions={plan?.settings?.daysArray}
+            tenorOptions={productType === InvestmentProductTypeEnum.MUTUAL_FUND ? undefined : plan?.settings?.daysArray}
             onBack={() => setFlowStep("overview")}
             onContinue={handleAmountContinue}
           />

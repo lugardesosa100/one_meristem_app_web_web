@@ -79,6 +79,7 @@ export function DashboardSidebar() {
               <SidebarMenu className="space-y-1">
                 {subsidiary.navigationItems.map((item, index) => {
                   const Icon = item.icon;
+                  const InactiveIcon = item.inactiveIcon;
                   const active = isActive(item.href);
 
                   return (
@@ -98,11 +99,15 @@ export function DashboardSidebar() {
                           }`}
                         >
                           <Link href={item.href} onClick={handleNavClick}>
-                            <Icon
-                              className={`size-5 ${
-                                active ? "text-[var(--subsidiary-general-grey-600)]" : ""
-                              }`}
-                            />
+                            {!active && InactiveIcon ? (
+                              <InactiveIcon className="size-5" />
+                            ) : (
+                              <Icon
+                                className={`size-5 ${
+                                  active ? "text-[var(--subsidiary-general-grey-600)]" : ""
+                                }`}
+                              />
+                            )}
                             <span className="font-medium">{item.label}</span>
                           </Link>
                         </SidebarMenuButton>

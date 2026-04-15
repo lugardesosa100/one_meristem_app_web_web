@@ -52,6 +52,7 @@ export interface NavigationItem {
   label: string;
   href: string;
   icon: NavIcon;
+  inactiveIcon?: NavIcon;
   badge?: string | number;
 }
 

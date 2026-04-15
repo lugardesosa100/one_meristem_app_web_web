@@ -262,6 +262,8 @@ export interface MoneyMarketFundPreviewResponse {
 export interface MoneyMarketFundSubscribePayload {
   fundId: string;
   amount: number;
+  reinvest: string;
+  reinvestPercentage: string;
 }
 
 export interface MoneyMarketFundSubscribeData {
@@ -437,6 +439,8 @@ export interface EquityMarketFundPreviewResponse {
 export interface EquityMarketFundSubscribePayload {
   fundId: string;
   units: number;
+  reinvest: string;
+  reinvestPercentage: string;
 }
 
 export interface EquityMarketFundSubscribeData {
@@ -491,6 +495,8 @@ export interface FixedIncomeFundPreviewResponse {
 export interface FixedIncomeFundSubscribePayload {
   fundId: string;
   units: number;
+  reinvest: string;
+  reinvestPercentage: string;
 }
 
 export interface FixedIncomeFundSubscribeData {
