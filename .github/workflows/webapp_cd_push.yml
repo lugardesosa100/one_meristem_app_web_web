@@ -413,8 +413,20 @@ jobs:
             # Create cache directory if missing
             sudo mkdir -p /opt/docker-cache/web-app
 
+
+            echo "Checking if buildx builder for caching exists..."
+            # Create buildx builder if not already present
+            if ! docker buildx inspect web-app-builder &>/dev/null; then
+              echo "Creating buildx builder..."
+              docker buildx create --name web-app-builder --driver docker-container --use
+            else
+              echo "Buildx builder already exists, switching to it..."
+              docker buildx use web-app-builder
+            fi
+
             echo "Starting Docker build with BuildKit caching..."
-            DOCKER_BUILDKIT=1 docker build \
+            docker buildx build \
+              --network=host \
               --memory=2g \
               --memory-swap=4g \
               --cache-from type=local,src=/opt/docker-cache/web-app \
@@ -432,6 +444,7 @@ jobs:
               --build-arg NEXT_PUBLIC_MOCK_DATE_SETUP=\$NEXT_PUBLIC_MOCK_DATE_SETUP \
               --build-arg NEXT_PUBLIC_SHOW_EXISTING_TARGET_SAVINGS=\$NEXT_PUBLIC_SHOW_EXISTING_TARGET_SAVINGS \
               --build-arg NEXT_PUBLIC_ONESIGNAL_APP_ID=\$NEXT_PUBLIC_ONESIGNAL_APP_ID \
+              --load \
               -t web-app:latest \
               -f web-app/Dockerfile \
               web-app/
