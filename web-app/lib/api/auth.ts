@@ -278,6 +278,55 @@ export interface OccupationsResponse {
   metadata: Record<string, unknown>;
 }
 
+export interface Country {
+  id: number;
+  name: string;
+  codeShort: string;
+  codeLong: string;
+  nationality: string;
+}
+
+export interface CountriesResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: Country[];
+  metadata: Record<string, unknown>;
+}
+
+export interface StatesResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: DropdownOption[];
+  metadata: Record<string, unknown>;
+}
+
+export interface AddressVerificationPayload {
+  zipOrPostalCode?: string;
+  liveInNigeria: boolean;
+  fileKey: string;
+  fileType: "IMAGE" | "AVATAR" | "PROFILE_PICTURE" | "DOCUMENT" | "ID_DETAILS";
+  contentType: string;
+  houseAddress: string;
+  city: string;
+  state: string;
+  landmark: string;
+  countryId: number;
+  utilityBillType: string;
+}
+
+export interface AddressVerificationResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    status: boolean;
+    message: string;
+  };
+  metadata: Record<string, unknown>;
+}
+
 export interface SmileIDKycPayload {
   verificationType: VerificationType;
   bvn: string;
@@ -799,5 +848,46 @@ export const authApi = {
     );
 
     return response.data.data;
+  },
+
+  async getCountries(): Promise<CountriesResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.get<CountriesResponse>(
+      "users/onboard/countries"
+    );
+
+    return response.data;
+  },
+
+  async getStates(countryId: number): Promise<StatesResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.get<StatesResponse>(
+      "users/onboard/states",
+      { params: { countryId } }
+    );
+
+    return response.data;
+  },
+
+  async submitAddress(payload: AddressVerificationPayload): Promise<AddressVerificationResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.post<AddressVerificationResponse>(
+      "users/onboard/submit-address",
+      payload
+    );
+
+    return response.data;
   },
 };
