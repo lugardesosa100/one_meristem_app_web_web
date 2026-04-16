@@ -42,17 +42,17 @@ export function OnboardingBanner({
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="rounded-2xl bg-error-75 px-5 py-5 dark:bg-error/10 lg:px-6 lg:py-6"
+        className="rounded-2xl bg-error-75 px-4 py-4 dark:bg-error/10 lg:px-6 lg:py-6"
       >
-        <h3 className="text-lg font-normal text-meristem-grey-900 dark:text-white">
+        <h3 className="text-sm font-normal text-meristem-grey-900 dark:text-white lg:text-lg">
           {title}
         </h3>
-        <p className="mt-1 font-light text-sm text-meristem-grey-500 dark:text-meristem-grey-300">
+        <p className="mt-1 font-light text-xs text-meristem-grey-500 dark:text-meristem-grey-300 lg:text-sm">
           {description}
         </p>
         <Button
           onClick={handleAction}
-          className="mt-4 w-full rounded-xl bg-error py-6 text-sm font-normal text-white hover:bg-error/90"
+          className="mt-3 w-full rounded-xl bg-error py-5 text-xs font-normal text-white hover:bg-error/90 lg:mt-4 lg:py-6 lg:text-sm"
         >
           {buttonLabel}
         </Button>

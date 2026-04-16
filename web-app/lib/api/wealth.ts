@@ -8,6 +8,8 @@ import type {
   FixedDepositCreateResponse,
   FixedDepositLiquidatePayload,
   FixedDepositLiquidateResponse,
+  FixedDepositTopUpPayload,
+  FixedDepositTopUpResponse,
   EthicalEarningsPreviewPayload,
   EthicalEarningsPreviewResponse,
   EthicalEarningsCreatePayload,
@@ -31,6 +33,8 @@ import type {
   PortfolioRecentActivityResponse,
   MoneyMarketFundTopUpPayload,
   MoneyMarketFundTopUpResponse,
+  MoneyMarketFundRedeemPayload,
+  MoneyMarketFundRedeemResponse,
   FixedIncomeFundTopUpPayload,
   FixedIncomeFundTopUpResponse,
   FundEarningsResponse,
@@ -110,6 +114,17 @@ export const wealthApi = {
   ): Promise<FixedDepositLiquidateResponse> {
     const response = await axiosInstance.post<FixedDepositLiquidateResponse>(
       "fixed-deposits/liquidate",
+      payload,
+      { baseURL: WEALTH_BASE_URL },
+    );
+    return response.data;
+  },
+
+  async topUpFixedDeposit(
+    payload: FixedDepositTopUpPayload,
+  ): Promise<FixedDepositTopUpResponse> {
+    const response = await axiosInstance.post<FixedDepositTopUpResponse>(
+      "fixed-deposits/topup",
       payload,
       { baseURL: WEALTH_BASE_URL },
     );
@@ -209,6 +224,17 @@ export const wealthApi = {
   ): Promise<MoneyMarketFundTopUpResponse> {
     const response = await axiosInstance.post<MoneyMarketFundTopUpResponse>(
       "money-market-fund/topup",
+      payload,
+      { baseURL: WEALTH_BASE_URL },
+    );
+    return response.data;
+  },
+
+  async redeemMoneyMarketFund(
+    payload: MoneyMarketFundRedeemPayload,
+  ): Promise<MoneyMarketFundRedeemResponse> {
+    const response = await axiosInstance.post<MoneyMarketFundRedeemResponse>(
+      "money-market-fund/redeem",
       payload,
       { baseURL: WEALTH_BASE_URL },
     );

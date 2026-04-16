@@ -30,6 +30,7 @@ import { CautionIcon } from "@/components/svgs";
 import { PreviewSavings } from "./preview-savings";
 import { SuccessView } from "@/components/dashboard/success-view";
 import { usePersonalSavingsPreview, usePersonalSavingsCreate, PERSONAL_SAVINGS_KEY } from "@/hooks/use-wealth";
+import { useWalletStore } from "@/store";
 import { handleApiError } from "@/lib/axios";
 import { useQueryClient } from "@tanstack/react-query";
 import type { PersonalSavingsPreviewData } from "@/lib/types/wealth";
@@ -119,6 +120,7 @@ export function CreateTargetSavingsDialog({
   const [previewData, setPreviewData] = useState<PersonalSavingsPreviewData | null>(null);
 
   const queryClient = useQueryClient();
+  const { symplusAccountNo } = useWalletStore();
   const { mutate: previewSavings, isPending: isPreviewing } = usePersonalSavingsPreview();
   const { mutate: createSavings, isPending: isCreating } = usePersonalSavingsCreate();
 
@@ -195,8 +197,9 @@ export function CreateTargetSavingsDialog({
             return d.toISOString().split("T")[0];
           })(),
       allowAccess: !lockSavings,
+      symplusAccountNo: symplusAccountNo ?? "",
     };
-  }, [savingsName, parsedAmount, frequency, interestSavings, startDate, endDate, lockSavings]);
+  }, [savingsName, parsedAmount, frequency, interestSavings, startDate, endDate, lockSavings, symplusAccountNo]);
 
   const handlePreview = useCallback(() => {
     const payload = buildPayload();
