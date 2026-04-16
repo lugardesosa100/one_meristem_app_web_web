@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState, type ChangeEvent } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2, X } from "lucide-react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
@@ -16,11 +17,12 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { successCheckBackgroundSpinTransition } from "@/components/dashboard/animation-variants";
-import { useFixedDepositLiquidate } from "@/hooks/use-wealth";
+import { useMoneyMarketFundRedeem, useFixedDepositLiquidate } from "@/hooks/use-wealth";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { handleApiError } from "@/lib/axios";
 import type { InvestmentDetailData } from "@/lib/types/wealth";
 import { CautionIcon } from "../svgs";
+import { SecurityPinModal } from "@/components/dashboard/security-pin-modal";
 
 /* ── Helpers ── */
 
@@ -45,6 +47,12 @@ function formatAmountDisplay(digits: string): string {
 /* ── Preset quick-select amounts ── */
 const AMOUNT_PRESETS = [50_000, 100_000, 500_000, 1_000_000] as const;
 
+/* ── Resolve redemption type from detail.type ── */
+function isMoneyMarketFund(type: string): boolean {
+  const t = type.toLowerCase();
+  return t.includes("money") || t.includes("mmf") || t.includes("mutual");
+}
+
 /* ── Component ── */
 
 interface MwmlRedemptionDialogProps {
@@ -63,10 +71,17 @@ export function MwmlRedemptionDialog({
   const [phase, setPhase] = useState<"summary" | "success">("summary");
   const [amountDigits, setAmountDigits] = useState("");
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [pinOpen, setPinOpen] = useState(false);
   const isMobile = useIsMobile();
+  const router = useRouter();
 
-  const { mutate: liquidate, isPending: isLiquidating } =
+  const { mutate: redeemMMF, isPending: isRedeemingMMF } =
+    useMoneyMarketFundRedeem();
+  const { mutate: liquidateFD, isPending: isLiquidatingFD } =
     useFixedDepositLiquidate();
+
+  const isMMF = isMoneyMarketFund(detail.type);
+  const isRedeeming = isMMF ? isRedeemingMMF : isLiquidatingFD;
 
   const investmentAmount = detail.investmentAmount;
 
@@ -109,30 +124,54 @@ export function MwmlRedemptionDialog({
   }, [canContinue, onOpenChange]);
 
   const handleConfirm = useCallback(() => {
-    const today = new Date().toISOString().split("T")[0];
-    liquidate(
-      {
-        placementId: detail.placementId,
-        date: today,
-      },
-      {
-        onSuccess: () => {
-          setPhase("success");
+    setPinOpen(true);
+  }, []);
+
+  const handlePinSuccess = useCallback(() => {
+    if (isMMF) {
+      redeemMMF(
+        {
+          fundId: detail.fundId,
+          amount: amountNumber,
         },
-        onError: (error) => {
-          const apiError = handleApiError(error);
-          toast.error(apiError.message);
+        {
+          onSuccess: () => {
+            setPhase("success");
+          },
+          onError: (error) => {
+            const apiError = handleApiError(error);
+            toast.error(apiError.message);
+          },
         },
-      },
-    );
-  }, [detail.placementId, liquidate]);
+      );
+    } else {
+      const today = new Date().toISOString().split("T")[0];
+      liquidateFD(
+        {
+          placementId: detail.placementId,
+          date: today,
+        },
+        {
+          onSuccess: () => {
+            setPhase("success");
+          },
+          onError: (error) => {
+            const apiError = handleApiError(error);
+            toast.error(apiError.message);
+          },
+        },
+      );
+    }
+  }, [isMMF, detail.fundId, detail.placementId, amountNumber, redeemMMF, liquidateFD]);
 
   const handleSuccessOkay = useCallback(() => {
     setPhase("summary");
     setAmountDigits("");
     setSheetOpen(false);
     onSuccess?.();
-  }, [onSuccess]);
+    router.push("/mwml");
+    router.refresh();
+  }, [onSuccess, router]);
 
   const handleOpenChange = useCallback(
     (next: boolean) => {
@@ -424,14 +463,14 @@ export function MwmlRedemptionDialog({
               <button
                 type="button"
                 onClick={handleConfirm}
-                disabled={isLiquidating}
+                disabled={isRedeeming}
                 className={cn(
                   "mt-8 flex h-[52px] w-full items-center justify-center rounded-xl font-sans text-sm font-semibold text-white transition-colors",
                   "bg-dark-750 hover:bg-meristem-grey-900 disabled:cursor-not-allowed disabled:opacity-50",
                   "dark:bg-msbl-green-850 dark:hover:bg-msbl-green-700",
                 )}
               >
-                {isLiquidating ? (
+                {isRedeeming ? (
                   <Loader2 className="size-5 animate-spin" />
                 ) : (
                   "Confirm Request"
@@ -602,14 +641,14 @@ export function MwmlRedemptionDialog({
                   <button
                     type="button"
                     onClick={handleConfirm}
-                    disabled={isLiquidating}
+                    disabled={isRedeeming}
                     className={cn(
                       "flex h-[52px] w-full items-center justify-center rounded-xl font-sans text-sm font-semibold text-white transition-colors",
                       "bg-dark-750 hover:bg-meristem-grey-900 disabled:cursor-not-allowed disabled:opacity-50",
                       "dark:bg-msbl-green-850 dark:hover:bg-msbl-green-700",
                     )}
                   >
-                    {isLiquidating ? (
+                    {isRedeeming ? (
                       <Loader2 className="size-5 animate-spin" />
                     ) : (
                       "Confirm Request"
@@ -683,6 +722,12 @@ export function MwmlRedemptionDialog({
         </SheetContent>
       </Sheet>
     )}
+
+    <SecurityPinModal
+      open={pinOpen}
+      onOpenChange={setPinOpen}
+      onSuccess={handlePinSuccess}
+    />
     </>
   );
 }

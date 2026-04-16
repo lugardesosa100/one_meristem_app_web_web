@@ -71,7 +71,7 @@ export function FlexibleSavingsDialog({
   const [previewData, setPreviewData] = useState<PersonalSavingsPreviewData | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const { availableBalance } = useWalletStore();
+  const { availableBalance, symplusAccountNo } = useWalletStore();
   const queryClient = useQueryClient();
 
   const { mutate: previewSavings, isPending: isPreviewing } = usePersonalSavingsPreview();
@@ -109,8 +109,9 @@ export function FlexibleSavingsDialog({
       ...(startDate ? { startDate: startDate.toISOString().split("T")[0] } : {}),
       maturityDate,
       allowAccess: !lockSavings,
+      symplusAccountNo: symplusAccountNo ?? "",
     };
-  }, [parsedAmount, savingsName, startDate, endDate, interestSavings, lockSavings]);
+  }, [parsedAmount, savingsName, startDate, endDate, interestSavings, lockSavings, symplusAccountNo]);
 
   const isSetupValid = savingsName.trim().length > 0 && endDate != null;
 

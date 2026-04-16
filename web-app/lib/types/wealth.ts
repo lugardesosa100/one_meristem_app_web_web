@@ -517,6 +517,27 @@ export interface FixedIncomeFundSubscribeResponse {
   metadata: string;
 }
 
+/* ── Fixed Deposit Top-Up ── */
+
+export interface FixedDepositTopUpPayload {
+  depositAccountId: string;
+  symplusAccountNo: string;
+  topUpAmount: number;
+  narration: string;
+}
+
+export interface FixedDepositTopUpData {
+  reference: string;
+}
+
+export interface FixedDepositTopUpResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: FixedDepositTopUpData;
+  metadata: string;
+}
+
 /* ── Fixed Deposit Liquidation (Redemption) ── */
 
 export interface FixedDepositLiquidatePayload {
@@ -578,6 +599,30 @@ export interface MoneyMarketFundTopUpResponse {
   status: string;
   message: string;
   data: MoneyMarketFundTopUpData;
+  metadata: string;
+}
+
+/* ── Money Market Fund Redeem ── */
+
+export interface MoneyMarketFundRedeemPayload {
+  fundId: string;
+  amount: number;
+}
+
+export interface MoneyMarketFundRedeemData {
+  transactionId: string;
+  fundId: string;
+  customerId: string;
+  amount: number;
+  fundAccountNo: string;
+  status: string;
+}
+
+export interface MoneyMarketFundRedeemResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: MoneyMarketFundRedeemData;
   metadata: string;
 }
 
@@ -675,6 +720,7 @@ export interface PersonalSavingsPayload {
   startDate?: string;
   maturityDate: string;
   allowAccess: boolean;
+  symplusAccountNo: string;
 }
 
 export type PersonalSavingsPreviewPayload = PersonalSavingsPayload;

@@ -14,6 +14,8 @@ import type {
   FixedDepositCreateResponse,
   FixedDepositLiquidatePayload,
   FixedDepositLiquidateResponse,
+  FixedDepositTopUpPayload,
+  FixedDepositTopUpResponse,
   EthicalEarningsPreviewPayload,
   EthicalEarningsPreviewResponse,
   EthicalEarningsCreatePayload,
@@ -37,6 +39,8 @@ import type {
   PortfolioRecentActivityResponse,
   MoneyMarketFundTopUpPayload,
   MoneyMarketFundTopUpResponse,
+  MoneyMarketFundRedeemPayload,
+  MoneyMarketFundRedeemResponse,
   FixedIncomeFundTopUpPayload,
   FixedIncomeFundTopUpResponse,
   FundEarningsResponse,
@@ -157,6 +161,16 @@ export const useFixedDepositLiquidate = () => {
   });
 };
 
+export const useFixedDepositTopUp = () => {
+  return useMutation<
+    FixedDepositTopUpResponse,
+    ApiError,
+    FixedDepositTopUpPayload
+  >({
+    mutationFn: wealthApi.topUpFixedDeposit,
+  });
+};
+
 export const useEthicalEarningsPreview = () => {
   return useMutation<
     EthicalEarningsPreviewResponse,
@@ -244,6 +258,16 @@ export const useMoneyMarketFundTopUp = () => {
     MoneyMarketFundTopUpPayload
   >({
     mutationFn: wealthApi.topUpMoneyMarketFund,
+  });
+};
+
+export const useMoneyMarketFundRedeem = () => {
+  return useMutation<
+    MoneyMarketFundRedeemResponse,
+    ApiError,
+    MoneyMarketFundRedeemPayload
+  >({
+    mutationFn: wealthApi.redeemMoneyMarketFund,
   });
 };
 

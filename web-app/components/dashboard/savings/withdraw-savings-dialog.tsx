@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -16,6 +17,7 @@ import { SuccessView } from "@/components/dashboard/success-view";
 import { useSavingsWithdraw, PERSONAL_SAVINGS_KEY, SAVINGS_TRANSACTIONS_KEY, SAVINGS_DETAIL_KEY } from "@/hooks/use-wealth";
 import { handleApiError } from "@/lib/axios";
 import { useQueryClient } from "@tanstack/react-query";
+import { SecurityPinModal } from "@/components/dashboard/security-pin-modal";
 
 /* ── Constants ── */
 
@@ -57,7 +59,9 @@ export function WithdrawSavingsDialog({
 }: WithdrawSavingsDialogProps) {
   const [amount, setAmount] = useState("");
   const [phase, setPhase] = useState<"amount" | "success">("amount");
+  const [pinOpen, setPinOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const router = useRouter();
 
   const queryClient = useQueryClient();
   const { mutate: withdraw, isPending } = useSavingsWithdraw();
@@ -83,6 +87,10 @@ export function WithdrawSavingsDialog({
       toast.error("Withdrawal amount exceeds savings balance");
       return;
     }
+    setPinOpen(true);
+  }, [parsedAmount, currentAmount]);
+
+  const handlePinSuccess = useCallback(() => {
     withdraw(
       { uuid: savingsUuid, payload: { amount: parsedAmount } },
       {
@@ -98,7 +106,7 @@ export function WithdrawSavingsDialog({
         },
       },
     );
-  }, [parsedAmount, currentAmount, savingsUuid, withdraw, queryClient]);
+  }, [parsedAmount, savingsUuid, withdraw, queryClient]);
 
   const handleClose = (v: boolean) => {
     if (!v) {
@@ -111,6 +119,7 @@ export function WithdrawSavingsDialog({
   const exceedsBalance = parsedAmount > currentAmount;
 
   return (
+    <>
     <SideDialog open={open} onOpenChange={handleClose}>
       <SideDialogContent className="sm:max-w-[484px]">
         {phase === "amount" ? (
@@ -199,7 +208,11 @@ export function WithdrawSavingsDialog({
                 {
                   label: "Done",
                   variant: "primary",
-                  onClick: () => handleClose(false),
+                  onClick: () => {
+                    handleClose(false);
+                    router.push("/mwml");
+                    router.refresh();
+                  },
                 },
               ]}
             />
@@ -207,5 +220,12 @@ export function WithdrawSavingsDialog({
         )}
       </SideDialogContent>
     </SideDialog>
+
+    <SecurityPinModal
+      open={pinOpen}
+      onOpenChange={setPinOpen}
+      onSuccess={handlePinSuccess}
+    />
+    </>
   );
 }

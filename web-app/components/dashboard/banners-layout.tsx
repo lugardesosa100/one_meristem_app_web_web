@@ -98,7 +98,7 @@ export function BannerItem({
   return (
     <div
       className={cn(
-        "min-w-[80vw] flex-shrink-0 sm:min-w-[65vw] lg:min-w-[72%]",
+        "min-w-full flex-shrink-0 sm:min-w-[65vw] lg:min-w-[72%]",
         className,
       )}
     >
