@@ -11,6 +11,7 @@ export { NairaIcon } from "./naira-icon";
 export { DollarIcon } from "./dollar-icon";
 export { CautionIcon } from "./caution-icon";
 export { DashboardIcon } from "./dashboard-icon";
+export { NinIcon } from "./nin-icon";
 export { LearnIcon } from "./learn-icon";
 export { SavingsIcon } from "./savings-icon";
 export { WalletIcon } from "./wallet-icon";
