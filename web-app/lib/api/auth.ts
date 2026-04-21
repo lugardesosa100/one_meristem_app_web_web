@@ -328,6 +328,26 @@ export interface AddressVerificationResponse {
   metadata: Record<string, unknown>;
 }
 
+export interface SmileIdWebTokenPayload {
+  bvn: string;
+  verificationType: string;
+  existingUser?: boolean;
+  secondary?: boolean;
+}
+
+export interface SmileIdWebTokenResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    token: string;
+    userId: string;
+    jobId: string;
+    status: boolean;
+  };
+  metadata: Record<string, unknown>;
+}
+
 export interface SmileIDKycPayload {
   verificationType: VerificationType;
   bvn: string;
@@ -743,6 +763,25 @@ export const authApi = {
     }
 
     const response = await axiosInstance.post<SmileIDKycResponse>(
+      "users/onboard/smile-id/web",
+      payload,
+      {
+        headers: {
+          "X-MERISTEM-SUBSIDIARY-ID": "1",
+        },
+      }
+    );
+
+    return response.data;
+  },
+
+  async getSmileIdWebToken(payload: SmileIdWebTokenPayload): Promise<SmileIdWebTokenResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.post<SmileIdWebTokenResponse>(
       "users/onboard/smile-id/web",
       payload,
       {
