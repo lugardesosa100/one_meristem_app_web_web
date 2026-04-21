@@ -39,9 +39,9 @@ export interface SignInTokenResponse {
 export interface SignUpPayload {
   bvn: string;
   email: string;
-  firstName: string;
+  firstName?: string;
   middleName?: string;
-  lastName: string;
+  lastName?: string;
   phoneNumber: string;
   sourceOfIncome: string;
   occupation: string;
@@ -60,6 +60,7 @@ export interface SetPasswordPayload {
   confirmPassword: string;
   passwordSetType: PasswordSetType;
   subsidiaryId?: string;
+  key?: string;
 }
 
 export interface SetPasswordResponse {

@@ -44,8 +44,6 @@ export function VerifyOtpForm({ skipAnimatedWrapper = false }: { skipAnimatedWra
   const isExistingCustomerFlow = passwordFlowType === "existing-customer";
   const isCreatePasswordFlow = isSignUpFlow || isJointAccountFlow || isSecondaryJointAccountFlow;
 
-  const needsKey = isSecondaryJointAccountFlow || isExistingCustomerFlow;
-
   const otpType = isExistingCustomerFlow
     ? OtpType.EXISTING_EMAIL_VERIFICATION
     : isSecondaryJointAccountFlow
@@ -99,7 +97,7 @@ export function VerifyOtpForm({ skipAnimatedWrapper = false }: { skipAnimatedWra
         otp: data.otp,
         recipient: tempEmail,
         messageMedium: MessageMedium.EMAIL,
-        ...(needsKey && tempBvn ? { key: tempBvn } : {}),
+        ...(tempBvn ? { key: tempBvn } : {}),
       },
       {
         onSuccess: () => {

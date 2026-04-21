@@ -22,7 +22,7 @@ import { OtpType } from "@/lib/enums";
 import { useAuthStore } from "@/store";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { EyeClosed, EyeOff } from "lucide-react";
-import { motion, AnimatePresence } from "motion/react";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -37,15 +37,6 @@ const step1Schema = z.object({
     .string()
     .length(11, "BVN must be exactly 11 digits")
     .regex(/^\d+$/, "BVN should only contain digits"),
-  firstName: z
-    .string()
-    .min(2, "First name must be at least 2 characters")
-    .max(50, "First name must be less than 50 characters"),
-  middleName: z.string().optional(),
-  lastName: z
-    .string()
-    .min(2, "Last name must be at least 2 characters")
-    .max(50, "Last name must be less than 50 characters"),
   email: z.string().email("Please enter a valid email address"),
   phoneNumber: z
     .string()
@@ -68,27 +59,23 @@ type Step2FormValues = z.infer<typeof step2Schema>;
 
 interface Step1Data {
   bvn: string;
-  firstName: string;
-  middleName?: string;
-  lastName: string;
   email: string;
   phoneNumber: string;
 }
 
 function Step1Form({
-  onComplete,
   defaultValues,
 }: {
-  onComplete: (data: Step1Data) => void;
   defaultValues?: Partial<Step1Data>;
 }) {
   const router = useRouter();
   const [showBvn, setShowBvn] = useState(false);
-  const smileIdData = useAuthStore((state) => state.smileIdData);
   const tempBvn = useAuthStore((state) => state.tempBvn);
+  const tempEmail = useAuthStore((state) => state.tempEmail);
+  const tempPhone = useAuthStore((state) => state.tempPhone);
   const setTempBvn = useAuthStore((state) => state.setTempBvn);
-  const setSmileIdData = useAuthStore((state) => state.setSmileIdData);
-  const [bvnVerified, setBvnVerified] = useState(!!defaultValues?.firstName || !!smileIdData);
+  const setTempEmail = useAuthStore((state) => state.setTempEmail);
+  const setTempPhone = useAuthStore((state) => state.setTempPhone);
 
   const {
     register,
@@ -101,11 +88,8 @@ function Step1Form({
     resolver: zodResolver(step1Schema),
     defaultValues: {
       bvn: defaultValues?.bvn || tempBvn || "",
-      firstName: defaultValues?.firstName || smileIdData?.firstName || "",
-      middleName: defaultValues?.middleName || smileIdData?.middleName || "",
-      lastName: defaultValues?.lastName || smileIdData?.lastName || "",
-      email: defaultValues?.email || smileIdData?.email || "",
-      phoneNumber: defaultValues?.phoneNumber || smileIdData?.phoneNumber || "",
+      email: defaultValues?.email || tempEmail || "",
+      phoneNumber: defaultValues?.phoneNumber || tempPhone || "",
       termsAccepted: false,
     },
   });
@@ -113,38 +97,17 @@ function Step1Form({
   const bvnValue = watch("bvn");
   const termsAccepted = watch("termsAccepted");
 
-  // Clear smileIdData from store after consuming it
-  useEffect(() => {
-    if (smileIdData) {
-      setSmileIdData(null);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const handleBvnChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value.replace(/\D/g, "").slice(0, 11);
     setValue("bvn", value);
-    if (value.length !== 11) {
-      setBvnVerified(false);
-    }
-  };
-
-  const handleVerifyBvn = () => {
-    if (bvnValue?.length === 11 && termsAccepted) {
-      setTempBvn(bvnValue);
-      router.push("/verify-identity");
-    }
   };
 
   const onSubmit = (data: Step1FormValues) => {
-    onComplete({
-      bvn: data.bvn,
-      firstName: data.firstName,
-      middleName: data.middleName,
-      lastName: data.lastName,
-      email: data.email,
-      phoneNumber: data.phoneNumber,
-    });
+    // Store data and navigate to verify-identity for SmileID
+    setTempBvn(data.bvn);
+    setTempEmail(data.email);
+    setTempPhone(data.phoneNumber);
+    router.push("/verify-identity");
   };
 
   return (
@@ -182,133 +145,47 @@ function Step1Form({
           </Field>
         </AnimatedFormField>
 
-        <AnimatePresence>
-          {bvnVerified && (
-            <>
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.3 }}
-              >
-                <Field>
-                  <FieldLabel htmlFor="firstName" className="text-meristem-grey-400 dark:text-dark-200 font-light">
-                    First Name
-                  </FieldLabel>
-                  <FieldContent>
-                    <Input
-                      id="firstName"
-                      type="text"
-                      placeholder="First Name"
-                      disabled
-                      className="disabled:opacity-70 disabled:cursor-not-allowed"
-                      {...register("firstName")}
-                    />
-                    <FieldError errors={[errors.firstName]} />
-                  </FieldContent>
-                </Field>
-              </motion.div>
+        <AnimatedFormField>
+          <Field>
+            <FieldLabel htmlFor="email" className="text-meristem-grey-400 dark:text-dark-200 font-light">
+              Email Address<span className="text-error">*</span>
+            </FieldLabel>
+            <FieldContent>
+              <Input
+                id="email"
+                type="email"
+                placeholder="e.g johndoe@yopmail.com"
+                aria-invalid={!!errors.email}
+                {...register("email")}
+              />
+              <FieldError errors={[errors.email]} />
+            </FieldContent>
+          </Field>
+        </AnimatedFormField>
 
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.3, delay: 0.05 }}
-              >
-                <Field>
-                  <FieldLabel htmlFor="middleName" className="text-meristem-grey-400 dark:text-dark-200 font-light">
-                    Middle Name
-                  </FieldLabel>
-                  <FieldContent>
-                    <Input
-                      id="middleName"
-                      type="text"
-                      placeholder="Middle Name"
-                      disabled
-                      className="disabled:opacity-70 disabled:cursor-not-allowed"
-                      {...register("middleName")}
-                    />
-                  </FieldContent>
-                </Field>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.3, delay: 0.1 }}
-              >
-                <Field>
-                  <FieldLabel htmlFor="lastName" className="text-meristem-grey-400 dark:text-dark-200 font-light">
-                    Last Name
-                  </FieldLabel>
-                  <FieldContent>
-                    <Input
-                      id="lastName"
-                      type="text"
-                      placeholder="Last Name"
-                      disabled
-                      className="disabled:opacity-70 disabled:cursor-not-allowed"
-                      {...register("lastName")}
-                    />
-                    <FieldError errors={[errors.lastName]} />
-                  </FieldContent>
-                </Field>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.3, delay: 0.15 }}
-              >
-                <Field>
-                  <FieldLabel htmlFor="email" className="text-meristem-grey-400 dark:text-dark-200 font-light">
-                    Email Address
-                  </FieldLabel>
-                  <FieldContent>
-                    <Input
-                      id="email"
-                      type="email"
-                      placeholder="e.g johndoe@yopmail.com"
-                      {...register("email")}
-                    />
-                    <FieldError errors={[errors.email]} />
-                  </FieldContent>
-                </Field>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.3, delay: 0.2 }}
-              >
-                <Field>
-                  <FieldLabel htmlFor="phoneNumber" className="text-meristem-grey-400 dark:text-dark-200 font-light">
-                    Phone Number
-                  </FieldLabel>
-                  <FieldContent>
-                    <Controller
-                      name="phoneNumber"
-                      control={control}
-                      render={({ field }) => (
-                        <PhoneNumberInput
-                          id="phoneNumber"
-                          value={field.value}
-                          onChange={field.onChange}
-                          onBlur={field.onBlur}
-                          aria-invalid={!!errors.phoneNumber}
-                        />
-                      )}
-                    />
-                    <FieldError errors={[errors.phoneNumber]} />
-                  </FieldContent>
-                </Field>
-              </motion.div>
-            </>
-          )}
-        </AnimatePresence>
+        <AnimatedFormField>
+          <Field>
+            <FieldLabel htmlFor="phoneNumber" className="text-meristem-grey-400 dark:text-dark-200 font-light">
+              Phone Number<span className="text-error">*</span>
+            </FieldLabel>
+            <FieldContent>
+              <Controller
+                name="phoneNumber"
+                control={control}
+                render={({ field }) => (
+                  <PhoneNumberInput
+                    id="phoneNumber"
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    aria-invalid={!!errors.phoneNumber}
+                  />
+                )}
+              />
+              <FieldError errors={[errors.phoneNumber]} />
+            </FieldContent>
+          </Field>
+        </AnimatedFormField>
 
         <AnimatedFormField>
           <Field>
@@ -339,10 +216,8 @@ function Step1Form({
 
         <motion.div variants={staggerItem}>
           <Button
-            type={bvnVerified ? "submit" : "button"}
-            onClick={!bvnVerified ? handleVerifyBvn : undefined}
+            type="submit"
             className="mt-2 h-12 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-175 disabled:opacity-100 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350"
-            disabled={!bvnVerified ? (bvnValue?.length !== 11 || !termsAccepted) : false}
           >
             Continue
           </Button>
@@ -487,18 +362,31 @@ function Step2Form({
 
 export function SignUpForm() {
   const router = useRouter();
-  const [currentStep, setCurrentStep] = useState(1);
-  const [step1Data, setStep1Data] = useState<Step1Data | null>(null);
+  const smileIdCompleted = useAuthStore((state) => state.smileIdCompleted);
+  const tempBvn = useAuthStore((state) => state.tempBvn);
+  const tempEmail = useAuthStore((state) => state.tempEmail);
+  const tempPhone = useAuthStore((state) => state.tempPhone);
+  const setSmileIdCompleted = useAuthStore((state) => state.setSmileIdCompleted);
+
+  // If SmileID was just completed, skip step 1 and go directly to step 2
+  const smileIdJustCompleted = smileIdCompleted && !!tempBvn && !!tempEmail && !!tempPhone;
+  const [currentStep] = useState(smileIdJustCompleted ? 2 : 1);
+  const [step1Data] = useState<Step1Data | null>(
+    smileIdJustCompleted ? { bvn: tempBvn, email: tempEmail, phoneNumber: tempPhone } : null
+  );
   const { mutate: signUp, isPending: isSignUpLoading } = useSignUp();
   const { mutate: sendOtp, isPending: isSendingOtp } = useSendOtp(OtpType.EMAIL_VERIFICATION);
   const setTempEmail = useAuthStore((state) => state.setTempEmail);
   const setTempPhone = useAuthStore((state) => state.setTempPhone);
   const setPasswordFlowType = useAuthStore((state) => state.setPasswordFlowType);
 
-  const handleStep1Complete = (data: Step1Data) => {
-    setStep1Data(data);
-    setCurrentStep(2);
-  };
+  // Clear smileIdCompleted flag after using it to skip to step 2
+  useEffect(() => {
+    if (smileIdJustCompleted) {
+      setSmileIdCompleted(false);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleStep2Submit = (data: Step2FormValues) => {
     if (!step1Data) return;
@@ -507,9 +395,6 @@ export function SignUpForm() {
       {
         bvn: step1Data.bvn,
         email: step1Data.email,
-        firstName: step1Data.firstName,
-        middleName: step1Data.middleName,
-        lastName: step1Data.lastName,
         phoneNumber: step1Data.phoneNumber,
         sourceOfIncome: data.sourceOfIncome,
         occupation: data.occupation,
@@ -551,7 +436,6 @@ export function SignUpForm() {
 
       {currentStep === 1 && (
         <Step1Form
-          onComplete={handleStep1Complete}
           defaultValues={step1Data || undefined}
         />
       )}

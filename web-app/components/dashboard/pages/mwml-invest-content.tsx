@@ -242,8 +242,15 @@ export function MWMLInvestContent() {
         clearTimeout(subscribedCloseTimerRef.current);
         subscribedCloseTimerRef.current = null;
       }
-      // Find matching placementId from my-investments using coreProductId
-      const match = myInvestments.find((inv) => inv.productId === plan.coreProductId);
+      // Find matching placementId from my-investments
+      const planNameUpper = plan.name.toUpperCase();
+      const match = myInvestments.find(
+        (inv) =>
+          (plan.coreProductId && inv.productId === plan.coreProductId) ||
+          (plan.coreFundId && inv.fundId === plan.coreFundId) ||
+          (inv.name?.toUpperCase().includes(planNameUpper)) ||
+          (inv.productDescription?.toUpperCase().includes(planNameUpper)),
+      );
       if (match) {
         setSubscribedPlacementId(match.placementId);
         setSubscribedSheetOpen(true);

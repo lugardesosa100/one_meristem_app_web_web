@@ -111,19 +111,37 @@ function HolderForm({
 
   const smileIdData = useAuthStore((state) => isPrimary ? state.smileIdData : state.secondarySmileIdData);
   const tempBvn = useAuthStore((state) => state.tempBvn);
+  const tempEmail = useAuthStore((state) => state.tempEmail);
+  const tempPhone = useAuthStore((state) => state.tempPhone);
+  const smileIdCompleted = useAuthStore((state) => state.smileIdCompleted);
   const jointHolderType = useAuthStore((state) => state.jointHolderType);
   const setTempBvn = useAuthStore((state) => state.setTempBvn);
+  const setTempEmail = useAuthStore((state) => state.setTempEmail);
+  const setTempPhone = useAuthStore((state) => state.setTempPhone);
   const setJointHolderType = useAuthStore((state) => state.setJointHolderType);
   const setPasswordFlowType = useAuthStore((state) => state.setPasswordFlowType);
   const setSmileIdData = useAuthStore((state) => state.setSmileIdData);
   const setSecondarySmileIdData = useAuthStore((state) => state.setSecondarySmileIdData);
+  const setSmileIdCompleted = useAuthStore((state) => state.setSmileIdCompleted);
 
-  const [bvnVerified, setBvnVerified] = useState(!!defaultValues?.firstName || !!smileIdData);
+  const smileIdJustCompleted =
+    isPrimary
+    && smileIdCompleted
+    && jointHolderType === "primary"
+    && !!tempBvn
+    && !!tempEmail
+    && !!tempPhone;
+
+  const [bvnVerified, setBvnVerified] = useState(
+    !!defaultValues?.firstName || !!smileIdData || smileIdJustCompleted
+  );
 
   const {
     register,
     handleSubmit,
     watch,
+    trigger,
+    getValues,
     setValue,
     control,
     formState: { errors },
@@ -134,8 +152,16 @@ function HolderForm({
       firstName: defaultValues?.firstName || smileIdData?.firstName || "",
       middleName: defaultValues?.middleName || smileIdData?.middleName || "",
       lastName: defaultValues?.lastName || smileIdData?.lastName || "",
-      email: defaultValues?.email || smileIdData?.email || "",
-      phoneNumber: defaultValues?.phoneNumber || smileIdData?.phoneNumber || "",
+      email:
+        defaultValues?.email
+        || (isPrimary && jointHolderType === "primary" ? tempEmail : null)
+        || smileIdData?.email
+        || "",
+      phoneNumber:
+        defaultValues?.phoneNumber
+        || (isPrimary && jointHolderType === "primary" ? tempPhone : null)
+        || smileIdData?.phoneNumber
+        || "",
       sourceOfIncome: defaultValues?.sourceOfIncome || "",
       occupation: defaultValues?.occupation || "",
       employerName: defaultValues?.employerName || "",
@@ -144,6 +170,8 @@ function HolderForm({
   });
 
   const bvnValue = watch("bvn");
+  const emailValue = watch("email");
+  const phoneNumberValue = watch("phoneNumber");
   const sourceOfIncomeValue = watch("sourceOfIncome");
   const occupationValue = watch("occupation");
 
@@ -162,21 +190,103 @@ function HolderForm({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    if (smileIdJustCompleted) {
+      setSmileIdCompleted(false);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!isPrimary || !bvnVerified) {
+      return;
+    }
+
+    if (smileIdData?.firstName || smileIdData?.lastName) {
+      setValue("firstName", smileIdData.firstName || "");
+      setValue("middleName", smileIdData.middleName || "");
+      setValue("lastName", smileIdData.lastName || "");
+      return;
+    }
+
+    if (!smileIdJustCompleted || !tempBvn) {
+      return;
+    }
+
+    const firstName = getValues("firstName");
+    const lastName = getValues("lastName");
+
+    if (firstName || lastName) {
+      return;
+    }
+
+    queryBvn(
+      { idNumber: tempBvn, idType: "BVN", country: "NG" },
+      {
+        onSuccess: (response) => {
+          setValue("firstName", response.data.firstName || "");
+          setValue("middleName", response.data.middleName || "");
+          setValue("lastName", response.data.lastName || "");
+        },
+      }
+    );
+  }, [
+    bvnVerified,
+    getValues,
+    isPrimary,
+    queryBvn,
+    setValue,
+    smileIdData,
+    smileIdJustCompleted,
+    tempBvn,
+  ]);
+
   const handleBvnChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value.replace(/\D/g, "").slice(0, 11);
     setValue("bvn", value);
     if (value.length !== 11) {
       setBvnVerified(false);
     }
+
+    if (isPrimary) {
+      setValue("firstName", "");
+      setValue("middleName", "");
+      setValue("lastName", "");
+    }
   };
 
-  const handleVerifyBvn = () => {
+  const handleVerifyBvn = async () => {
     if (bvnValue?.length === 11 && termsAccepted) {
       if (isPrimary) {
-        setTempBvn(bvnValue);
-        setJointHolderType("primary");
-        setPasswordFlowType("joint-account");
-        router.push("/verify-identity");
+        const isValid = await trigger(["bvn", "email", "phoneNumber"]);
+        if (!isValid) {
+          return;
+        }
+
+        queryBvn(
+          { idNumber: bvnValue, idType: "BVN", country: "NG" },
+          {
+            onSuccess: (response) => {
+              const { firstName, middleName, lastName } = response.data;
+              const email = getValues("email");
+              const phoneNumber = getValues("phoneNumber");
+
+              setSmileIdData({
+                firstName,
+                middleName: middleName || "",
+                lastName,
+                email,
+                phoneNumber,
+              });
+              setTempBvn(bvnValue);
+              setTempEmail(email);
+              setTempPhone(phoneNumber);
+              setJointHolderType("primary");
+              setPasswordFlowType("joint-account");
+              router.push("/verify-identity");
+            },
+          }
+        );
       } else {
         queryBvn(
           { idNumber: bvnValue, idType: "BVN", country: "NG" },
@@ -231,130 +341,187 @@ function HolderForm({
           </Field>
         </AnimatedFormField>
 
+        {isPrimary && (
+          <>
+            <AnimatedFormField>
+              <Field>
+                <FieldLabel htmlFor="email" className="text-meristem-grey-400 dark:text-dark-200 font-light">
+                  Email Address<span className="text-error">*</span>
+                </FieldLabel>
+                <FieldContent>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="e.g johndoe@yopmail.com"
+                    aria-invalid={!!errors.email}
+                    {...register("email")}
+                  />
+                  <FieldError errors={[errors.email]} />
+                </FieldContent>
+              </Field>
+            </AnimatedFormField>
+
+            <AnimatedFormField>
+              <Field>
+                <FieldLabel htmlFor="phoneNumber" className="text-meristem-grey-400 dark:text-dark-200 font-light">
+                  Phone Number<span className="text-error">*</span>
+                </FieldLabel>
+                <FieldContent>
+                  <Controller
+                    name="phoneNumber"
+                    control={control}
+                    render={({ field }) => (
+                      <PhoneNumberInput
+                        id="phoneNumber"
+                        value={field.value}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        aria-invalid={!!errors.phoneNumber}
+                      />
+                    )}
+                  />
+                  <FieldError errors={[errors.phoneNumber]} />
+                </FieldContent>
+              </Field>
+            </AnimatedFormField>
+          </>
+        )}
+
         <AnimatePresence>
           {bvnVerified && (
             <>
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.3 }}
-              >
-                <Field>
-                  <FieldLabel htmlFor="firstName" className="text-meristem-grey-400 dark:text-dark-200 font-light">
-                    First Name
-                  </FieldLabel>
-                  <FieldContent>
-                    <Input
-                      id="firstName"
-                      type="text"
-                      placeholder="First Name"
-                      disabled
-                      className="disabled:opacity-70 disabled:cursor-not-allowed"
-                      {...register("firstName")}
-                    />
-                    <FieldError errors={[errors.firstName]} />
-                  </FieldContent>
-                </Field>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.3, delay: 0.05 }}
-              >
-                <Field>
-                  <FieldLabel htmlFor="middleName" className="text-meristem-grey-400 dark:text-dark-200 font-light">
-                    Middle Name
-                  </FieldLabel>
-                  <FieldContent>
-                    <Input
-                      id="middleName"
-                      type="text"
-                      placeholder="Middle Name"
-                      disabled
-                      className="disabled:opacity-70 disabled:cursor-not-allowed"
-                      {...register("middleName")}
-                    />
-                  </FieldContent>
-                </Field>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.3, delay: 0.1 }}
-              >
-                <Field>
-                  <FieldLabel htmlFor="lastName" className="text-meristem-grey-400 dark:text-dark-200 font-light">
-                    Last Name
-                  </FieldLabel>
-                  <FieldContent>
-                    <Input
-                      id="lastName"
-                      type="text"
-                      placeholder="Last Name"
-                      disabled
-                      className="disabled:opacity-70 disabled:cursor-not-allowed"
-                      {...register("lastName")}
-                    />
-                    <FieldError errors={[errors.lastName]} />
-                  </FieldContent>
-                </Field>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.3, delay: 0.15 }}
-              >
-                <Field>
-                  <FieldLabel htmlFor="email" className="text-meristem-grey-400 dark:text-dark-200 font-light">
-                    Email Address
-                  </FieldLabel>
-                  <FieldContent>
-                    <Input
-                      id="email"
-                      type="email"
-                      placeholder="e.g johndoe@yopmail.com"
-                      {...register("email")}
-                    />
-                    <FieldError errors={[errors.email]} />
-                  </FieldContent>
-                </Field>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.3, delay: 0.2 }}
-              >
-                <Field>
-                  <FieldLabel htmlFor="phoneNumber" className="text-meristem-grey-400 dark:text-dark-200 font-light">
-                    Phone Number
-                  </FieldLabel>
-                  <FieldContent>
-                    <Controller
-                      name="phoneNumber"
-                      control={control}
-                      render={({ field }) => (
-                        <PhoneNumberInput
-                          id="phoneNumber"
-                          value={field.value}
-                          onChange={field.onChange}
-                          onBlur={field.onBlur}
-                          aria-invalid={!!errors.phoneNumber}
+              {isPrimary ? (
+                <div className="hidden">
+                  <Input type="hidden" {...register("firstName")} />
+                  <Input type="hidden" {...register("middleName")} />
+                  <Input type="hidden" {...register("lastName")} />
+                </div>
+              ) : (
+                <>
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.3 }}
+                  >
+                    <Field>
+                      <FieldLabel htmlFor="firstName" className="text-meristem-grey-400 dark:text-dark-200 font-light">
+                        First Name
+                      </FieldLabel>
+                      <FieldContent>
+                        <Input
+                          id="firstName"
+                          type="text"
+                          placeholder="First Name"
+                          readOnly
+                          className="read-only:opacity-70"
+                          {...register("firstName")}
                         />
-                      )}
-                    />
-                    <FieldError errors={[errors.phoneNumber]} />
-                  </FieldContent>
-                </Field>
-              </motion.div>
+                        <FieldError errors={[errors.firstName]} />
+                      </FieldContent>
+                    </Field>
+                  </motion.div>
+
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.3, delay: 0.3 }}
+                  >
+                    <Field>
+                      <FieldLabel htmlFor="middleName" className="text-meristem-grey-400 dark:text-dark-200 font-light">
+                        Middle Name
+                      </FieldLabel>
+                      <FieldContent>
+                        <Input
+                          id="middleName"
+                          type="text"
+                          placeholder="Middle Name"
+                          readOnly
+                          className="read-only:opacity-70"
+                          {...register("middleName")}
+                        />
+                      </FieldContent>
+                    </Field>
+                  </motion.div>
+
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.3, delay: 0.1 }}
+                  >
+                    <Field>
+                      <FieldLabel htmlFor="lastName" className="text-meristem-grey-400 dark:text-dark-200 font-light">
+                        Last Name
+                      </FieldLabel>
+                      <FieldContent>
+                        <Input
+                          id="lastName"
+                          type="text"
+                          placeholder="Last Name"
+                          readOnly
+                          className="read-only:opacity-70"
+                          {...register("lastName")}
+                        />
+                        <FieldError errors={[errors.lastName]} />
+                      </FieldContent>
+                    </Field>
+                  </motion.div>
+
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.3, delay: 0.15 }}
+                  >
+                    <Field>
+                      <FieldLabel htmlFor="email" className="text-meristem-grey-400 dark:text-dark-200 font-light">
+                        Email Address<span className="text-error">*</span>
+                      </FieldLabel>
+                      <FieldContent>
+                        <Input
+                          id="email"
+                          type="email"
+                          placeholder="e.g johndoe@yopmail.com"
+                          aria-invalid={!!errors.email}
+                          {...register("email")}
+                        />
+                        <FieldError errors={[errors.email]} />
+                      </FieldContent>
+                    </Field>
+                  </motion.div>
+
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.3, delay: 0.2 }}
+                  >
+                    <Field>
+                      <FieldLabel htmlFor="phoneNumber" className="text-meristem-grey-400 dark:text-dark-200 font-light">
+                        Phone Number<span className="text-error">*</span>
+                      </FieldLabel>
+                      <FieldContent>
+                        <Controller
+                          name="phoneNumber"
+                          control={control}
+                          render={({ field }) => (
+                            <PhoneNumberInput
+                              id="phoneNumber"
+                              value={field.value}
+                              onChange={field.onChange}
+                              onBlur={field.onBlur}
+                              aria-invalid={!!errors.phoneNumber}
+                            />
+                          )}
+                        />
+                        <FieldError errors={[errors.phoneNumber]} />
+                      </FieldContent>
+                    </Field>
+                  </motion.div>
+                </>
+              )}
 
               <motion.div
                 initial={{ opacity: 0, height: 0 }}
@@ -478,8 +645,8 @@ function HolderForm({
           <Button
             type={bvnVerified ? "submit" : "button"}
             onClick={!bvnVerified ? handleVerifyBvn : undefined}
-            className="mt-2 h-12 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-175 disabled:opacity-100 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350"
-            disabled={!bvnVerified ? (bvnValue?.length !== 11 || !termsAccepted || isQueryingBvn) : false}
+            className="mt-2 h-12 w-full rounded-md text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-175 disabled:opacity-100 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350"
+            disabled={!bvnVerified ? (bvnValue?.length !== 11 || !termsAccepted || isQueryingBvn || (isPrimary && (!emailValue || !phoneNumberValue))) : false}
           >
             {isQueryingBvn ? (
               <>
@@ -604,7 +771,7 @@ function MandateForm({ onSubmit: onFormSubmit, isPending, initialTermsAccepted }
         <motion.div variants={staggerItem}>
           <Button
             type="submit"
-            className="mt-2 h-12 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-175 disabled:opacity-100 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350"
+            className="mt-2 h-12 w-full rounded-md text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-175 disabled:opacity-100 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350"
             disabled={isPending || !termsAccepted || !indemnityAccepted}
           >
             {isPending ? (

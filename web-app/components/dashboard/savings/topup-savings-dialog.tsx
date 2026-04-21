@@ -58,7 +58,7 @@ export function TopUpSavingsDialog({
   const [phase, setPhase] = useState<"amount" | "success">("amount");
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const { availableBalance } = useWalletStore();
+  const { availableBalance, symplusAccountNo } = useWalletStore();
   const queryClient = useQueryClient();
   const { mutate: topUp, isPending } = useSavingsTopUp();
 
@@ -80,7 +80,7 @@ export function TopUpSavingsDialog({
   const handleTopUp = useCallback(() => {
     if (parsedAmount <= 0) return;
     topUp(
-      { uuid: savingsUuid, payload: { amount: parsedAmount } },
+      { uuid: savingsUuid, payload: { amount: parsedAmount, symplusAccountNo: symplusAccountNo ?? "" } },
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: PERSONAL_SAVINGS_KEY });

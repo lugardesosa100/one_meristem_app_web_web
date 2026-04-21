@@ -20,6 +20,7 @@ export function VerifyIdentityPageContent() {
   const setTempPhone = useAuthStore((state) => state.setTempPhone);
   const setSmileIdData = useAuthStore((state) => state.setSmileIdData);
   const setSecondarySmileIdData = useAuthStore((state) => state.setSecondarySmileIdData);
+  const setSmileIdCompleted = useAuthStore((state) => state.setSmileIdCompleted);
   const jointHolderType = useAuthStore((state) => state.jointHolderType);
   const passwordFlowType = useAuthStore((state) => state.passwordFlowType);
   const [jobId, setJobId] = useState<string | null>(null);
@@ -27,6 +28,11 @@ export function VerifyIdentityPageContent() {
   const isJointFlow = passwordFlowType === "joint-account";
   const isExistingCustomerFlow = passwordFlowType === "existing-customer";
   const isSecondaryJointFlow = passwordFlowType === "secondary-joint-account";
+  const isPrimaryJointFlow = isJointFlow && jointHolderType === "primary";
+  // Individual signup and primary joint signup don't wait for websocket callbacks
+  const isSmileSubmissionOnlyFlow =
+    (!isJointFlow && !isExistingCustomerFlow && !isSecondaryJointFlow)
+    || isPrimaryJointFlow;
   const returnPath = isExistingCustomerFlow
     ? "/existing-customer"
     : isSecondaryJointFlow
@@ -107,8 +113,15 @@ export function VerifyIdentityPageContent() {
   });
 
   const handleJobCreated = useCallback((newJobId: string) => {
+    if (isSmileSubmissionOnlyFlow) {
+      // For individual signup and primary joint signup, SmileID submission is enough
+      setSmileIdCompleted(true);
+      toast.success("Identity verified successfully");
+      router.push(returnPath);
+      return;
+    }
     setJobId(newJobId);
-  }, []);
+  }, [isSmileSubmissionOnlyFlow, setSmileIdCompleted, router, returnPath]);
 
   const handleError = useCallback(() => {
     router.push(returnPath);
