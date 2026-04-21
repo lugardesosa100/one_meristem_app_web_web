@@ -25,7 +25,13 @@ export function DataSharingConsentModal({
 }: DataSharingConsentModalProps) {
   const router = useRouter();
   const tempEmail = useAuthStore((state) => state.tempEmail);
+  const passwordFlowType = useAuthStore((state) => state.passwordFlowType);
   const { mutate: shareAllData, isPending } = useShareAllData();
+
+  const redirectPath =
+    passwordFlowType === "joint-account" || passwordFlowType === "secondary-joint-account"
+      ? "/sign-in?type=joint"
+      : "/sign-in";
 
   const [dataSharing, setDataSharing] = useState(false);
   const [marketingDataSharing, setMarketingDataSharing] = useState(false);
@@ -42,7 +48,7 @@ export function DataSharingConsentModal({
       {
         onSuccess: () => {
           onOpenChange?.(false);
-          router.push("/sign-in");
+          router.push(redirectPath);
         },
       }
     );
@@ -62,7 +68,7 @@ export function DataSharingConsentModal({
           <button
             onClick={() => {
               onOpenChange?.(false);
-              router.push("/sign-in");
+              router.push(redirectPath);
             }}
             className="rounded-full p-1 hover:bg-meristem-grey-100 dark:hover:bg-dark-350 transition-colors"
           >

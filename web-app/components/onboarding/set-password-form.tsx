@@ -116,7 +116,7 @@ function ConfirmPasswordBar({ password, confirmPassword }: { password: string; c
 
 export function SetPasswordForm() {
   const router = useRouter();
-  const { tempEmail, passwordFlowType, tempSubsidiaryId } = useAuthStore();
+  const { tempEmail, tempBvn, passwordFlowType, tempSubsidiaryId } = useAuthStore();
   const { mutate: setPassword, isPending: isSettingPassword } =
     useSetPassword();
   const { mutate: resetPassword, isPending: isResettingPassword } =
@@ -203,6 +203,7 @@ export function SetPasswordForm() {
           confirmPassword: data.confirmPassword,
           passwordSetType,
           ...(isExistingCustomerFlow && tempSubsidiaryId ? { subsidiaryId: tempSubsidiaryId } : {}),
+          ...(tempBvn ? { key: tempBvn } : {}),
         },
         {
           onSuccess: (response) => {

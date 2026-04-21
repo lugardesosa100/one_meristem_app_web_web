@@ -804,6 +804,7 @@ export interface CustomerSavingsDetailResponse {
 
 export interface SavingsTopUpPayload {
   amount: number;
+  symplusAccountNo: string;
 }
 
 export interface SavingsTopUpData {

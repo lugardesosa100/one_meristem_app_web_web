@@ -85,7 +85,9 @@ export function SignInForm() {
               userOptions: profileData.userOptionResponses,
             });
 
-            if (!userData.pinSet) {
+            if (!userData.middlewareCustomerId) {
+              router.push("/account-pending");
+            } else if (!userData.pinSet) {
               router.push("/create-pin");
             } else {
               router.push("/landing");
