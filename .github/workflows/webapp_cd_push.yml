@@ -444,6 +444,10 @@ jobs:
               --build-arg NEXT_PUBLIC_MOCK_DATE_SETUP=\$NEXT_PUBLIC_MOCK_DATE_SETUP \
               --build-arg NEXT_PUBLIC_SHOW_EXISTING_TARGET_SAVINGS=\$NEXT_PUBLIC_SHOW_EXISTING_TARGET_SAVINGS \
               --build-arg NEXT_PUBLIC_ONESIGNAL_APP_ID=\$NEXT_PUBLIC_ONESIGNAL_APP_ID \
+              --build-arg NEXT_PUBLIC_SMILE_ID_CALLBACK_URL=\$NEXT_PUBLIC_SMILE_ID_CALLBACK_URL \
+              --build-arg NEXT_PUBLIC_SMILE_ID_CDN_URL=\$NEXT_PUBLIC_SMILE_ID_CDN_URL \
+              --build-arg NEXT_PUBLIC_SMILE_ID_LOGO_URL=\$NEXT_PUBLIC_SMILE_ID_LOGO_URL \
+              --build-arg NEXT_PUBLIC_SMILE_ID_POLICY_URL=\$NEXT_PUBLIC_SMILE_ID_POLICY_URL \
               --load \
               -t web-app:latest \
               -f web-app/Dockerfile \
