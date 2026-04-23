@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { BrushCleaning } from "lucide-react";
 import {
   SideDialog,
   SideDialogContent,
@@ -95,47 +96,60 @@ export function InvestmentsSideDialog({
           <SideDialogTitle>My Investments</SideDialogTitle>
         </SideDialogHeader>
         <SideDialogBody>
-          <div className="space-y-2.5">
-            {mapped.map((investment) => (
-              <div
-                key={investment.id}
-                className="overflow-hidden rounded-xl border border-meristem-grey-150 dark:border-dark-300 cursor-pointer hover:border-[var(--subsidiary-200)] dark:hover:border-dark-200 transition-colors"
-                onClick={() => onInvestmentClick?.(investment.id)}
-              >
-                <div className="flex items-center justify-between gap-2 px-3 pt-2.5 pb-1.5 sm:px-3.5 sm:pt-3 sm:pb-2">
-                  <div className="flex items-center gap-1.5 min-w-0 sm:gap-2">
-                    <span className="text-xs font-light text-meristem-grey-425 sm:text-sm dark:text-white">
-                      {investment.fundName}
-                    </span>
-                    <span
-                      className={`shrink-0 rounded-full px-1.5 py-0.5 text-[8px] font-light sm:px-2 sm:text-[10px] ${getStatusStyles(
-                        investment.status
-                      )}`}
-                    >
-                      {investment.status}
+          {mapped.length === 0 ? (
+            <div className="flex min-h-[240px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-meristem-grey-175 bg-meristem-grey-75/40 px-6 text-center dark:border-dark-300 dark:bg-dark-600/40">
+              <div className="flex size-12 items-center justify-center rounded-full bg-meristem-grey-150 dark:bg-dark-500">
+                <BrushCleaning size={20} strokeWidth={1.5} className="text-meristem-grey-425 dark:text-dark-200" />
+              </div>
+              <p className="text-sm font-light text-meristem-grey-425 dark:text-dark-200">
+                No investments available for this dependent yet.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {mapped.map((investment) => (
+                <div
+                  key={investment.id}
+                  className="overflow-hidden rounded-xl border border-meristem-grey-150 dark:border-dark-300 cursor-pointer hover:border-[var(--subsidiary-200)] dark:hover:border-dark-200 transition-colors"
+                  onClick={() => onInvestmentClick?.(investment.id)}
+                >
+                  <div className="flex items-center justify-between gap-2 px-3 pt-2.5 pb-1.5 sm:px-3.5 sm:pt-3 sm:pb-2">
+                    <div className="flex items-center gap-1.5 min-w-0 sm:gap-2">
+                      <span className="text-xs font-light text-meristem-grey-425 sm:text-sm dark:text-white">
+                        {investment.fundName}
+                      </span>
+                      <span
+                        className={`shrink-0 rounded-full px-1.5 py-0.5 text-[8px] font-light sm:px-2 sm:text-[10px] ${getStatusStyles(
+                          investment.status
+                        )}`}
+                      >
+                        {investment.status}
+                      </span>
+                    </div>
+                    <span className="shrink-0 text-xs font-normal text-meristem-grey-975 sm:text-sm dark:text-white">
+                      {investment.currency} {investment.amount}
                     </span>
                   </div>
-                  <span className="shrink-0 text-xs font-normal text-meristem-grey-975 sm:text-sm dark:text-white">
-                    {investment.currency} {investment.amount}
-                  </span>
+                  <div className="flex items-center rounded-lg justify-between m-1.5 bg-neutral-100 px-3 py-1.5 sm:m-2 sm:px-3.5 sm:py-2 dark:bg-dark-500">
+                    <span className="text-[10px] font-light text-meristem-grey-400 sm:text-xs dark:text-dark-200">
+                      Portfolio Weight
+                    </span>
+                    <span className="text-[10px] font-normal text-meristem-grey-425 sm:text-xs dark:text-dark-100">
+                      {investment.portfolioWeight}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex items-center rounded-lg justify-between m-1.5 bg-neutral-100 px-3 py-1.5 sm:m-2 sm:px-3.5 sm:py-2 dark:bg-dark-500">
-                  <span className="text-[10px] font-light text-meristem-grey-400 sm:text-xs dark:text-dark-200">
-                    Portfolio Weight
-                  </span>
-                  <span className="text-[10px] font-normal text-meristem-grey-425 sm:text-xs dark:text-dark-100">
-                    {investment.portfolioWeight}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </SideDialogBody>
-        <SideDialogFooter>
-          <button className="w-full rounded-xl bg-meristem-grey-900 py-3.5 text-sm font-normal text-white transition-colors hover:bg-meristem-grey-800 dark:bg-dark-100 dark:text-dark-800 dark:hover:bg-dark-50">
-            Request Portfolio Statement
-          </button>
-        </SideDialogFooter>
+        {mapped.length > 0 ? (
+          <SideDialogFooter>
+            <button className="w-full rounded-xl bg-meristem-grey-900 py-3.5 text-sm font-normal text-white transition-colors hover:bg-meristem-grey-800 dark:bg-dark-100 dark:text-dark-800 dark:hover:bg-dark-50">
+              Request Portfolio Statement
+            </button>
+          </SideDialogFooter>
+        ) : null}
       </SideDialogContent>
     </SideDialog>
   );

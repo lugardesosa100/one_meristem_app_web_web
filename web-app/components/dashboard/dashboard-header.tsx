@@ -1,8 +1,8 @@
 "use client";
 
-import { Bell, Menu, Clock, ChevronDown, LogOut, CircleHelp, ClipboardList } from "lucide-react";
+import { Bell, Menu, Clock, ChevronDown, LogOut, CircleHelp, ClipboardList, UsersRound } from "lucide-react";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { headerSlideDown, marketStatusPulse } from "./animation-variants";
 import { useUser } from "@/hooks/use-user";
@@ -19,6 +19,9 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { DependentsEmptyDialog } from "./dependents-empty-dialog";
+import { DependentProfileFormDialog } from "./dependent-profile-side-dialog";
+import { toast } from "sonner";
 
 function getGreetingForHour(hour: number) {
   if (hour < 12) return { text: "Good Morning", emoji: "🌤️" };
@@ -182,9 +185,28 @@ function NotificationButton({
 
 const emptyThemeSubscribe = () => () => {};
 
-function UserMenu({ firstName, lastName }: { firstName: string; lastName: string }) {
+function getDependentsPath(pathname: string | null) {
+  if (pathname?.startsWith("/msbl")) return "/msbl/dependents";
+  if (pathname?.startsWith("/trustees")) return "/trustees/dependents";
+  return "/mwml/dependents";
+}
+
+function UserMenu({
+  firstName,
+  lastName,
+  dependentCount,
+  pathname,
+}: {
+  firstName: string;
+  lastName: string;
+  dependentCount?: number;
+  pathname: string | null;
+}) {
   const [open, setOpen] = useState(false);
   const [riskAssessmentOpen, setRiskAssessmentOpen] = useState(false);
+  const [dependentsDialogOpen, setDependentsDialogOpen] = useState(false);
+  const [createDependentOpen, setCreateDependentOpen] = useState(false);
+  const router = useRouter();
   const logout = useLogout();
   const { theme, setTheme, resolvedTheme } = useTheme();
   const { data: riskAppetiteResponse } = useRiskAppetite();
@@ -236,6 +258,20 @@ function UserMenu({ firstName, lastName }: { firstName: string; lastName: string
           >
             <BiometricsIcon size={16} />
             Profile
+          </button>
+          <button
+            onClick={() => {
+              setOpen(false);
+              if ((dependentCount ?? 0) > 0) {
+                router.push(getDependentsPath(pathname));
+                return;
+              }
+              setDependentsDialogOpen(true);
+            }}
+            className={menuItemClass}
+          >
+            <UsersRound className="size-4" />
+            Dependent
           </button>
           <button
             onClick={() => setOpen(false)}
@@ -307,6 +343,24 @@ function UserMenu({ firstName, lastName }: { firstName: string; lastName: string
       onOpenChange={setRiskAssessmentOpen}
       existingProfile={existingProfile}
     />
+
+    <DependentsEmptyDialog
+      open={dependentsDialogOpen}
+      onOpenChange={setDependentsDialogOpen}
+      onAddDependent={() => {
+        setDependentsDialogOpen(false);
+        setCreateDependentOpen(true);
+      }}
+    />
+
+    <DependentProfileFormDialog
+      open={createDependentOpen}
+      onOpenChange={setCreateDependentOpen}
+      onCreated={() => {
+        toast.success("Dependent profile created successfully.");
+        router.push(getDependentsPath(pathname));
+      }}
+    />
     </>
   );
 }
@@ -338,6 +392,7 @@ export function DashboardHeader() {
 
   const firstName = isLoading ? "" : user?.firstName || "User";
   const lastName = isLoading ? "" : user?.lastName || "";
+  const dependentCount = isLoading ? 0 : user?.dependentCount ?? 0;
 
   return (
     <>
@@ -370,7 +425,12 @@ export function DashboardHeader() {
           isMobile={isMobile}
           onClick={() => setNotificationsOpen(true)}
         />
-        <UserMenu firstName={firstName} lastName={lastName} />
+        <UserMenu
+          firstName={firstName}
+          lastName={lastName}
+          dependentCount={dependentCount}
+          pathname={pathname}
+        />
         {isMobile && <MobileMenuButton onClick={toggleSidebar} />}
       </div>
     </motion.header>

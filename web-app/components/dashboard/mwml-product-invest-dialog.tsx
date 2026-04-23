@@ -241,6 +241,7 @@ interface MwmlProductInvestDialogProps {
   detail: MwmlProductInfoDetail;
   plan?: InvestmentPlan;
   productType?: InvestmentProductType;
+  dependentCustomerId?: string | null;
 }
 
 export function MwmlProductInvestDialog({
@@ -249,6 +250,7 @@ export function MwmlProductInvestDialog({
   detail,
   plan,
   productType,
+  dependentCustomerId,
 }: MwmlProductInvestDialogProps) {
   const gradId = useId().replace(/:/g, "");
   const { availableBalance } = useWalletStore();
@@ -700,6 +702,7 @@ export function MwmlProductInvestDialog({
         coreFundId={plan?.coreFundId ?? ""}
         coreProductId={plan?.coreProductId ?? ""}
         productType={productType}
+        customerIdOverride={dependentCustomerId}
         onSuccessOkay={handleCheckoutSuccessOkay}
       />
     ) : null}

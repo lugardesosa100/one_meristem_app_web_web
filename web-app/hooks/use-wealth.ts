@@ -64,6 +64,11 @@ import type {
 } from "@/lib/types/wealth";
 import type { ApiError } from "@/lib/axios";
 
+interface SubscribeMutationVariables<TPayload> {
+  payload: TPayload;
+  customerId?: string;
+}
+
 export const INVESTMENT_PLANS_KEY = ["wealth", "investment-plans"] as const;
 export const PLAN_DETAILS_KEY = ["wealth", "plan-details"] as const;
 export const MY_INVESTMENTS_KEY = ["wealth", "my-investments"] as const;
@@ -75,7 +80,7 @@ export const usePortfolioSummary = () => {
 
   return useQuery<PortfolioSummaryResponse, ApiError>({
     queryKey: PORTFOLIO_SUMMARY_KEY,
-    queryFn: wealthApi.getPortfolioSummary,
+    queryFn: () => wealthApi.getPortfolioSummary(),
     enabled: isAuthenticated,
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
@@ -88,7 +93,7 @@ export const useRecentPortfolioActivity = () => {
 
   return useQuery<PortfolioRecentActivityResponse, ApiError>({
     queryKey: PORTFOLIO_RECENT_ACTIVITY_KEY,
-    queryFn: wealthApi.getRecentPortfolioActivity,
+    queryFn: () => wealthApi.getRecentPortfolioActivity(),
     enabled: isAuthenticated,
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
@@ -102,7 +107,7 @@ export const useInvestmentPlans = () => {
 
   const query = useQuery<InvestmentPlansResponse, ApiError>({
     queryKey: INVESTMENT_PLANS_KEY,
-    queryFn: wealthApi.getInvestmentPlans,
+    queryFn: () => wealthApi.getInvestmentPlans(),
     enabled: isAuthenticated,
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
@@ -137,7 +142,7 @@ export const useFixedDepositPreview = () => {
     ApiError,
     FixedDepositPreviewPayload
   >({
-    mutationFn: wealthApi.previewFixedDeposit,
+    mutationFn: (payload) => wealthApi.previewFixedDeposit(payload),
   });
 };
 
@@ -147,7 +152,7 @@ export const useFixedDepositCreate = () => {
     ApiError,
     FixedDepositCreatePayload
   >({
-    mutationFn: wealthApi.createFixedDeposit,
+    mutationFn: (payload) => wealthApi.createFixedDeposit(payload),
   });
 };
 
@@ -157,7 +162,7 @@ export const useFixedDepositLiquidate = () => {
     ApiError,
     FixedDepositLiquidatePayload
   >({
-    mutationFn: wealthApi.liquidateFixedDeposit,
+    mutationFn: (payload) => wealthApi.liquidateFixedDeposit(payload),
   });
 };
 
@@ -167,7 +172,7 @@ export const useFixedDepositTopUp = () => {
     ApiError,
     FixedDepositTopUpPayload
   >({
-    mutationFn: wealthApi.topUpFixedDeposit,
+    mutationFn: (payload) => wealthApi.topUpFixedDeposit(payload),
   });
 };
 
@@ -177,7 +182,7 @@ export const useEthicalEarningsPreview = () => {
     ApiError,
     EthicalEarningsPreviewPayload
   >({
-    mutationFn: wealthApi.previewEthicalEarnings,
+    mutationFn: (payload) => wealthApi.previewEthicalEarnings(payload),
   });
 };
 
@@ -187,7 +192,7 @@ export const useEthicalEarningsCreate = () => {
     ApiError,
     EthicalEarningsCreatePayload
   >({
-    mutationFn: wealthApi.createEthicalEarnings,
+    mutationFn: (payload) => wealthApi.createEthicalEarnings(payload),
   });
 };
 
@@ -197,7 +202,7 @@ export const useMoneyMarketFundPreview = () => {
     ApiError,
     MoneyMarketFundPreviewPayload
   >({
-    mutationFn: wealthApi.previewMoneyMarketFund,
+    mutationFn: (payload) => wealthApi.previewMoneyMarketFund(payload),
   });
 };
 
@@ -205,9 +210,10 @@ export const useMoneyMarketFundSubscribe = () => {
   return useMutation<
     MoneyMarketFundSubscribeResponse,
     ApiError,
-    MoneyMarketFundSubscribePayload
+    SubscribeMutationVariables<MoneyMarketFundSubscribePayload>
   >({
-    mutationFn: wealthApi.subscribeMoneyMarketFund,
+    mutationFn: ({ payload, customerId }) =>
+      wealthApi.subscribeMoneyMarketFund(payload, { customerId }),
   });
 };
 
@@ -217,7 +223,7 @@ export const useEquityMarketFundPreview = () => {
     ApiError,
     EquityMarketFundPreviewPayload
   >({
-    mutationFn: wealthApi.previewEquityMarketFund,
+    mutationFn: (payload) => wealthApi.previewEquityMarketFund(payload),
   });
 };
 
@@ -225,9 +231,10 @@ export const useEquityMarketFundSubscribe = () => {
   return useMutation<
     EquityMarketFundSubscribeResponse,
     ApiError,
-    EquityMarketFundSubscribePayload
+    SubscribeMutationVariables<EquityMarketFundSubscribePayload>
   >({
-    mutationFn: wealthApi.subscribeEquityMarketFund,
+    mutationFn: ({ payload, customerId }) =>
+      wealthApi.subscribeEquityMarketFund(payload, { customerId }),
   });
 };
 
@@ -237,7 +244,7 @@ export const useFixedIncomeFundPreview = () => {
     ApiError,
     FixedIncomeFundPreviewPayload
   >({
-    mutationFn: wealthApi.previewFixedIncomeFund,
+    mutationFn: (payload) => wealthApi.previewFixedIncomeFund(payload),
   });
 };
 
@@ -245,9 +252,10 @@ export const useFixedIncomeFundSubscribe = () => {
   return useMutation<
     FixedIncomeFundSubscribeResponse,
     ApiError,
-    FixedIncomeFundSubscribePayload
+    SubscribeMutationVariables<FixedIncomeFundSubscribePayload>
   >({
-    mutationFn: wealthApi.subscribeFixedIncomeFund,
+    mutationFn: ({ payload, customerId }) =>
+      wealthApi.subscribeFixedIncomeFund(payload, { customerId }),
   });
 };
 
@@ -257,7 +265,7 @@ export const useMoneyMarketFundTopUp = () => {
     ApiError,
     MoneyMarketFundTopUpPayload
   >({
-    mutationFn: wealthApi.topUpMoneyMarketFund,
+    mutationFn: (payload) => wealthApi.topUpMoneyMarketFund(payload),
   });
 };
 
@@ -267,7 +275,7 @@ export const useMoneyMarketFundRedeem = () => {
     ApiError,
     MoneyMarketFundRedeemPayload
   >({
-    mutationFn: wealthApi.redeemMoneyMarketFund,
+    mutationFn: (payload) => wealthApi.redeemMoneyMarketFund(payload),
   });
 };
 
@@ -277,7 +285,7 @@ export const useFixedIncomeFundTopUp = () => {
     ApiError,
     FixedIncomeFundTopUpPayload
   >({
-    mutationFn: wealthApi.topUpFixedIncomeFund,
+    mutationFn: (payload) => wealthApi.topUpFixedIncomeFund(payload),
   });
 };
 
@@ -301,8 +309,21 @@ export const useMyInvestments = () => {
 
   return useQuery<MyInvestmentsResponse, ApiError>({
     queryKey: MY_INVESTMENTS_KEY,
-    queryFn: wealthApi.getMyInvestments,
+    queryFn: () => wealthApi.getMyInvestments(),
     enabled: isAuthenticated,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    retry: 2,
+  });
+};
+
+export const useDependentInvestments = (customerId: string | null) => {
+  const { isAuthenticated } = useAuthStore();
+
+  return useQuery<MyInvestmentsResponse, ApiError>({
+    queryKey: [...MY_INVESTMENTS_KEY, "dependent", customerId],
+    queryFn: () => wealthApi.getInvestmentsForCustomer(customerId!),
+    enabled: isAuthenticated && !!customerId,
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
     retry: 2,
@@ -406,7 +427,7 @@ export const usePersonalSavings = () => {
   const { isAuthenticated } = useAuthStore();
   return useQuery<CustomerSavingsListResponse, ApiError>({
     queryKey: PERSONAL_SAVINGS_KEY,
-    queryFn: wealthApi.getPersonalSavings,
+    queryFn: () => wealthApi.getPersonalSavings(),
     enabled: isAuthenticated,
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
@@ -434,7 +455,7 @@ export const usePersonalSavingsPreview = () => {
     ApiError,
     PersonalSavingsPreviewPayload
   >({
-    mutationFn: wealthApi.previewPersonalSavings,
+    mutationFn: (payload) => wealthApi.previewPersonalSavings(payload),
   });
 };
 
@@ -444,7 +465,7 @@ export const usePersonalSavingsCreate = () => {
     ApiError,
     PersonalSavingsCreatePayload
   >({
-    mutationFn: wealthApi.createPersonalSavings,
+    mutationFn: (payload) => wealthApi.createPersonalSavings(payload),
   });
 };
 
@@ -490,7 +511,7 @@ export const useAllSavingsTransactions = () => {
   const { isAuthenticated } = useAuthStore();
   return useQuery<SavingsTransactionsResponse, ApiError>({
     queryKey: ALL_SAVINGS_TRANSACTIONS_KEY,
-    queryFn: wealthApi.getAllSavingsTransactions,
+    queryFn: () => wealthApi.getAllSavingsTransactions(),
     enabled: isAuthenticated,
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
@@ -506,7 +527,7 @@ export const useSavingsSummary = () => {
   const { isAuthenticated } = useAuthStore();
   return useQuery<SavingsSummaryResponse, ApiError>({
     queryKey: SAVINGS_SUMMARY_KEY,
-    queryFn: wealthApi.getSavingsSummary,
+    queryFn: () => wealthApi.getSavingsSummary(),
     enabled: isAuthenticated,
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,

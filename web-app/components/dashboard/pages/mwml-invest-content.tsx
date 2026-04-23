@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
 import { Loader2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -91,6 +92,8 @@ function planToInfoDetail(plan: InvestmentPlan): MwmlProductInfoDetail {
 }
 
 export function MWMLInvestContent() {
+  const searchParams = useSearchParams();
+  const dependentCustomerId = searchParams.get("dependentCustomerId");
   const queryClient = useQueryClient();
   const { data: plansResponse, isLoading, error } = useInvestmentPlans();
 
@@ -396,6 +399,7 @@ export function MWMLInvestContent() {
           detail={investProductDetail}
           plan={investPlan ?? undefined}
           productType={investProductType}
+          dependentCustomerId={dependentCustomerId}
         />
       ) : null}
 
