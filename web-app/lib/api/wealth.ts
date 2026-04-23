@@ -1,4 +1,5 @@
 import { axiosInstance } from "../axios";
+import { useAuthStore } from "@/store";
 import type {
   InvestmentPlansResponse,
   InvestmentPlanDetailsResponse,
@@ -54,224 +55,287 @@ import type {
 
 const WEALTH_BASE_URL = process.env.NEXT_PUBLIC_WEALTH_API_BASE_URL;
 
+interface CustomerHeaderOptions {
+  customerId?: string;
+}
+
+function resolveCustomerHeaders(options?: CustomerHeaderOptions) {
+  const middlewareCustomerId = useAuthStore.getState().user?.middlewareCustomerId;
+  const customerId = options?.customerId ?? middlewareCustomerId;
+
+  return {
+    ...(customerId && { "X-MERISTEM-CUSTOMER-ID": customerId }),
+  };
+}
+
 export const wealthApi = {
-  async getPortfolioSummary(): Promise<PortfolioSummaryResponse> {
+  async getPortfolioSummary(options?: CustomerHeaderOptions): Promise<PortfolioSummaryResponse> {
     const response = await axiosInstance.get<PortfolioSummaryResponse>(
       "portfolio/summary",
-      { baseURL: WEALTH_BASE_URL },
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
   },
 
-  async getRecentPortfolioActivity(): Promise<PortfolioRecentActivityResponse> {
+  async getRecentPortfolioActivity(options?: CustomerHeaderOptions): Promise<PortfolioRecentActivityResponse> {
     const response = await axiosInstance.get<PortfolioRecentActivityResponse>(
       "portfolio/activity/recent",
-      { baseURL: WEALTH_BASE_URL },
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
   },
 
-  async getInvestmentPlans(): Promise<InvestmentPlansResponse> {
+  async getInvestmentPlans(options?: CustomerHeaderOptions): Promise<InvestmentPlansResponse> {
     const response = await axiosInstance.get<InvestmentPlansResponse>(
       "investment-plans",
-      { baseURL: WEALTH_BASE_URL },
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
   },
 
-  async getPlanDetails(uuid: string): Promise<InvestmentPlanDetailsResponse> {
+  async getPlanDetails(uuid: string, options?: CustomerHeaderOptions): Promise<InvestmentPlanDetailsResponse> {
     const response = await axiosInstance.get<InvestmentPlanDetailsResponse>(
       "investment-plans/details",
-      { baseURL: WEALTH_BASE_URL, params: { uuid } },
+      { baseURL: WEALTH_BASE_URL, params: { uuid }, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
   },
 
   async previewFixedDeposit(
     payload: FixedDepositPreviewPayload,
+    options?: CustomerHeaderOptions,
   ): Promise<FixedDepositPreviewResponse> {
     const response = await axiosInstance.post<FixedDepositPreviewResponse>(
       "fixed-deposits/preview",
       payload,
-      { baseURL: WEALTH_BASE_URL },
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
   },
 
   async createFixedDeposit(
     payload: FixedDepositCreatePayload,
+    options?: CustomerHeaderOptions,
   ): Promise<FixedDepositCreateResponse> {
     const response = await axiosInstance.post<FixedDepositCreateResponse>(
       "fixed-deposits/create",
       payload,
-      { baseURL: WEALTH_BASE_URL },
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
   },
 
   async liquidateFixedDeposit(
     payload: FixedDepositLiquidatePayload,
+    options?: CustomerHeaderOptions,
   ): Promise<FixedDepositLiquidateResponse> {
     const response = await axiosInstance.post<FixedDepositLiquidateResponse>(
       "fixed-deposits/liquidate",
       payload,
-      { baseURL: WEALTH_BASE_URL },
+      {
+        baseURL: WEALTH_BASE_URL,
+        headers: resolveCustomerHeaders(options),
+      },
     );
     return response.data;
   },
 
   async topUpFixedDeposit(
     payload: FixedDepositTopUpPayload,
+    options?: CustomerHeaderOptions,
   ): Promise<FixedDepositTopUpResponse> {
     const response = await axiosInstance.post<FixedDepositTopUpResponse>(
       "fixed-deposits/topup",
       payload,
-      { baseURL: WEALTH_BASE_URL },
+      {
+        baseURL: WEALTH_BASE_URL,
+        headers: resolveCustomerHeaders(options),
+      },
     );
     return response.data;
   },
 
   async previewEthicalEarnings(
     payload: EthicalEarningsPreviewPayload,
+    options?: CustomerHeaderOptions,
   ): Promise<EthicalEarningsPreviewResponse> {
     const response = await axiosInstance.post<EthicalEarningsPreviewResponse>(
       "ethical-earnings/preview",
       payload,
-      { baseURL: WEALTH_BASE_URL },
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
   },
 
   async createEthicalEarnings(
     payload: EthicalEarningsCreatePayload,
+    options?: CustomerHeaderOptions,
   ): Promise<EthicalEarningsCreateResponse> {
     const response = await axiosInstance.post<EthicalEarningsCreateResponse>(
       "ethical-earnings/create",
       payload,
-      { baseURL: WEALTH_BASE_URL },
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
   },
 
   async previewMoneyMarketFund(
     payload: MoneyMarketFundPreviewPayload,
+    options?: CustomerHeaderOptions,
   ): Promise<MoneyMarketFundPreviewResponse> {
     const response = await axiosInstance.post<MoneyMarketFundPreviewResponse>(
       "money-market-fund/preview",
       payload,
-      { baseURL: WEALTH_BASE_URL },
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
   },
 
   async subscribeMoneyMarketFund(
     payload: MoneyMarketFundSubscribePayload,
+    options?: CustomerHeaderOptions,
   ): Promise<MoneyMarketFundSubscribeResponse> {
     const response = await axiosInstance.post<MoneyMarketFundSubscribeResponse>(
       "money-market-fund/subscribe",
       payload,
-      { baseURL: WEALTH_BASE_URL },
+      {
+        baseURL: WEALTH_BASE_URL,
+        headers: resolveCustomerHeaders(options),
+      },
     );
     return response.data;
   },
 
   async previewEquityMarketFund(
     payload: EquityMarketFundPreviewPayload,
+    options?: CustomerHeaderOptions,
   ): Promise<EquityMarketFundPreviewResponse> {
     const response = await axiosInstance.post<EquityMarketFundPreviewResponse>(
       "equity-market-fund/preview",
       payload,
-      { baseURL: WEALTH_BASE_URL },
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
   },
 
   async subscribeEquityMarketFund(
     payload: EquityMarketFundSubscribePayload,
+    options?: CustomerHeaderOptions,
   ): Promise<EquityMarketFundSubscribeResponse> {
     const response = await axiosInstance.post<EquityMarketFundSubscribeResponse>(
       "equity-market-fund/subscribe",
       payload,
-      { baseURL: WEALTH_BASE_URL },
+      {
+        baseURL: WEALTH_BASE_URL,
+        headers: resolveCustomerHeaders(options),
+      },
     );
     return response.data;
   },
 
   async previewFixedIncomeFund(
     payload: FixedIncomeFundPreviewPayload,
+    options?: CustomerHeaderOptions,
   ): Promise<FixedIncomeFundPreviewResponse> {
     const response = await axiosInstance.post<FixedIncomeFundPreviewResponse>(
       "fixed-income-fund/preview",
       payload,
-      { baseURL: WEALTH_BASE_URL },
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
   },
 
   async subscribeFixedIncomeFund(
     payload: FixedIncomeFundSubscribePayload,
+    options?: CustomerHeaderOptions,
   ): Promise<FixedIncomeFundSubscribeResponse> {
     const response = await axiosInstance.post<FixedIncomeFundSubscribeResponse>(
       "fixed-income-fund/subscribe",
       payload,
-      { baseURL: WEALTH_BASE_URL },
+      {
+        baseURL: WEALTH_BASE_URL,
+        headers: resolveCustomerHeaders(options),
+      },
     );
     return response.data;
   },
 
   async topUpMoneyMarketFund(
     payload: MoneyMarketFundTopUpPayload,
+    options?: CustomerHeaderOptions,
   ): Promise<MoneyMarketFundTopUpResponse> {
     const response = await axiosInstance.post<MoneyMarketFundTopUpResponse>(
       "money-market-fund/topup",
       payload,
-      { baseURL: WEALTH_BASE_URL },
+      {
+        baseURL: WEALTH_BASE_URL,
+        headers: resolveCustomerHeaders(options),
+      },
     );
     return response.data;
   },
 
   async redeemMoneyMarketFund(
     payload: MoneyMarketFundRedeemPayload,
+    options?: CustomerHeaderOptions,
   ): Promise<MoneyMarketFundRedeemResponse> {
     const response = await axiosInstance.post<MoneyMarketFundRedeemResponse>(
       "money-market-fund/redeem",
       payload,
-      { baseURL: WEALTH_BASE_URL },
+      {
+        baseURL: WEALTH_BASE_URL,
+        headers: resolveCustomerHeaders(options),
+      },
     );
     return response.data;
   },
 
   async topUpFixedIncomeFund(
     payload: FixedIncomeFundTopUpPayload,
+    options?: CustomerHeaderOptions,
   ): Promise<FixedIncomeFundTopUpResponse> {
     const response = await axiosInstance.post<FixedIncomeFundTopUpResponse>(
       "fixed-income-fund/topup",
       payload,
-      { baseURL: WEALTH_BASE_URL },
+      {
+        baseURL: WEALTH_BASE_URL,
+        headers: resolveCustomerHeaders(options),
+      },
     );
     return response.data;
   },
 
-  async getFundEarnings(placementId: string): Promise<FundEarningsResponse> {
+  async getFundEarnings(placementId: string, options?: CustomerHeaderOptions): Promise<FundEarningsResponse> {
     const response = await axiosInstance.get<FundEarningsResponse>(
       `investments/fund-earnings/${encodeURIComponent(placementId)}`,
-      { baseURL: WEALTH_BASE_URL },
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
   },
 
-  async getMyInvestments(): Promise<MyInvestmentsResponse> {
+  async getMyInvestments(options?: CustomerHeaderOptions): Promise<MyInvestmentsResponse> {
     const response = await axiosInstance.get<MyInvestmentsResponse>(
       "investments",
-      { baseURL: WEALTH_BASE_URL },
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
   },
 
-  async getInvestmentDetail(placementId: string): Promise<InvestmentDetailResponse> {
+  async getInvestmentsForCustomer(customerId: string): Promise<MyInvestmentsResponse> {
+    const response = await axiosInstance.get<MyInvestmentsResponse>(
+      "investments",
+      {
+        baseURL: WEALTH_BASE_URL,
+        headers: { "X-MERISTEM-CUSTOMER-ID": customerId },
+      },
+    );
+    return response.data;
+  },
+
+  async getInvestmentDetail(placementId: string, options?: CustomerHeaderOptions): Promise<InvestmentDetailResponse> {
     const response = await axiosInstance.get<InvestmentDetailResponse>(
       `investments/${encodeURIComponent(placementId)}`,
-      { baseURL: WEALTH_BASE_URL },
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
   },
@@ -285,11 +349,12 @@ export const wealthApi = {
   async getInvestmentTransactions(
     placementId: string,
     productType: string,
+    options?: CustomerHeaderOptions,
   ): Promise<InvestmentTransactionsResponse> {
     const endpoint = resolveTransactionEndpoint(productType);
     const response = await axiosInstance.get<InvestmentTransactionsResponse>(
       endpoint,
-      { baseURL: WEALTH_BASE_URL, params: { placementId } },
+      { baseURL: WEALTH_BASE_URL, params: { placementId }, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
   },
@@ -298,46 +363,48 @@ export const wealthApi = {
 
   async previewPersonalSavings(
     payload: PersonalSavingsPreviewPayload,
+    options?: CustomerHeaderOptions,
   ): Promise<PersonalSavingsPreviewResponse> {
     const response = await axiosInstance.post<PersonalSavingsPreviewResponse>(
       "personal-savings/preview",
       payload,
-      { baseURL: WEALTH_BASE_URL },
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
   },
 
   async createPersonalSavings(
     payload: PersonalSavingsCreatePayload,
+    options?: CustomerHeaderOptions,
   ): Promise<PersonalSavingsCreateResponse> {
     const response = await axiosInstance.post<PersonalSavingsCreateResponse>(
       "personal-savings/create",
       payload,
-      { baseURL: WEALTH_BASE_URL },
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
   },
 
-  async getPersonalSavings(): Promise<CustomerSavingsListResponse> {
+  async getPersonalSavings(options?: CustomerHeaderOptions): Promise<CustomerSavingsListResponse> {
     const response = await axiosInstance.get<CustomerSavingsListResponse>(
       "personal-savings",
-      { baseURL: WEALTH_BASE_URL },
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
   },
 
-  async getSavingsById(uuid: string): Promise<CustomerSavingsDetailResponse> {
+  async getSavingsById(uuid: string, options?: CustomerHeaderOptions): Promise<CustomerSavingsDetailResponse> {
     const response = await axiosInstance.get<CustomerSavingsDetailResponse>(
       `personal-savings/${encodeURIComponent(uuid)}`,
-      { baseURL: WEALTH_BASE_URL },
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
   },
 
-  async getSavingsTransactions(uuid: string): Promise<SavingsTransactionsResponse> {
+  async getSavingsTransactions(uuid: string, options?: CustomerHeaderOptions): Promise<SavingsTransactionsResponse> {
     const response = await axiosInstance.get<SavingsTransactionsResponse>(
       `personal-savings/${encodeURIComponent(uuid)}/transactions`,
-      { baseURL: WEALTH_BASE_URL },
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
   },
@@ -345,11 +412,12 @@ export const wealthApi = {
   async topUpSavings(
     uuid: string,
     payload: SavingsTopUpPayload,
+    options?: CustomerHeaderOptions,
   ): Promise<SavingsTopUpResponse> {
     const response = await axiosInstance.post<SavingsTopUpResponse>(
       `personal-savings/${encodeURIComponent(uuid)}/topup`,
       payload,
-      { baseURL: WEALTH_BASE_URL },
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
   },
@@ -357,27 +425,28 @@ export const wealthApi = {
   async withdrawSavings(
     uuid: string,
     payload: SavingsWithdrawPayload,
+    options?: CustomerHeaderOptions,
   ): Promise<SavingsWithdrawResponse> {
     const response = await axiosInstance.post<SavingsWithdrawResponse>(
       `personal-savings/${encodeURIComponent(uuid)}/withdraw`,
       payload,
-      { baseURL: WEALTH_BASE_URL },
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
   },
 
-  async getAllSavingsTransactions(): Promise<SavingsTransactionsResponse> {
+  async getAllSavingsTransactions(options?: CustomerHeaderOptions): Promise<SavingsTransactionsResponse> {
     const response = await axiosInstance.get<SavingsTransactionsResponse>(
       "personal-savings/transactions",
-      { baseURL: WEALTH_BASE_URL },
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
   },
 
-  async getSavingsSummary(): Promise<SavingsSummaryResponse> {
+  async getSavingsSummary(options?: CustomerHeaderOptions): Promise<SavingsSummaryResponse> {
     const response = await axiosInstance.get<SavingsSummaryResponse>(
       "personal-savings/summary",
-      { baseURL: WEALTH_BASE_URL },
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
   },

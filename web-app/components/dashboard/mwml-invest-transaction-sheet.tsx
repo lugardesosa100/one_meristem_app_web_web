@@ -41,6 +41,8 @@ interface MwmlInvestTransactionSheetProps {
   coreProductId: string;
   /** Which product category this investment belongs to */
   productType?: InvestmentProductType;
+  /** Optional customer ID to override the default authenticated customer for subscriptions */
+  customerIdOverride?: string | null;
   onSuccessOkay: () => void;
 }
 
@@ -87,6 +89,7 @@ export function MwmlInvestTransactionSheet({
   coreFundId,
   coreProductId,
   productType,
+  customerIdOverride,
   onSuccessOkay,
 }: MwmlInvestTransactionSheetProps) {
   const [phase, setPhase] = useState<"summary" | "preview" | "success">(
@@ -289,10 +292,13 @@ export function MwmlInvestTransactionSheet({
     } else if (productType === InvestmentProductType.MUTUAL_FUND) {
       subscribeMMF(
         {
-          fundId: coreFundId,
-          amount: order.amount,
-          reinvest: order.reinvestEnabled ? "Yes" : "No",
-          reinvestPercentage: order.reinvestEnabled ? String(order.reinvestmentPercent) : "0",
+          payload: {
+            fundId: coreFundId,
+            amount: order.amount,
+            reinvest: order.reinvestEnabled ? "Yes" : "No",
+            reinvestPercentage: order.reinvestEnabled ? String(order.reinvestmentPercent) : "0",
+          },
+          customerId: customerIdOverride ?? undefined,
         },
         {
           onSuccess: () => {
@@ -308,10 +314,13 @@ export function MwmlInvestTransactionSheet({
       const units = navPerUnit > 0 ? order.amount / navPerUnit : 0;
       subscribeEMF(
         {
-          fundId: coreFundId,
-          units,
-          reinvest: order.reinvestEnabled ? "Yes" : "No",
-          reinvestPercentage: order.reinvestEnabled ? String(order.reinvestmentPercent) : "0",
+          payload: {
+            fundId: coreFundId,
+            units,
+            reinvest: order.reinvestEnabled ? "Yes" : "No",
+            reinvestPercentage: order.reinvestEnabled ? String(order.reinvestmentPercent) : "0",
+          },
+          customerId: customerIdOverride ?? undefined,
         },
         {
           onSuccess: () => {
@@ -327,10 +336,13 @@ export function MwmlInvestTransactionSheet({
       const units = navPerUnit > 0 ? order.amount / navPerUnit : 0;
       subscribeFIF(
         {
-          fundId: coreFundId,
-          units,
-          reinvest: order.reinvestEnabled ? "Yes" : "No",
-          reinvestPercentage: order.reinvestEnabled ? String(order.reinvestmentPercent) : "0",
+          payload: {
+            fundId: coreFundId,
+            units,
+            reinvest: order.reinvestEnabled ? "Yes" : "No",
+            reinvestPercentage: order.reinvestEnabled ? String(order.reinvestmentPercent) : "0",
+          },
+          customerId: customerIdOverride ?? undefined,
         },
         {
           onSuccess: () => {
@@ -350,6 +362,7 @@ export function MwmlInvestTransactionSheet({
     coreProductId,
     coreFundId,
     navPerUnit,
+    customerIdOverride,
     createDeposit,
     createEthical,
     subscribeMMF,

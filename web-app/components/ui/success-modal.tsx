@@ -46,7 +46,7 @@ export function SuccessModal({
         </DialogHeader>
         <Button
           onClick={onContinue}
-          className="w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 h-12"
+          className="w-full rounded-md text-sm font-medium text-white hover:bg-meristem-green/90 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 h-12"
         >
           {buttonText}
         </Button>

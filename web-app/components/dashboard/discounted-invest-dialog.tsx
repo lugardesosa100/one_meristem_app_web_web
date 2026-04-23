@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState, type ChangeEvent } from "react";
+import Image from "next/image";
 import { ArrowLeft, Info, Loader2, Minus, Plus, X } from "lucide-react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
@@ -796,16 +797,20 @@ function SuccessPhase({
                   animate={{ rotate: 360 }}
                   transition={successCheckBackgroundSpinTransition}
                 >
-                  <img
+                  <Image
                     src="/svgs/success-check-background.svg"
                     alt=""
+                    width={240}
+                    height={240}
                     className="size-[240px] max-w-none object-contain"
                   />
                 </motion.div>
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                  <img
+                  <Image
                     src="/svgs/success-checkmark.svg"
                     alt=""
+                    width={112}
+                    height={112}
                     className="relative z-10 size-[112px] object-contain"
                   />
                 </div>

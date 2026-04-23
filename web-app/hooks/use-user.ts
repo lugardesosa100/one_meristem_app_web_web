@@ -1,7 +1,12 @@
-import { userApi, UserProfileResponse } from "@/lib/api/user";
+import {
+  userApi,
+  UserProfileResponse,
+  CreateDependentPayload,
+  CreateDependentResponse,
+} from "@/lib/api/user";
 import { useAuthStore, User } from "@/store";
 import { ApiError, handleApiError } from "@/lib/axios";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 export const USER_QUERY_KEY = ["user", "profile"] as const;
@@ -29,6 +34,7 @@ export const useUserProfile = () => {
         lastName: profile.lastName,
         phoneNumber: profile.phoneNumber,
         status: profile.status,
+        dependentCount: profileData.dependents.length,
         middlewareCustomerId: profile.middlewareCustomerId,
         referralCode: profile.referralCode,
         passwordSet: profile.passwordSet,
@@ -61,4 +67,17 @@ export const useUser = (): {
     error: error ? handleApiError(error) : null,
     refetch,
   };
+};
+
+export const useCreateDependent = () => {
+  const queryClient = useQueryClient();
+  const { user } = useAuthStore();
+
+  return useMutation<CreateDependentResponse, ApiError, CreateDependentPayload>({
+    mutationFn: (payload) =>
+      userApi.createDependent(payload, user?.middlewareCustomerId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: USER_QUERY_KEY });
+    },
+  });
 };

@@ -23,6 +23,10 @@ interface MyInvestmentsProps {
   onViewAll?: () => void;
   onInvestmentClick?: (placementId: string) => void;
   className?: string;
+  title?: string;
+  emptyMessage?: string;
+  mobileLimit?: number;
+  desktopLimit?: number;
 }
 
 function getStatusStyles(status: string) {
@@ -86,16 +90,22 @@ export function MyInvestments({
   onViewAll,
   onInvestmentClick,
   className = "",
+  title = "My Investments",
+  emptyMessage = "No investments yet",
+  mobileLimit = 1,
+  desktopLimit = 2,
 }: MyInvestmentsProps) {
   const isMobile = useIsMobile();
   const mapped = useMemo(() => mapInvestments(investments), [investments]);
-  const visibleInvestments = isMobile ? mapped.slice(0, 1) : mapped.slice(0, 2);
+  const visibleInvestments = isMobile
+    ? mapped.slice(0, mobileLimit)
+    : mapped.slice(0, desktopLimit);
   return (
     <div className={`${className}`}>
       {/* Header */}
       <div className="mb-3 flex items-center justify-between">
         <h3 className="text-sm font-normal text-meristem-grey-800 dark:text-white">
-          My Investments
+          {title}
         </h3>
         {mapped.length > 2 && (onViewAll ? (
           <button
@@ -121,7 +131,7 @@ export function MyInvestments({
       ) : mapped.length === 0 ? (
         <div className="flex min-h-[80px] items-center justify-center">
           <p className="text-sm text-meristem-grey-425 dark:text-dark-200">
-            No investments yet
+            {emptyMessage}
           </p>
         </div>
       ) : (

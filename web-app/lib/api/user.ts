@@ -45,12 +45,24 @@ export interface JointAccountDetail {
   accountName: string;
 }
 
+export interface DependentProfile {
+  userId: number;
+  customerId: string;
+  id: number;
+  firstName: string;
+  lastName: string;
+  middleName?: string;
+  gender?: string;
+  dateOfBirth?: string;
+  accountType?: number;
+}
+
 export interface UserProfileData {
   usersDetails: UserProfile;
   userInstrumentResponses: UserInstrumentResponse[];
   userOptionResponses: Record<string, UserOptionResponse[]>;
   jointAccountDetailsResponse: JointAccountDetail[];
-  dependents: unknown[];
+  dependents: DependentProfile[];
 }
 
 export interface UserProfileResponse {
@@ -60,9 +72,37 @@ export interface UserProfileResponse {
   data: UserProfileData;
 }
 
+export interface CreateDependentPayload {
+  firstName: string;
+  lastName: string;
+  middleName?: string;
+  dob: string;
+  relationship: string;
+  nin: string;
+}
+
+export interface CreateDependentResponse {
+  message: string;
+  success: boolean;
+}
+
 export const userApi = {
   async getProfile(): Promise<UserProfileResponse> {
     const response = await axiosInstance.get<UserProfileResponse>("users/base");
+    return response.data;
+  },
+
+  async createDependent(
+    payload: CreateDependentPayload,
+    customerId?: string
+  ): Promise<CreateDependentResponse> {
+    const response = await axiosInstance.post<CreateDependentResponse>(
+      "users/base/minor",
+      payload,
+      {
+        headers: customerId ? { "X-MERISTEM-CUSTOMER-ID": customerId } : {},
+      }
+    );
     return response.data;
   },
 };
