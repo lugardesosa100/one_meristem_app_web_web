@@ -2,12 +2,12 @@
 
 import { Bell, Menu, Clock, ChevronDown, LogOut, CircleHelp, ClipboardList, UsersRound } from "lucide-react";
 import Image from "next/image";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { headerSlideDown, marketStatusPulse } from "./animation-variants";
 import { useUser } from "@/hooks/use-user";
 import { useSidebar } from "@/components/ui/sidebar";
-import { useSyncExternalStore, useCallback, useMemo, useRef, useState } from "react";
+import { useSyncExternalStore, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NotificationsSheet } from "./notifications-sheet";
 import { RiskAssessmentDialog, toInvestorProfile } from "./risk-assessment-dialog";
 import { useLogout } from "@/hooks/use-auth";
@@ -405,13 +405,26 @@ function isMsblDashboardPath(pathname: string | null) {
 
 export function DashboardHeader() {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const { user, isLoading } = useUser();
   const { toggleSidebar, isMobile } = useSidebar();
   const greeting = useGreeting();
   const showMarketStatus = isMsblDashboardPath(pathname);
-  const isDependentFlow = !!searchParams.get("dependentCustomerId");
+  const [isDependentFlow, setIsDependentFlow] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+
+  useEffect(() => {
+    const updateDependentFlow = () => {
+      const params = new URLSearchParams(window.location.search);
+      setIsDependentFlow(!!params.get("dependentCustomerId"));
+    };
+
+    updateDependentFlow();
+    window.addEventListener("popstate", updateDependentFlow);
+
+    return () => {
+      window.removeEventListener("popstate", updateDependentFlow);
+    };
+  }, [pathname]);
 
   const firstName = isLoading ? "" : user?.firstName || "User";
   const lastName = isLoading ? "" : user?.lastName || "";
