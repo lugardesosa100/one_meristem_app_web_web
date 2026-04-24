@@ -2,7 +2,7 @@
 
 import { Bell, Menu, Clock, ChevronDown, LogOut, CircleHelp, ClipboardList, UsersRound } from "lucide-react";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
 import { headerSlideDown, marketStatusPulse } from "./animation-variants";
 import { useUser } from "@/hooks/use-user";
@@ -196,11 +196,13 @@ function UserMenu({
   lastName,
   dependentCount,
   pathname,
+  isMobile,
 }: {
   firstName: string;
   lastName: string;
   dependentCount?: number;
   pathname: string | null;
+  isMobile: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [riskAssessmentOpen, setRiskAssessmentOpen] = useState(false);
@@ -247,7 +249,13 @@ function UserMenu({
           <ChevronDown className="hidden size-4 text-meristem-grey-400 dark:text-meristem-grey-300 lg:block" />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-56 p-1">
+      <PopoverContent
+        align="end"
+        sideOffset={isMobile ? 2 : 4}
+        alignOffset={0}
+        style={isMobile ? { marginLeft: 36 } : undefined}
+        className={isMobile ? "w-48 max-w-[calc(100vw-0.25rem)] p-1" : "w-56 p-1"}
+      >
         <div className="px-3 py-2 border-b lg:hidden">
           <p className="text-sm font-medium text-meristem-grey-700 dark:text-dark-100">{fullName || "User"}</p>
         </div>
@@ -377,6 +385,19 @@ function MobileMenuButton({ onClick }: { onClick: () => void }) {
   );
 }
 
+function DependentProfileBadge() {
+  return (
+    <span
+      className="inline-flex items-center gap-1 rounded-full border border-meristem-grey-150 bg-msbl-green-175 px-2 py-1 text-[10px] font-medium leading-none whitespace-nowrap text-meristem-grey-650 dark:border-dark-300 dark:bg-dark-700 dark:text-dark-100 sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs lg:text-sm"
+      aria-label="Dependent profile mode"
+    >
+      <UsersRound className="size-3 sm:size-3.5 lg:size-4" />
+      <span className="sm:hidden">Dependent</span>
+      <span className="hidden sm:inline">Dependent profile</span>
+    </span>
+  );
+}
+
 function isMsblDashboardPath(pathname: string | null) {
   if (!pathname) return false;
   return pathname === "/msbl" || pathname.startsWith("/msbl/");
@@ -384,10 +405,12 @@ function isMsblDashboardPath(pathname: string | null) {
 
 export function DashboardHeader() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { user, isLoading } = useUser();
   const { toggleSidebar, isMobile } = useSidebar();
   const greeting = useGreeting();
   const showMarketStatus = isMsblDashboardPath(pathname);
+  const isDependentFlow = !!searchParams.get("dependentCustomerId");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   const firstName = isLoading ? "" : user?.firstName || "User";
@@ -419,7 +442,8 @@ export function DashboardHeader() {
         )}
       </div>
 
-      <div className="flex items-center gap-3 lg:gap-6">
+      <div className="flex items-center gap-1.5 sm:gap-2.5 lg:gap-6">
+        {isDependentFlow && <DependentProfileBadge />}
         {showMarketStatus && <MsblMarketStatus />}
         <NotificationButton
           isMobile={isMobile}
@@ -430,6 +454,7 @@ export function DashboardHeader() {
           lastName={lastName}
           dependentCount={dependentCount}
           pathname={pathname}
+          isMobile={isMobile}
         />
         {isMobile && <MobileMenuButton onClick={toggleSidebar} />}
       </div>
