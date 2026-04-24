@@ -10,15 +10,18 @@ import { ArrowLeft } from "lucide-react";
 import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { toast } from "sonner";
 
 export function SecondaryOnboardingPageContent() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const email = searchParams.get("email");
-  const key = searchParams.get("key");
+  const urlParams = useMemo(() => {
+    if (typeof window === "undefined") return null;
+    return new URLSearchParams(window.location.search);
+  }, []);
+  const email = urlParams?.get("email") ?? null;
+  const key = urlParams?.get("key") ?? null;
 
   const { setHideFooter } = useOnboardingContext();
   const {
