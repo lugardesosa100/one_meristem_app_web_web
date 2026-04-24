@@ -21,3 +21,5 @@ export default function TermsAndConditionsPage() {
     </main>
   );
 }
+
+// This is a placeholder
