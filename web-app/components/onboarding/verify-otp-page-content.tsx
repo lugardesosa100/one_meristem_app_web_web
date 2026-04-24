@@ -1,8 +1,8 @@
 "use client";
 
 import { useAuthStore } from "@/store";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { FormPanel } from "./form-panel";
 import { VerifyOtpForm } from "./verify-otp-form";
 import { ExistingCustomerOtpForm } from "./existing-customer-otp-form";
@@ -18,13 +18,16 @@ export function VerifyOtpPageContent() {
   const setPasswordFlowType = useAuthStore((state) => state.setPasswordFlowType);
   const setOnboarding = useAuthStore((state) => state.setOnboarding);
   const router = useRouter();
-  const searchParams = useSearchParams();
   const checkCount = useRef(0);
   const secondaryInitialized = useRef(false);
+  const urlParams = useMemo(() => {
+    if (typeof window === "undefined") return null;
+    return new URLSearchParams(window.location.search);
+  }, []);
 
   // Detect secondary joint account flow from URL params
-  const urlEmail = searchParams.get("email");
-  const urlFlow = searchParams.get("flow");
+  const urlEmail = urlParams?.get("email") ?? null;
+  const urlFlow = urlParams?.get("flow") ?? null;
   const isSecondaryFromUrl = urlFlow === "secondary-joint-account" && !!urlEmail;
 
   // For non-secondary flows, track readiness via state

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
 import { Loader2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -91,11 +90,14 @@ function planToInfoDetail(plan: InvestmentPlan): MwmlProductInfoDetail {
   };
 }
 
-export function MWMLInvestContent() {
-  const searchParams = useSearchParams();
-  const dependentCustomerId = searchParams.get("dependentCustomerId");
+export function MWMLInvestContent({
+  dependentCustomerId,
+}: {
+  dependentCustomerId?: string | null;
+}) {
   const queryClient = useQueryClient();
-  const { data: plansResponse, isLoading, error } = useInvestmentPlans(dependentCustomerId);
+  const resolvedDependentCustomerId = dependentCustomerId ?? null;
+  const { data: plansResponse, isLoading, error } = useInvestmentPlans(resolvedDependentCustomerId);
 
   /** Transform API products → MwmlInvestOption[] for the category cards */
   const investOptions: MwmlInvestOption[] = useMemo(() => {
@@ -178,17 +180,17 @@ export function MWMLInvestContent() {
   const discountedCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Fetch my-investments to resolve placementId for subscribed plans
-  const { data: myInvestmentsResponse } = useMyInvestments(dependentCustomerId);
+  const { data: myInvestmentsResponse } = useMyInvestments(resolvedDependentCustomerId);
   const myInvestments = useMemo(() => myInvestmentsResponse?.data ?? [], [myInvestmentsResponse]);
 
   // Fetch detail for the selected subscribed plan
   const { data: subscribedDetailResponse, isLoading: subscribedDetailLoading } = useInvestmentDetail(
     subscribedSheetOpen ? subscribedPlacementId : null,
-    dependentCustomerId,
+    resolvedDependentCustomerId,
   );
 
   // Fetch full plan details as soon as a product is selected
-  const { data: planDetailsResponse } = usePlanDetails(selectedPlanUuid, dependentCustomerId);
+  const { data: planDetailsResponse } = usePlanDetails(selectedPlanUuid, resolvedDependentCustomerId);
   const fetchedPlan = planDetailsResponse?.data ?? null;
 
   const handleProductSheetOpenChange = useCallback((open: boolean) => {
@@ -281,8 +283,8 @@ export function MWMLInvestContent() {
 
     // Explicitly prefetch plan details so it fires immediately
     queryClient.prefetchQuery({
-      queryKey: [...PLAN_DETAILS_KEY, plan.uuid, dependentCustomerId],
-      queryFn: () => wealthApi.getPlanDetails(plan.uuid, dependentCustomerId ? { customerId: dependentCustomerId } : undefined),
+      queryKey: [...PLAN_DETAILS_KEY, plan.uuid, resolvedDependentCustomerId],
+      queryFn: () => wealthApi.getPlanDetails(plan.uuid, resolvedDependentCustomerId ? { customerId: resolvedDependentCustomerId } : undefined),
       staleTime: 2 * 60 * 1000,
     });
 
@@ -293,7 +295,7 @@ export function MWMLInvestContent() {
     setSelectedPlanUuid(plan.uuid ?? null);
     setProductDetail(detail);
     setInfoDialogOpen(true);
-  }, [planBySlug, queryClient, myInvestments, dependentCustomerId]);
+  }, [planBySlug, queryClient, myInvestments, resolvedDependentCustomerId]);
 
   const handleInvestDialogOpenChange = useCallback((open: boolean) => {
     if (investCloseTimerRef.current) {

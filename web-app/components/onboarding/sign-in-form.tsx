@@ -20,7 +20,8 @@ import { useAuthStore } from "@/store";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { motion } from "motion/react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 
@@ -36,8 +37,12 @@ type SignInFormValues = z.infer<typeof signInSchema>;
 
 export function SignInForm() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const loginType = searchParams.get("type") === "joint" ? "JOINT" as const : "INDIVIDUAL" as const;
+  const loginType = useMemo(() => {
+    if (typeof window === "undefined") return "INDIVIDUAL" as const;
+    return new URLSearchParams(window.location.search).get("type") === "joint"
+      ? "JOINT" as const
+      : "INDIVIDUAL" as const;
+  }, []);
   const { mutate: signIn, isPending } = useSignIn();
   const { setUser } = useAuthStore();
 

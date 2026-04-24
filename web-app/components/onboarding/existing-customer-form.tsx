@@ -26,8 +26,8 @@ import { ArrowLeft, EyeClosed, EyeOff } from "lucide-react";
 import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useLayoutEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
@@ -46,8 +46,11 @@ type ExistingCustomerFormValues = z.infer<typeof existingCustomerSchema>;
 
 export function ExistingCustomerForm() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const platform = searchParams.get("platform");
+  const urlParams = useMemo(() => {
+    if (typeof window === "undefined") return null;
+    return new URLSearchParams(window.location.search);
+  }, []);
+  const platform = urlParams?.get("platform") ?? null;
   const { setOnboarding, setPasswordFlowType, setTempBvn, setTempSubsidiaryId } = useAuthStore();
   const { setHideFooter } = useOnboardingContext();
 
