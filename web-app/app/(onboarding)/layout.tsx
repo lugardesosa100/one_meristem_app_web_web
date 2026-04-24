@@ -1,8 +1,8 @@
 import { ChatButton } from "@/components/chat-button";
 import { OnboardingFooter } from "@/components/onboarding/onboarding-footer";
 import { OnboardingLayoutClient } from "@/components/onboarding/onboarding-layout-client";
+import { OnboardingVideoBackground } from "@/components/onboarding/onboarding-video-background";
 import { ThemeToggle } from "@/components/onboarding/theme-toggle";
-import Image from "next/image";
 import { ReactNode } from "react";
 
 export default function OnboardingLayout({
@@ -12,13 +12,7 @@ export default function OnboardingLayout({
 }) {
   return (
     <div className="relative flex min-h-screen flex-col">
-      <Image
-        src="/images/sky-background.jpg"
-        alt=""
-        fill
-        priority
-        className="absolute inset-0 z-0 object-cover"
-      />
+      <OnboardingVideoBackground />
 
       <div className="absolute inset-0 z-[1] bg-black/10" />
 

@@ -349,6 +349,13 @@
 }
 
 @layer utilities {
+  html[data-onboarding-video-ready="true"] .onboarding-brand-logo {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 180ms ease;
+  }
+
   .sidebar-mobile-backdrop {
     @apply fixed inset-0 z-40 bg-black/50 backdrop-blur-sm;
   }

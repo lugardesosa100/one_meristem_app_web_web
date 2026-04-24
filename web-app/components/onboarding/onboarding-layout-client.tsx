@@ -85,7 +85,7 @@ export function OnboardingLayoutClient({ children, footer }: { children: ReactNo
                   alt="Meristem Logo"
                   width={150}
                   height={40}
-                  className="hidden dark:block"
+                  className="onboarding-brand-logo hidden dark:block"
                   priority
                 />
                 <Image
@@ -93,7 +93,7 @@ export function OnboardingLayoutClient({ children, footer }: { children: ReactNo
                   alt="Meristem Logo"
                   width={150}
                   height={40}
-                  className="dark:hidden"
+                  className="onboarding-brand-logo dark:hidden"
                   priority
                 />
               </motion.div>
@@ -144,6 +144,7 @@ export function OnboardingLayoutClient({ children, footer }: { children: ReactNo
               alt="Meristem Logo"
               width={120}
               height={32}
+              className="onboarding-brand-logo"
               priority
             />
           </div>
@@ -183,6 +184,7 @@ export function OnboardingLayoutClient({ children, footer }: { children: ReactNo
                   alt="Meristem Logo"
                   width={150}
                   height={40}
+                  className="onboarding-brand-logo"
                   priority
                 />
               </div>
