@@ -100,7 +100,7 @@ export function MwmlInvestTransactionSheet({
 
   const { symplusAccountNo } = useWalletStore();
   const { user } = useAuthStore();
-  const customerId = user?.middlewareCustomerId ?? "";
+  const resolvedCustomerId = customerIdOverride ?? user?.middlewareCustomerId ?? "";
 
   const { mutate: previewDeposit, isPending: isPreviewing } =
     useFixedDepositPreview();
@@ -152,7 +152,7 @@ export function MwmlInvestTransactionSheet({
           effectiveDate: today,
           amount: order.amount,
           tenorDays: order.tenorDays ?? 0,
-          customerId,
+          customerId: customerIdOverride ?? resolvedCustomerId,
           reInvestmentPercentage: String(order.reinvestmentPercent),
         },
         {
@@ -241,7 +241,7 @@ export function MwmlInvestTransactionSheet({
         },
       );
     }
-  }, [order, productType, coreFundId, coreProductId, customerId, previewDeposit, previewEthical, previewMMF, previewEMF, previewFIF, navPerUnit]);
+  }, [order, productType, coreFundId, coreProductId, customerIdOverride, resolvedCustomerId, previewDeposit, previewEthical, previewMMF, previewEMF, previewFIF, navPerUnit]);
 
   const handlePreviewContinue = useCallback(() => {
     if (!order || !symplusAccountNo) return;

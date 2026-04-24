@@ -73,6 +73,7 @@ interface MwmlSubscribedPlanSheetProps {
   onOpenChange: (open: boolean) => void;
   detail: InvestmentDetailData | null;
   isLoading?: boolean;
+  customerId?: string | null;
 }
 
 export function MwmlSubscribedPlanSheet({
@@ -80,6 +81,7 @@ export function MwmlSubscribedPlanSheet({
   onOpenChange,
   detail,
   isLoading,
+  customerId,
 }: MwmlSubscribedPlanSheetProps) {
   const router = useRouter();
   const [balanceVisible, setBalanceVisible] = useState(true);
@@ -160,6 +162,7 @@ export function MwmlSubscribedPlanSheet({
   const { data: txnResponse, isLoading: txnLoading } = useInvestmentTransactions(
     open && detail ? detail.placementId : null,
     detail?.type ?? null,
+    customerId,
   );
 
   // Fetch fund earnings for products that show interest earnings
@@ -167,6 +170,7 @@ export function MwmlSubscribedPlanSheet({
   const showInvestmentDetails = detail?.actions?.showInvestmentDetails ?? false;
   const { data: earningsResponse, isLoading: earningsLoading } = useFundEarnings(
     open && detail && showInterestEarning ? detail.placementId : null,
+    customerId,
   );
   const earningsList = earningsResponse?.data?.earnings ?? [];
 

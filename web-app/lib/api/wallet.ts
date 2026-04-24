@@ -7,36 +7,38 @@ import type {
 
 const WALLET_BASE_URL = process.env.NEXT_PUBLIC_WALLET_API_BASE_URL;
 
-export const walletApi = {
-  async getBalance(): Promise<WalletBalanceResponse> {
-    const middlewareCustomerId =
-      useAuthStore.getState().user?.middlewareCustomerId;
+interface CustomerHeaderOptions {
+  customerId?: string;
+}
 
+function resolveCustomerHeaders(options?: CustomerHeaderOptions) {
+  const middlewareCustomerId = useAuthStore.getState().user?.middlewareCustomerId;
+  const customerId = options?.customerId ?? middlewareCustomerId;
+
+  return {
+    ...(customerId && { "X-MERISTEM-CUSTOMER-ID": customerId }),
+  };
+}
+
+export const walletApi = {
+  async getBalance(options?: CustomerHeaderOptions): Promise<WalletBalanceResponse> {
     const response = await axiosInstance.get<WalletBalanceResponse>("wallets/accounts", {
       baseURL: WALLET_BASE_URL,
-      headers: {
-        ...(middlewareCustomerId && {
-          "X-MERISTEM-CUSTOMER-ID": middlewareCustomerId,
-        }),
-      },
+      headers: resolveCustomerHeaders(options),
     });
     return response.data;
   },
 
   async getRecentTransactions(
-    walletId: string
+    walletId: string,
+    options?: CustomerHeaderOptions,
   ): Promise<WalletTransactionsResponse> {
-    const middlewareCustomerId =
-      useAuthStore.getState().user?.middlewareCustomerId;
-
     const response = await axiosInstance.get<WalletTransactionsResponse>(
       `wallets/transactions/recent`,
       {
         baseURL: WALLET_BASE_URL,
         headers: {
-          ...(middlewareCustomerId && {
-            "X-MERISTEM-CUSTOMER-ID": middlewareCustomerId,
-          }),
+          ...resolveCustomerHeaders(options),
           "X-MERISTEM-WALLET-ID": walletId,
         },
       }

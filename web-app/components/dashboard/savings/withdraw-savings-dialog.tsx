@@ -46,6 +46,7 @@ interface WithdrawSavingsDialogProps {
   savingsUuid: string;
   savingsName: string;
   currentAmount: number;
+  customerId?: string;
 }
 
 /* ── Component ── */
@@ -56,6 +57,7 @@ export function WithdrawSavingsDialog({
   savingsUuid,
   savingsName,
   currentAmount,
+  customerId,
 }: WithdrawSavingsDialogProps) {
   const [amount, setAmount] = useState("");
   const [phase, setPhase] = useState<"amount" | "success">("amount");
@@ -92,7 +94,7 @@ export function WithdrawSavingsDialog({
 
   const handlePinSuccess = useCallback(() => {
     withdraw(
-      { uuid: savingsUuid, payload: { amount: parsedAmount } },
+      { uuid: savingsUuid, payload: { amount: parsedAmount }, customerId },
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: PERSONAL_SAVINGS_KEY });

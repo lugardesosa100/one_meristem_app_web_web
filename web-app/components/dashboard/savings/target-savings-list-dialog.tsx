@@ -31,6 +31,7 @@ function formatMoney(amount: number) {
 interface TargetSavingsListDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  customerId?: string;
 }
 
 /* ── Component ── */
@@ -38,14 +39,15 @@ interface TargetSavingsListDialogProps {
 export function TargetSavingsListDialog({
   open,
   onOpenChange,
+  customerId,
 }: TargetSavingsListDialogProps) {
   const [balanceVisible, setBalanceVisible] = useState(true);
   const [tab, setTab] = useState<"ongoing" | "completed">("ongoing");
   const [selectedUuid, setSelectedUuid] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
 
-  const { data: savingsData } = usePersonalSavings();
-  const { data: summaryData } = useSavingsSummary();
+  const { data: savingsData } = usePersonalSavings(customerId);
+  const { data: summaryData } = useSavingsSummary(customerId);
 
   // Filter for target savings only
   const targetSavings = (savingsData?.data ?? []).filter(
@@ -220,6 +222,7 @@ export function TargetSavingsListDialog({
           if (!v) setSelectedUuid(null);
         }}
         savingsUuid={selectedUuid}
+        customerId={customerId}
       />
 
       {/* Create new goal */}

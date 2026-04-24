@@ -69,6 +69,11 @@ interface SubscribeMutationVariables<TPayload> {
   customerId?: string;
 }
 
+interface CustomerScopedPayloadVariables<TPayload> {
+  payload: TPayload;
+  customerId?: string;
+}
+
 export const INVESTMENT_PLANS_KEY = ["wealth", "investment-plans"] as const;
 export const PLAN_DETAILS_KEY = ["wealth", "plan-details"] as const;
 export const MY_INVESTMENTS_KEY = ["wealth", "my-investments"] as const;
@@ -101,13 +106,14 @@ export const useRecentPortfolioActivity = () => {
   });
 };
 
-export const useInvestmentPlans = () => {
+export const useInvestmentPlans = (customerId?: string | null) => {
   const { isAuthenticated } = useAuthStore();
   const { setInvestmentProducts } = useWealthStore();
 
   const query = useQuery<InvestmentPlansResponse, ApiError>({
-    queryKey: INVESTMENT_PLANS_KEY,
-    queryFn: () => wealthApi.getInvestmentPlans(),
+    queryKey: [...INVESTMENT_PLANS_KEY, customerId],
+    queryFn: () =>
+      wealthApi.getInvestmentPlans(customerId ? { customerId } : undefined),
     enabled: isAuthenticated,
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
@@ -123,12 +129,12 @@ export const useInvestmentPlans = () => {
   return query;
 };
 
-export const usePlanDetails = (uuid: string | null) => {
+export const usePlanDetails = (uuid: string | null, customerId?: string | null) => {
   const { isAuthenticated } = useAuthStore();
 
   return useQuery<InvestmentPlanDetailsResponse, ApiError>({
-    queryKey: [...PLAN_DETAILS_KEY, uuid],
-    queryFn: () => wealthApi.getPlanDetails(uuid!),
+    queryKey: [...PLAN_DETAILS_KEY, uuid, customerId],
+    queryFn: () => wealthApi.getPlanDetails(uuid!, customerId ? { customerId } : undefined),
     enabled: isAuthenticated && !!uuid,
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
@@ -291,12 +297,19 @@ export const useFixedIncomeFundTopUp = () => {
 
 export const FUND_EARNINGS_KEY = ["wealth", "fund-earnings"] as const;
 
-export const useFundEarnings = (placementId: string | null) => {
+export const useFundEarnings = (
+  placementId: string | null,
+  customerId?: string | null,
+) => {
   const { isAuthenticated } = useAuthStore();
 
   return useQuery<FundEarningsResponse, ApiError>({
-    queryKey: [...FUND_EARNINGS_KEY, placementId],
-    queryFn: () => wealthApi.getFundEarnings(placementId!),
+    queryKey: [...FUND_EARNINGS_KEY, placementId, customerId],
+    queryFn: () =>
+      wealthApi.getFundEarnings(
+        placementId!,
+        customerId ? { customerId } : undefined,
+      ),
     enabled: isAuthenticated && !!placementId,
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
@@ -304,12 +317,12 @@ export const useFundEarnings = (placementId: string | null) => {
   });
 };
 
-export const useMyInvestments = () => {
+export const useMyInvestments = (customerId?: string | null) => {
   const { isAuthenticated } = useAuthStore();
 
   return useQuery<MyInvestmentsResponse, ApiError>({
-    queryKey: MY_INVESTMENTS_KEY,
-    queryFn: () => wealthApi.getMyInvestments(),
+    queryKey: [...MY_INVESTMENTS_KEY, customerId],
+    queryFn: () => wealthApi.getMyInvestments(customerId ? { customerId } : undefined),
     enabled: isAuthenticated,
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
@@ -332,12 +345,12 @@ export const useDependentInvestments = (customerId: string | null) => {
 
 export const INVESTMENT_DETAIL_KEY = ["wealth", "investment-detail"] as const;
 
-export const useInvestmentDetail = (placementId: string | null) => {
+export const useInvestmentDetail = (placementId: string | null, customerId?: string | null) => {
   const { isAuthenticated } = useAuthStore();
 
   return useQuery<InvestmentDetailResponse, ApiError>({
-    queryKey: [...INVESTMENT_DETAIL_KEY, placementId],
-    queryFn: () => wealthApi.getInvestmentDetail(placementId!),
+    queryKey: [...INVESTMENT_DETAIL_KEY, placementId, customerId],
+    queryFn: () => wealthApi.getInvestmentDetail(placementId!, customerId ? { customerId } : undefined),
     enabled: isAuthenticated && !!placementId,
     staleTime: 1 * 60 * 1000,
     gcTime: 5 * 60 * 1000,
@@ -350,13 +363,14 @@ export const INVESTMENT_TRANSACTIONS_KEY = ["wealth", "investment-transactions"]
 export const useInvestmentTransactions = (
   placementId: string | null,
   productType: string | null,
+  customerId?: string | null,
 ) => {
   const { isAuthenticated } = useAuthStore();
 
   return useQuery<InvestmentTransactionsResponse, ApiError>({
-    queryKey: [...INVESTMENT_TRANSACTIONS_KEY, placementId, productType],
+    queryKey: [...INVESTMENT_TRANSACTIONS_KEY, placementId, productType, customerId],
     queryFn: () =>
-      wealthApi.getInvestmentTransactions(placementId!, productType!),
+      wealthApi.getInvestmentTransactions(placementId!, productType!, customerId ? { customerId } : undefined),
     enabled: isAuthenticated && !!placementId && !!productType,
     staleTime: 1 * 60 * 1000,
     gcTime: 5 * 60 * 1000,
@@ -423,11 +437,11 @@ export const useRiskAppetite = () => {
 
 export const PERSONAL_SAVINGS_KEY = ["wealth", "personal-savings"] as const;
 
-export const usePersonalSavings = () => {
+export const usePersonalSavings = (customerId?: string) => {
   const { isAuthenticated } = useAuthStore();
   return useQuery<CustomerSavingsListResponse, ApiError>({
-    queryKey: PERSONAL_SAVINGS_KEY,
-    queryFn: () => wealthApi.getPersonalSavings(),
+    queryKey: [...PERSONAL_SAVINGS_KEY, customerId],
+    queryFn: () => wealthApi.getPersonalSavings({ customerId }),
     enabled: isAuthenticated,
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
@@ -437,11 +451,11 @@ export const usePersonalSavings = () => {
 
 export const SAVINGS_DETAIL_KEY = ["wealth", "savings-detail"] as const;
 
-export const useSavingsById = (uuid: string | null) => {
+export const useSavingsById = (uuid: string | null, customerId?: string) => {
   const { isAuthenticated } = useAuthStore();
   return useQuery<CustomerSavingsDetailResponse, ApiError>({
-    queryKey: [...SAVINGS_DETAIL_KEY, uuid],
-    queryFn: () => wealthApi.getSavingsById(uuid!),
+    queryKey: [...SAVINGS_DETAIL_KEY, uuid, customerId],
+    queryFn: () => wealthApi.getSavingsById(uuid!, { customerId }),
     enabled: isAuthenticated && !!uuid,
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
@@ -453,9 +467,17 @@ export const usePersonalSavingsPreview = () => {
   return useMutation<
     PersonalSavingsPreviewResponse,
     ApiError,
-    PersonalSavingsPreviewPayload
+    PersonalSavingsPreviewPayload | CustomerScopedPayloadVariables<PersonalSavingsPreviewPayload>
   >({
-    mutationFn: (payload) => wealthApi.previewPersonalSavings(payload),
+    mutationFn: (variables) => {
+      if ("payload" in variables) {
+        return wealthApi.previewPersonalSavings(variables.payload, {
+          customerId: variables.customerId,
+        });
+      }
+
+      return wealthApi.previewPersonalSavings(variables);
+    },
   });
 };
 
@@ -463,19 +485,27 @@ export const usePersonalSavingsCreate = () => {
   return useMutation<
     PersonalSavingsCreateResponse,
     ApiError,
-    PersonalSavingsCreatePayload
+    PersonalSavingsCreatePayload | CustomerScopedPayloadVariables<PersonalSavingsCreatePayload>
   >({
-    mutationFn: (payload) => wealthApi.createPersonalSavings(payload),
+    mutationFn: (variables) => {
+      if ("payload" in variables) {
+        return wealthApi.createPersonalSavings(variables.payload, {
+          customerId: variables.customerId,
+        });
+      }
+
+      return wealthApi.createPersonalSavings(variables);
+    },
   });
 };
 
 export const SAVINGS_TRANSACTIONS_KEY = ["wealth", "savings-transactions"] as const;
 
-export const useSavingsTransactions = (uuid: string | null) => {
+export const useSavingsTransactions = (uuid: string | null, customerId?: string) => {
   const { isAuthenticated } = useAuthStore();
   return useQuery<SavingsTransactionsResponse, ApiError>({
-    queryKey: [...SAVINGS_TRANSACTIONS_KEY, uuid],
-    queryFn: () => wealthApi.getSavingsTransactions(uuid!),
+    queryKey: [...SAVINGS_TRANSACTIONS_KEY, uuid, customerId],
+    queryFn: () => wealthApi.getSavingsTransactions(uuid!, { customerId }),
     enabled: isAuthenticated && !!uuid,
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
@@ -487,9 +517,10 @@ export const useSavingsTopUp = () => {
   return useMutation<
     SavingsTopUpResponse,
     ApiError,
-    { uuid: string; payload: SavingsTopUpPayload }
+    { uuid: string; payload: SavingsTopUpPayload; customerId?: string }
   >({
-    mutationFn: ({ uuid, payload }) => wealthApi.topUpSavings(uuid, payload),
+    mutationFn: ({ uuid, payload, customerId }) =>
+      wealthApi.topUpSavings(uuid, payload, { customerId }),
   });
 };
 
@@ -497,9 +528,10 @@ export const useSavingsWithdraw = () => {
   return useMutation<
     SavingsWithdrawResponse,
     ApiError,
-    { uuid: string; payload: SavingsWithdrawPayload }
+    { uuid: string; payload: SavingsWithdrawPayload; customerId?: string }
   >({
-    mutationFn: ({ uuid, payload }) => wealthApi.withdrawSavings(uuid, payload),
+    mutationFn: ({ uuid, payload, customerId }) =>
+      wealthApi.withdrawSavings(uuid, payload, { customerId }),
   });
 };
 
@@ -507,11 +539,11 @@ export const useSavingsWithdraw = () => {
 
 export const ALL_SAVINGS_TRANSACTIONS_KEY = ["wealth", "all-savings-transactions"] as const;
 
-export const useAllSavingsTransactions = () => {
+export const useAllSavingsTransactions = (customerId?: string) => {
   const { isAuthenticated } = useAuthStore();
   return useQuery<SavingsTransactionsResponse, ApiError>({
-    queryKey: ALL_SAVINGS_TRANSACTIONS_KEY,
-    queryFn: () => wealthApi.getAllSavingsTransactions(),
+    queryKey: [...ALL_SAVINGS_TRANSACTIONS_KEY, customerId],
+    queryFn: () => wealthApi.getAllSavingsTransactions({ customerId }),
     enabled: isAuthenticated,
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
@@ -523,11 +555,11 @@ export const useAllSavingsTransactions = () => {
 
 export const SAVINGS_SUMMARY_KEY = ["wealth", "savings-summary"] as const;
 
-export const useSavingsSummary = () => {
+export const useSavingsSummary = (customerId?: string) => {
   const { isAuthenticated } = useAuthStore();
   return useQuery<SavingsSummaryResponse, ApiError>({
-    queryKey: SAVINGS_SUMMARY_KEY,
-    queryFn: () => wealthApi.getSavingsSummary(),
+    queryKey: [...SAVINGS_SUMMARY_KEY, customerId],
+    queryFn: () => wealthApi.getSavingsSummary({ customerId }),
     enabled: isAuthenticated,
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,

@@ -31,6 +31,7 @@ function formatMoney(amount: number) {
 interface FlexibleSavingsListDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  customerId?: string;
 }
 
 /* ── Component ── */
@@ -38,13 +39,14 @@ interface FlexibleSavingsListDialogProps {
 export function FlexibleSavingsListDialog({
   open,
   onOpenChange,
+  customerId,
 }: FlexibleSavingsListDialogProps) {
   const [balanceVisible, setBalanceVisible] = useState(true);
   const [tab, setTab] = useState<"ongoing" | "completed">("ongoing");
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedUuid, setSelectedUuid] = useState<string | null>(null);
 
-  const { data: savingsData } = usePersonalSavings();
+  const { data: savingsData } = usePersonalSavings(customerId);
 
   const flexibleSavings = useMemo(() => {
     const all = savingsData?.data ?? [];
@@ -240,6 +242,7 @@ export function FlexibleSavingsListDialog({
           if (!v) setSelectedUuid(null);
         }}
         savingsUuid={selectedUuid}
+        customerId={customerId}
       />
 
       {/* Create new flexible savings */}

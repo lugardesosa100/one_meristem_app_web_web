@@ -57,6 +57,7 @@ interface FlexibleSavingsDetailDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   savingsUuid: string | null;
+  customerId?: string;
 }
 
 /* ── Component ── */
@@ -65,14 +66,15 @@ export function FlexibleSavingsDetailDialog({
   open,
   onOpenChange,
   savingsUuid,
+  customerId,
 }: FlexibleSavingsDetailDialogProps) {
   const [txSheetOpen, setTxSheetOpen] = useState(false);
   const [topUpOpen, setTopUpOpen] = useState(false);
   const [withdrawOpen, setWithdrawOpen] = useState(false);
 
-  const { data: savingsData, isLoading } = useSavingsById(open ? savingsUuid : null);
+  const { data: savingsData, isLoading } = useSavingsById(open ? savingsUuid : null, customerId);
   const plan = savingsData?.data ?? null;
-  const { data: txData } = useSavingsTransactions(plan?.uuid ?? savingsUuid);
+  const { data: txData } = useSavingsTransactions(plan?.uuid ?? savingsUuid, customerId);
 
   if (!plan) {
     if (open && isLoading) {
@@ -233,6 +235,7 @@ export function FlexibleSavingsDetailDialog({
         onOpenChange={setTopUpOpen}
         savingsUuid={plan.uuid}
         savingsName={plan.savingsName}
+        customerId={customerId}
       />
 
       <WithdrawSavingsDialog
@@ -241,6 +244,7 @@ export function FlexibleSavingsDetailDialog({
         savingsUuid={plan.uuid}
         savingsName={plan.savingsName}
         currentAmount={plan.currentAmount}
+        customerId={customerId}
       />
     </SideDialog>
   );
