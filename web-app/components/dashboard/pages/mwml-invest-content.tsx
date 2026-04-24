@@ -95,7 +95,7 @@ export function MWMLInvestContent() {
   const searchParams = useSearchParams();
   const dependentCustomerId = searchParams.get("dependentCustomerId");
   const queryClient = useQueryClient();
-  const { data: plansResponse, isLoading, error } = useInvestmentPlans();
+  const { data: plansResponse, isLoading, error } = useInvestmentPlans(dependentCustomerId);
 
   /** Transform API products → MwmlInvestOption[] for the category cards */
   const investOptions: MwmlInvestOption[] = useMemo(() => {
@@ -178,16 +178,17 @@ export function MWMLInvestContent() {
   const discountedCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Fetch my-investments to resolve placementId for subscribed plans
-  const { data: myInvestmentsResponse } = useMyInvestments();
+  const { data: myInvestmentsResponse } = useMyInvestments(dependentCustomerId);
   const myInvestments = useMemo(() => myInvestmentsResponse?.data ?? [], [myInvestmentsResponse]);
 
   // Fetch detail for the selected subscribed plan
   const { data: subscribedDetailResponse, isLoading: subscribedDetailLoading } = useInvestmentDetail(
     subscribedSheetOpen ? subscribedPlacementId : null,
+    dependentCustomerId,
   );
 
   // Fetch full plan details as soon as a product is selected
-  const { data: planDetailsResponse } = usePlanDetails(selectedPlanUuid);
+  const { data: planDetailsResponse } = usePlanDetails(selectedPlanUuid, dependentCustomerId);
   const fetchedPlan = planDetailsResponse?.data ?? null;
 
   const handleProductSheetOpenChange = useCallback((open: boolean) => {
@@ -280,8 +281,8 @@ export function MWMLInvestContent() {
 
     // Explicitly prefetch plan details so it fires immediately
     queryClient.prefetchQuery({
-      queryKey: [...PLAN_DETAILS_KEY, plan.uuid],
-      queryFn: () => wealthApi.getPlanDetails(plan.uuid),
+      queryKey: [...PLAN_DETAILS_KEY, plan.uuid, dependentCustomerId],
+      queryFn: () => wealthApi.getPlanDetails(plan.uuid, dependentCustomerId ? { customerId: dependentCustomerId } : undefined),
       staleTime: 2 * 60 * 1000,
     });
 
@@ -292,7 +293,7 @@ export function MWMLInvestContent() {
     setSelectedPlanUuid(plan.uuid ?? null);
     setProductDetail(detail);
     setInfoDialogOpen(true);
-  }, [planBySlug, queryClient, myInvestments]);
+  }, [planBySlug, queryClient, myInvestments, dependentCustomerId]);
 
   const handleInvestDialogOpenChange = useCallback((open: boolean) => {
     if (investCloseTimerRef.current) {
@@ -409,6 +410,7 @@ export function MWMLInvestContent() {
           onOpenChange={handleSubscribedSheetOpenChange}
           detail={subscribedDetailResponse?.data ?? null}
           isLoading={subscribedDetailLoading}
+          customerId={dependentCustomerId}
         />
       ) : null}
 

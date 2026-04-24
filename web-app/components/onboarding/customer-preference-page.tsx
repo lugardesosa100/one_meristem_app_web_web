@@ -28,6 +28,7 @@ export function CustomerPreferencePage() {
           alt="Meristem"
           width={160}
           height={42}
+          className="onboarding-brand-logo"
           priority
         />
       </motion.div>

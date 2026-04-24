@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react";
 import { motion } from "motion/react";
 import Image from "next/image";
-import { Eye, EyeOff, CirclePlus, MinusCircle, FileText, Minus, MinusIcon } from "lucide-react";
+import { Eye, EyeOff, CirclePlus, MinusCircle, FileText, MinusIcon } from "lucide-react";
 import { TransactionHistory } from "@/components/dashboard/wealth/transaction-history";
 import { WealthActionButton } from "@/components/dashboard/wealth/wealth-action-button";
 import { WalletStatementDialog } from "./wallet-statement-dialog";
@@ -30,8 +30,12 @@ const CURRENCY_SYMBOLS: Record<WalletCurrency, string> = {
   GBP: "£",
 };
 
-export function WalletPageContent() {
-  const { availableBalance, bankAccountDetails, transactions, isLoading } = useWallet();
+interface WalletPageContentProps {
+  customerId?: string;
+}
+
+export function WalletPageContent({ customerId }: WalletPageContentProps = {}) {
+  const { availableBalance, bankAccountDetails, transactions, isLoading } = useWallet(customerId);
   const [isStatementDialogOpen, setIsStatementDialogOpen] = useState(false);
   const [isFundWalletDialogOpen, setIsFundWalletDialogOpen] = useState(false);
   const [isFundNairaWalletOpen, setIsFundNairaWalletOpen] = useState(false);

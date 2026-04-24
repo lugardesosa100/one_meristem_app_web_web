@@ -12,14 +12,15 @@ import type { ApiError } from "@/lib/axios";
 export const WALLET_QUERY_KEY = ["wallet", "balance"] as const;
 export const WALLET_TRANSACTIONS_KEY = ["wallet", "transactions"] as const;
 
-export const useWalletBalance = () => {
+export const useWalletBalance = (customerId?: string) => {
   const { isAuthenticated, user } = useAuthStore();
   const { setWalletData } = useWalletStore();
+  const resolvedCustomerId = customerId ?? user?.middlewareCustomerId ?? null;
 
   const query = useQuery<WalletBalanceResponse, ApiError>({
-    queryKey: WALLET_QUERY_KEY,
-    queryFn: walletApi.getBalance,
-    enabled: isAuthenticated && !!user?.middlewareCustomerId,
+    queryKey: [...WALLET_QUERY_KEY, resolvedCustomerId],
+    queryFn: () => walletApi.getBalance({ customerId }),
+    enabled: isAuthenticated && !!resolvedCustomerId,
     staleTime: 30 * 1000,
     gcTime: 5 * 60 * 1000,
     retry: 2,
@@ -42,28 +43,29 @@ export const useWalletBalance = () => {
   return query;
 };
 
-export const useWalletTransactions = () => {
-  const { isAuthenticated } = useAuthStore();
+export const useWalletTransactions = (customerId?: string) => {
+  const { isAuthenticated, user } = useAuthStore();
   const { walletId } = useWalletStore();
+  const resolvedCustomerId = customerId ?? user?.middlewareCustomerId ?? null;
 
   return useQuery<WalletTransactionsResponse, ApiError>({
-    queryKey: [...WALLET_TRANSACTIONS_KEY, walletId],
-    queryFn: () => walletApi.getRecentTransactions(walletId!),
-    enabled: isAuthenticated && !!walletId,
+    queryKey: [...WALLET_TRANSACTIONS_KEY, walletId, resolvedCustomerId],
+    queryFn: () => walletApi.getRecentTransactions(walletId!, { customerId }),
+    enabled: isAuthenticated && !!walletId && !!resolvedCustomerId,
     staleTime: 30 * 1000,
     gcTime: 5 * 60 * 1000,
     retry: 2,
   });
 };
 
-export const useWallet = () => {
+export const useWallet = (customerId?: string) => {
   const walletStore = useWalletStore();
-  const { isLoading, error, refetch } = useWalletBalance();
+  const { isLoading, error, refetch } = useWalletBalance(customerId);
   const {
     data: transactionsData,
     isLoading: isTransactionsLoading,
     error: transactionsError,
-  } = useWalletTransactions();
+  } = useWalletTransactions(customerId);
 
   return {
     ...walletStore,

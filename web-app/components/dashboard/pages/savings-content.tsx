@@ -112,7 +112,11 @@ function SavingsCard({ label, balance, index, onClick }: SavingsCardProps) {
 
 /* ── Main content ── */
 
-export function SavingsContent() {
+interface SavingsContentProps {
+  customerId?: string;
+}
+
+export function SavingsContent({ customerId }: SavingsContentProps = {}) {
   const [targetSavingsOpen, setTargetSavingsOpen] = useState(false);
   const [targetSavingsListOpen, setTargetSavingsListOpen] = useState(false);
   const [groupSavingsListOpen, setGroupSavingsListOpen] = useState(false);
@@ -120,9 +124,9 @@ export function SavingsContent() {
   const [flexibleSavingsListOpen, setFlexibleSavingsListOpen] = useState(false);
   const router = useRouter();
 
-  const { data: savingsData } = usePersonalSavings();
-  const { data: summaryData } = useSavingsSummary();
-  const { data: allTransactionsData } = useAllSavingsTransactions();
+  const { data: savingsData } = usePersonalSavings(customerId);
+  const { data: summaryData } = useSavingsSummary(customerId);
+  const { data: allTransactionsData } = useAllSavingsTransactions(customerId);
 
   const showExisting =
     process.env.NEXT_PUBLIC_SHOW_EXISTING_TARGET_SAVINGS === "true";
@@ -244,6 +248,7 @@ export function SavingsContent() {
       <TargetSavingsListDialog
         open={targetSavingsListOpen}
         onOpenChange={setTargetSavingsListOpen}
+        customerId={customerId}
       />
 
       {/* Group Savings List Dialog */}
@@ -256,6 +261,7 @@ export function SavingsContent() {
       <FlexibleSavingsListDialog
         open={flexibleSavingsListOpen}
         onOpenChange={setFlexibleSavingsListOpen}
+        customerId={customerId}
       />
 
       {/* Flexible Savings Dialog (create new) */}

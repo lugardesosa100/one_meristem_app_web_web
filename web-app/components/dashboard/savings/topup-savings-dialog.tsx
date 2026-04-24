@@ -44,6 +44,7 @@ interface TopUpSavingsDialogProps {
   onOpenChange: (open: boolean) => void;
   savingsUuid: string;
   savingsName: string;
+  customerId?: string;
 }
 
 /* ── Component ── */
@@ -53,6 +54,7 @@ export function TopUpSavingsDialog({
   onOpenChange,
   savingsUuid,
   savingsName,
+  customerId,
 }: TopUpSavingsDialogProps) {
   const [amount, setAmount] = useState("");
   const [phase, setPhase] = useState<"amount" | "success">("amount");
@@ -80,7 +82,7 @@ export function TopUpSavingsDialog({
   const handleTopUp = useCallback(() => {
     if (parsedAmount <= 0) return;
     topUp(
-      { uuid: savingsUuid, payload: { amount: parsedAmount, symplusAccountNo: symplusAccountNo ?? "" } },
+      { uuid: savingsUuid, payload: { amount: parsedAmount, symplusAccountNo: symplusAccountNo ?? "" }, customerId },
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: PERSONAL_SAVINGS_KEY });
