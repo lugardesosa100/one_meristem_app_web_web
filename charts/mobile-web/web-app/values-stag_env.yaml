@@ -197,4 +197,17 @@ prometheus:
 # # Only For Prod
 # # =============================================================================
 certificate:
-  enabled: false
+  enabled: true
+  secretName: "tls-onemeristemwebstag"    # must match shared-resources values
+  duration: "2160h"
+  renewBefore: "720h"
+  organization: "Meristem Securities Limited"
+  issuerRef:
+    name: "zerossl-staging"
+    kind: "ClusterIssuer"
+  privateKey:
+    algorithm: RSA
+    size: 2048
+
+ingress:
+  host: "onemeristemwebstag.meristemng.com"
