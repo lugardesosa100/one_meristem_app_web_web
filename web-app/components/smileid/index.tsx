@@ -116,11 +116,12 @@ function SmileIDComponentInner({
         throw new Error("Failed to get verification token");
       }
 
-      const { token, jobId } = response.data;
+      const { token, jobId, userId } = response.data;
       
       console.log("SmileID token received, calling SmileIdentity", {
         token,
         jobId,
+        userId,
         bvn,
         product: "biometric_kyc",
         environment: process.env.NEXT_PUBLIC_SMILE_ID_ENVIRONMENT,
@@ -155,6 +156,7 @@ function SmileIDComponentInner({
           },
           partner_params: {
             sandbox_result: "0",
+            user_id: userId,
           },
           onSuccess: () => {
             clearTimeout(timeoutId);

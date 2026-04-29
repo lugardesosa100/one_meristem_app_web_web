@@ -191,6 +191,12 @@ function getDependentsPath(pathname: string | null) {
   return "/mwml/dependents";
 }
 
+function getProfilePath(pathname: string | null) {
+  if (pathname?.startsWith("/msbl")) return "/msbl/profile";
+  if (pathname?.startsWith("/trustees")) return "/trustees/profile";
+  return "/mwml/profile";
+}
+
 function UserMenu({
   firstName,
   lastName,
@@ -261,7 +267,10 @@ function UserMenu({
         </div>
         <div className="py-1">
           <button
-            onClick={() => setOpen(false)}
+            onClick={() => {
+              setOpen(false);
+              router.push(getProfilePath(pathname));
+            }}
             className={menuItemClass}
           >
             <BiometricsIcon size={16} />

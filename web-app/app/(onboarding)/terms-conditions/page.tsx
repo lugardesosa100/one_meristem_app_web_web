@@ -22,4 +22,3 @@ export default function TermsAndConditionsPage() {
   );
 }
 
-// This is a placeholder

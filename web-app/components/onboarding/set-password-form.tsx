@@ -17,7 +17,7 @@ import { useAuthStore } from "@/store";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
@@ -35,7 +35,7 @@ const setPasswordSchema = z
       .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
       .regex(/[0-9]/, "Password must contain at least one number")
       .regex(
-        /[!@#$%^&*(),.?":{}|<>]/,
+        /[@#$%^&+=()']/, 
         "Password must contain at least one special character"
       ),
     confirmPassword: z.string().min(1, "Please confirm your password"),
@@ -56,7 +56,7 @@ function getPasswordStrength(password: string): { strength: PasswordStrength; sc
   if (password.length >= 8) score++;
   if (/[A-Z]/.test(password)) score++;
   if (/[0-9]/.test(password)) score++;
-  if (/[!@#$%^&*(),.?":{}|<>]/.test(password)) score++;
+  if (/[@#$%^&+=()']/.test(password)) score++;
 
   if (score <= 1) return { strength: "weak", score: 1 };
   if (score <= 3) return { strength: "medium", score: 2 };
@@ -143,15 +143,12 @@ export function SetPasswordForm() {
   const password = watch("password") || "";
   const confirmPassword = watch("confirmPassword") || "";
 
-  const allRequirementsMet = useMemo(() => {
-    return (
-      password.length >= 8 &&
-      password.length <= 20 &&
-      /[A-Z]/.test(password) &&
-      /[0-9]/.test(password) &&
-      /[!@#$%^&*(),.?":{}|<>]/.test(password)
-    );
-  }, [password]);
+  const allRequirementsMet =
+    password.length >= 8 &&
+    password.length <= 20 &&
+    /[A-Z]/.test(password) &&
+    /[0-9]/.test(password) &&
+    /[@#$%^&+=()']/.test(password);
 
   const passwordsMatch = confirmPassword.length > 0 && password === confirmPassword;
   const isFormValid = allRequirementsMet && passwordsMatch;
@@ -257,7 +254,7 @@ export function SetPasswordForm() {
                   </div>
                 )}
                 <p className="mt-1 text-xs font-light text-meristem-grey-275 dark:text-meristem-grey-300">
-                  Use at least 8 characters, including a number or symbol
+                  Use at least 8 characters and one of @ # $ % ^ & + = ( ) &apos;
                 </p>
                 <FieldError errors={[errors.password]} />
               </FieldContent>

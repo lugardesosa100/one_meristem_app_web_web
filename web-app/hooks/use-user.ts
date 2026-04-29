@@ -3,6 +3,8 @@ import {
   UserProfileResponse,
   CreateDependentPayload,
   CreateDependentResponse,
+  NextOfKinPayload,
+  NextOfKinResponse,
 } from "@/lib/api/user";
 import { useAuthStore, User } from "@/store";
 import { ApiError, handleApiError } from "@/lib/axios";
@@ -67,6 +69,32 @@ export const useUser = (): {
     error: error ? handleApiError(error) : null,
     refetch,
   };
+};
+
+export const NEXT_OF_KIN_QUERY_KEY = ["user", "next-of-kin"] as const;
+
+export const useNextOfKin = () => {
+  const { isAuthenticated } = useAuthStore();
+
+  return useQuery<NextOfKinResponse, ApiError>({
+    queryKey: NEXT_OF_KIN_QUERY_KEY,
+    queryFn: userApi.getNextOfKin,
+    enabled: isAuthenticated,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    retry: false,
+  });
+};
+
+export const useCreateNextOfKin = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation<NextOfKinResponse, ApiError, NextOfKinPayload>({
+    mutationFn: userApi.createNextOfKin,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: NEXT_OF_KIN_QUERY_KEY });
+    },
+  });
 };
 
 export const useCreateDependent = () => {
