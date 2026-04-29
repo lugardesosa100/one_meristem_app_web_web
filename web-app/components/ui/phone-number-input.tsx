@@ -250,6 +250,8 @@ interface PhoneNumberInputProps {
   "aria-invalid"?: boolean;
   name?: string;
   defaultCountryCode?: string;
+  valueClassName?: string;
+  inputSize?: "default" | "sm";
 }
 
 const PhoneNumberInput = React.forwardRef<HTMLInputElement, PhoneNumberInputProps>(
@@ -262,6 +264,8 @@ const PhoneNumberInput = React.forwardRef<HTMLInputElement, PhoneNumberInputProp
       placeholder = "812 3792 873",
       disabled,
       defaultCountryCode = "NG",
+      valueClassName,
+      inputSize = "default",
       ...props
     },
     ref
@@ -329,7 +333,7 @@ const PhoneNumberInput = React.forwardRef<HTMLInputElement, PhoneNumberInputProp
                 "hover:bg-neutral-100 dark:border-dark-300 dark:bg-dark-650 dark:hover:bg-dark-600",
                 "focus:outline-none focus:border-dark-150 dark:focus:border-dark-150",
                 "disabled:pointer-events-none disabled:opacity-50",
-                "h-10 shrink-0"
+                inputSize === "sm" ? "h-8 shrink-0" : "h-10 shrink-0"
               )}
               aria-label="Select country code"
             >
@@ -394,7 +398,7 @@ const PhoneNumberInput = React.forwardRef<HTMLInputElement, PhoneNumberInputProp
           onChange={handleNumberChange}
           onBlur={onBlur}
           disabled={disabled}
-          className="rounded-l-none border-l-0"
+          className={cn("rounded-l-none border-l-0", inputSize === "sm" && "h-8", localNumber && valueClassName)}
           {...props}
         />
       </div>

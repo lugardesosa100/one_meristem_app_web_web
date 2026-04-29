@@ -86,9 +86,41 @@ export interface CreateDependentResponse {
   success: boolean;
 }
 
+export interface NextOfKinPayload {
+  email: string;
+  fullName: string;
+  phoneNumber: string;
+  nextOfKins: string;
+  relationship?: string;
+}
+
+export interface NextOfKinData {
+  fullName: string;
+  email: string;
+  phoneNumber: string;
+  relationship: string;
+}
+
+export interface NextOfKinResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: NextOfKinData;
+}
+
 export const userApi = {
   async getProfile(): Promise<UserProfileResponse> {
     const response = await axiosInstance.get<UserProfileResponse>("users/base");
+    return response.data;
+  },
+
+  async getNextOfKin(): Promise<NextOfKinResponse> {
+    const response = await axiosInstance.get<NextOfKinResponse>("users/base/next-of-kin");
+    return response.data;
+  },
+
+  async createNextOfKin(payload: NextOfKinPayload): Promise<NextOfKinResponse> {
+    const response = await axiosInstance.post<NextOfKinResponse>("users/base/next-of-kin", payload);
     return response.data;
   },
 
