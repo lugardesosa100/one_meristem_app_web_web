@@ -1,34 +1,38 @@
-# =====================================================-------
+# =====================================================
 # GitHub Actions Workflow: CI - Pull Request Check to dev_env
-# =====================================================-------
+# One Meristem Admin Web App (Next.js)
+# =====================================================
 
-name: One Meristem Web App CI Dev Env
+name: One Meristem Admin Web App CI Dev Env
 
 on:
   pull_request:
     branches:
       - dev_env
     paths:
-      - 'web-app/**'               # app src  
-      #- 'github/workflows/webapp_ci_test.yml' # CI/CD pipeline file.
-
+      - 'admin-web/**'
+      - '.github/workflows/ci.yml'
 
 env:
-  REPO_NAME: mit-meristem/one_meristem_app_web_web
-  SERVICES_DIR: web-app
+  REPO_NAME: Meristem-Securities-Limited/one_meristem_app_admin
+  SERVICES_DIR: admin-web
 
 jobs:
-  Detect_Changes:
-    name: Detect Changes in Folder 
-    environment: dev
+  # =====================================================
+  # JOB 1: Detect Changes
+  # =====================================================
+  detect_changes:
+    name: Detect Changes in Folder
     runs-on: [self-hosted, linux-runner]
+
     outputs:
-      changed_folders: ${{ steps.detect_change.outputs.changed_folders }}
-      webapp_changed: ${{ steps.detect_change.outputs.webapp_changed }}
+      changed_folders: ${{ steps.check_change.outputs.changed_folders }}
+      adminapp_changed: ${{ steps.check_change.outputs.adminapp_changed }}
+
     steps:
       - name: Checkout Frontend Repo
-        uses: actions/checkout@v4.1.0
-        with: 
+        uses: actions/checkout@v4
+        with:
           fetch-depth: 2
 
       - name: Show Repo Info
@@ -37,8 +41,6 @@ jobs:
           echo "Workspace: $(pwd)"
           ls -la
 
-
-      #Add git log for commit info & Author that pushed the code
       - name: Show Commit Info and Who Pushed
         run: |
           echo "Commit Info:"
@@ -47,78 +49,72 @@ jobs:
           echo "Files Changed:"
           git show --name-only --oneline -1
           echo ""
-          echo "Triggered by GitHub user: ${{ github.actor }}" 
+          echo "Triggered by GitHub user: ${{ github.actor }}"
 
-      - name: Detect Changed Microservices
-        id: detect_change
+      - name: Detect Changed Files
+        id: check_change
         run: |
-
           set -e
 
           echo "DEBUG: Printing current branch and git status..."
           git status
           git rev-parse --abbrev-ref HEAD
-          
+
           echo "DEBUG: Fetching base branch: ${{ github.base_ref }}"
           git fetch origin ${{ github.base_ref }} --depth=1
-          
-           echo "Comparing HEAD with origin/${{ github.base_ref }}"
 
-          echo "===== DEBUG END ====="
+          echo "Comparing HEAD with origin/${{ github.base_ref }}"
 
-          # Files changed between current HEAD (PR commit) and dev_env
           CHANGED_FILES=$(git diff --name-only origin/${{ github.base_ref }} HEAD)
-
           echo "Changed files:"
           echo "$CHANGED_FILES"
 
-          # Detect only web-app changes
-          WEBAPP_CHANGES=$(echo "$CHANGED_FILES" | grep "^web-app/" | sort -u || true)
+          ADMINWEB_CHANGES=$(echo "$CHANGED_FILES" | grep "^admin-web/" | sort -u || true)
 
           echo "=== Changed Areas ==="
-          echo "Web App: ${WEBAPP_CHANGES:-none}"
-          echo ""
+          echo "Admin Web: ${ADMINWEB_CHANGES:-none}"
 
-
-          if [ -z "$WEBAPP_CHANGES" ]; then
-            echo "webapp_changed=false" >> "$GITHUB_OUTPUT"
+          if [ -z "$ADMINWEB_CHANGES" ]; then
+            echo "adminapp_changed=false" >> "$GITHUB_OUTPUT"
             echo "changed_folders=none" >> "$GITHUB_OUTPUT"
           else
-            echo "webapp_changed=true" >> "$GITHUB_OUTPUT"
+            echo "adminapp_changed=true" >> "$GITHUB_OUTPUT"
             {
               echo "changed_folders<<EOF"
-              echo "$WEBAPP_CHANGES"
+              echo "$ADMINWEB_CHANGES"
               echo "EOF"
             } >> "$GITHUB_OUTPUT"
           fi
 
           echo "Detection complete."
-         
 
+  # =====================================================
+  # JOB 2: Test
+  # =====================================================
   test:
     name: Web Application Code Test
     runs-on: [self-hosted, linux-runner]
-    environment: dev
-    needs: Detect_Changes 
-    if: needs.Detect_Changes.outputs.webapp_changed == 'true'
+    needs: detect_changes
+    if: needs.detect_changes.outputs.adminapp_changed == 'true'
+
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4.1.0
+        uses: actions/checkout@v4
 
       - name: Set up Node JS
-        uses: actions/setup-node@v6.1.0
+        uses: actions/setup-node@v4
         with:
           node-version: "22"
 
-      - name: Install dependencies (web-app)
+      - name: Install dependencies
         run: |
-          cd web-app
+          cd admin-web
           npm ci
 
       - name: Run Lint & Tests
         continue-on-error: true
         run: |
-          cd web-app
+          cd admin-web
           echo "Installing dev dependencies for reports..."
           npm install --save-dev eslint-html-reporter jest-html-reporter || true
 
@@ -126,7 +122,7 @@ jobs:
           npx eslint . --format json -o lint-report.json || true
           npx eslint . --format html -o lint-report.html || true
 
-          # TEMPORARY: Skip Tests Until Web Team Creates Test Scripts
+          # TEMPORARY: Skip Tests Until Dev Team Creates Test Scripts
           export SKIP_TESTS=true
 
           if [ "$SKIP_TESTS" = "true" ]; then
@@ -136,27 +132,24 @@ jobs:
           else
             echo "Running tests..."
             npm run test -- --ci --coverage --json --outputFile=test-report.json || true
-            npx jest --ci --coverage --reporters=default --reporters=jest-html-reporter || true
+            npx jest --ci --coverage \
+              --reporters=default \
+              --reporters=jest-html-reporter || true
           fi
 
-          echo "Running dependency vulnerability audit......"
+          echo "Running dependency vulnerability audit..."
           npm audit --json > audit-report.json || true
 
-          echo "Frontend CI test pipeline completed. Uploading Test Reports..."
+          echo "Admin Web CI pipeline completed."
 
       - name: Upload CI Reports
         uses: actions/upload-artifact@v4
         with:
-          name: webapp-ci-reports
-          retention-days: 1
+          name: admin-web-ci-reports
+          retention-days: 3
           path: |
-            web-app/lint-report.json
-            web-app/lint-report.html
-            web-app/test-report.json
-            web-app/test-report.html
-            web-app/audit-report.json
-
-
-          
-  
-         
+            admin-web/lint-report.json
+            admin-web/lint-report.html
+            admin-web/test-report.json
+            admin-web/test-report.html
+            admin-web/audit-report.json
