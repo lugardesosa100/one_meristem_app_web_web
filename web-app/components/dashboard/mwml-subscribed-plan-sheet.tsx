@@ -20,10 +20,10 @@ import { toast } from "sonner";
 import { TransactionHistory } from "@/components/dashboard/wealth/transaction-history";
 import { MwmlRedemptionDialog } from "@/components/dashboard/mwml-redemption-dialog";
 import { TopupDialog } from "@/components/dashboard/topup-dialog";
-import { useInvestmentTransactions, useMoneyMarketFundTopUp, useFixedIncomeFundTopUp, useFundEarnings } from "@/hooks/use-wealth";
+import { useInvestmentTransactions, useFundTransactions, useMoneyMarketFundTopUp, useFixedIncomeFundTopUp, useFundEarnings } from "@/hooks/use-wealth";
 import { useWalletStore } from "@/store";
 import { handleApiError } from "@/lib/axios";
-import type { InvestmentDetailData, InvestmentTransaction } from "@/lib/types/wealth";
+import type { InvestmentDetailData, InvestmentTransaction, FundTransaction } from "@/lib/types/wealth";
 
 /* ── Helpers ── */
 
@@ -32,6 +32,15 @@ function formatMoney(n: number): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
+}
+
+function isMutualFundType(type: string): boolean {
+  const t = type.toLowerCase();
+  return (
+    t.includes("money") || t.includes("mmf") || t.includes("mutual") ||
+    t.includes("equity") ||
+    (t.includes("fixed") && t.includes("income"))
+  );
 }
 
 /** Map API transactions to the shape TransactionHistory expects */
@@ -44,6 +53,26 @@ function mapTransactions(items: InvestmentTransaction[]) {
       date: tx.transactionDate,
       time: "",
       description: tx.transactionDescription,
+      amount: Math.abs(tx.transactionAmount).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+      currency: "₦",
+      status: "Successful" as const,
+      type: isCredit ? ("credit" as const) : ("debit" as const),
+    };
+  });
+}
+
+function mapFundTransactions(items: FundTransaction[]) {
+  return items.map((tx, i) => {
+    const isCredit = (tx.creditQuantity ?? 0) > 0 ||
+      tx.transactionType?.toLowerCase() === "credit";
+    return {
+      id: tx.transactionReference || String(i),
+      date: tx.effectiveDate || tx.balanceDate || "",
+      time: "",
+      description: tx.transactionDescription || tx.accountDescription || "",
       amount: Math.abs(tx.transactionAmount).toLocaleString("en-US", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
@@ -158,12 +187,20 @@ export function MwmlSubscribedPlanSheet({
     ];
   }, [detail, navPerUnit]);
 
-  // Fetch transactions for this placement (dynamic endpoint based on product type)
-  const { data: txnResponse, isLoading: txnLoading } = useInvestmentTransactions(
-    open && detail ? detail.placementId : null,
+  const isMutualFund = isMutualFundType(detail?.type ?? "");
+
+  // Mutual funds use the fund-transactions endpoint; others use the legacy endpoint
+  const { data: fundTxnResponse, isLoading: fundTxnLoading } = useFundTransactions(
+    open && detail && isMutualFund ? detail.placementId : null,
+    customerId,
+  );
+  const { data: legacyTxnResponse, isLoading: legacyTxnLoading } = useInvestmentTransactions(
+    open && detail && !isMutualFund ? detail.placementId : null,
     detail?.type ?? null,
     customerId,
   );
+
+  const txnLoading = isMutualFund ? fundTxnLoading : legacyTxnLoading;
 
   // Fetch fund earnings for products that show interest earnings
   const showInterestEarning = detail?.actions?.showInterestEarning ?? false;
@@ -175,8 +212,11 @@ export function MwmlSubscribedPlanSheet({
   const earningsList = earningsResponse?.data?.earnings ?? [];
 
   const allTransactions = useMemo(
-    () => mapTransactions(txnResponse?.data ?? []),
-    [txnResponse],
+    () =>
+      isMutualFund
+        ? mapFundTransactions(fundTxnResponse?.data ?? [])
+        : mapTransactions(legacyTxnResponse?.data ?? []),
+    [isMutualFund, fundTxnResponse, legacyTxnResponse],
   );
   const visibleTransactions = showAllTxns
     ? allTransactions

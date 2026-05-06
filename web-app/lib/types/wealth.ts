@@ -883,3 +883,57 @@ export interface SavingsSummaryResponse {
   data: SavingsSummaryData;
   metadata: string;
 }
+
+export interface FundTransaction {
+  fundId: string;
+  fundDescription: string;
+  fundCurrency: string;
+  customerId: string;
+  customerName: string;
+  fundAccountId: string;
+  accountDescription: string;
+  transactionType: string;
+  transactionReference: string;
+  transactionDescription: string;
+  balanceDate: string;
+  effectiveDate: string;
+  transactionQuantity: number;
+  creditQuantity: number;
+  debitQuantity: number;
+  transactionPrice: number;
+  transactionAmount: number;
+  isTransferYesNo: string;
+  registrarAccountId: string;
+}
+
+export interface FundTransactionsResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: FundTransaction[];
+  metadata: string;
+}
+
+export interface TodaysRateItem {
+  fundId: string;
+  name: string;
+  productId: string;
+  riskLevel: string;
+  effectiveYield: number;
+  grossYield: number;
+  bid: number;
+  offer: number;
+  minimumUnits: number;
+  minimumInvestment: number;
+  returnsType: string;
+  investmentDenomination: string;
+  isSubscribed: boolean;
+}
+
+export interface TodaysRatesResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: TodaysRateItem[];
+  metadata: string;
+}

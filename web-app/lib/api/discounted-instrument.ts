@@ -1,4 +1,5 @@
 import { axiosInstance } from "../axios";
+import { useAuthStore } from "@/store";
 import type {
   DiscountedProductsResponse,
   DiscountedPreviewPayload,
@@ -8,6 +9,13 @@ import type {
 } from "../types/wealth";
 
 const WEALTH_BASE_URL = process.env.NEXT_PUBLIC_WEALTH_API_BASE_URL;
+
+function resolveCustomerHeaders() {
+  const middlewareCustomerId = useAuthStore.getState().user?.middlewareCustomerId;
+  return {
+    ...(middlewareCustomerId && { "X-MERISTEM-CUSTOMER-ID": middlewareCustomerId }),
+  };
+}
 
 /**
  * Supported discounted-instrument API prefixes.
@@ -33,7 +41,7 @@ function buildApi(prefix: DiscountedPrefix) {
       const response = await axiosInstance.post<DiscountedPreviewResponse>(
         `${prefix}/preview`,
         payload,
-        { baseURL: WEALTH_BASE_URL },
+        { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders() },
       );
       return response.data;
     },
@@ -45,7 +53,7 @@ function buildApi(prefix: DiscountedPrefix) {
       const response = await axiosInstance.post<DiscountedPurchaseResponse>(
         `${prefix}/purchase`,
         payload,
-        { baseURL: WEALTH_BASE_URL },
+        { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders() },
       );
       return response.data;
     },

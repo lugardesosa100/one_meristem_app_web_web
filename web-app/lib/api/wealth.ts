@@ -51,6 +51,8 @@ import type {
   SavingsWithdrawPayload,
   SavingsWithdrawResponse,
   SavingsSummaryResponse,
+  TodaysRatesResponse,
+  FundTransactionsResponse,
 } from "../types/wealth";
 
 const WEALTH_BASE_URL = process.env.NEXT_PUBLIC_WEALTH_API_BASE_URL;
@@ -72,6 +74,14 @@ export const wealthApi = {
   async getPortfolioSummary(options?: CustomerHeaderOptions): Promise<PortfolioSummaryResponse> {
     const response = await axiosInstance.get<PortfolioSummaryResponse>(
       "portfolio/summary",
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
+    );
+    return response.data;
+  },
+
+  async getTodaysRates(options?: CustomerHeaderOptions): Promise<TodaysRatesResponse> {
+    const response = await axiosInstance.get<TodaysRatesResponse>(
+      "investments/fund/rates",
       { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
@@ -301,6 +311,14 @@ export const wealthApi = {
         baseURL: WEALTH_BASE_URL,
         headers: resolveCustomerHeaders(options),
       },
+    );
+    return response.data;
+  },
+
+  async getFundTransactions(fundAccountId: string, options?: CustomerHeaderOptions): Promise<FundTransactionsResponse> {
+    const response = await axiosInstance.get<FundTransactionsResponse>(
+      `investments/fund-transactions/${encodeURIComponent(fundAccountId)}`,
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
   },
