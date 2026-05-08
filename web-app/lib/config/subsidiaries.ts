@@ -1,5 +1,6 @@
 import {
   ShieldCheck,
+  FileText,
 } from "lucide-react";
 import { SubsidiaryConfig, SubsidiaryId } from "@/lib/types/subsidiary";
 import {
@@ -203,6 +204,67 @@ export const SUBSIDIARY_CONFIGS: Record<SubsidiaryId, SubsidiaryConfig> = {
       { id: "settings", label: "Settings", href: "/trustees/settings", icon: SettingsIcon },
     ],
   },
+  mrpsl: {
+    id: "mrpsl",
+    name: "Meristem Registrars & Probate",
+    shortName: "MRPSL",
+    description: "Registrars, probate, and share transmission services",
+    colors: {
+      primary: "#FBB255",
+      primaryDark: "#e89f3f",
+      generalColor: {
+        green: {
+          50: "#eaf8f2",
+          100: "#dff4eb",
+          200: "#bce8d6",
+          300: "#24a46e",
+          400: "#15803D",
+          500: "#1e895c",
+          600: "#186d49",
+          700: "#125237",
+          800: "#00643C",
+        },
+        grey: {
+          50: "#f9f9f9",
+          100: "#f0f0f0",
+          200: "#d9d9d9",
+          300: "#b3b3b3",
+          400: "#8c8c8c",
+          500: "#666666",
+          600: "#19191B",
+          700: "#1a1a1a",
+          800: "#0d0d0d",
+        },
+      },
+      accent: "#FFF6E6",
+      accentDark: "#7a5420",
+      50: "#FFF6E6",
+      100: "#FEE9C4",
+      200: "#FDD89A",
+      300: "#FCC26A",
+      400: "#FBB255",
+      500: "#e89f3f",
+      600: "#c47c18",
+      700: "#9a5f0e",
+      800: "#724308",
+      background: "#ffffff",
+      backgroundDark: "#0F0E13",
+    },
+    navigationItems: [
+      { id: "home", label: "Dashboard", href: "/mrpsl", icon: DashboardIcon, inactiveIcon: HomeIconInactive },
+      { id: "wallet", label: "Wallet", href: "/mrpsl/wallet", icon: WalletIcon, inactiveIcon: WalletIconInactive },
+      { id: "invoices", label: "Invoices", href: "/mrpsl/invoices", icon: FileText },
+      {
+        id: "subsidiaries",
+        label: "Subsidiaries",
+        href: "/mrpsl/subsidiaries",
+        icon: SubsidiaryIcon,
+        inactiveIcon: SubsidiaryIconInactive,
+      },
+      { id: "learn", label: "Learn", href: "/mrpsl/learn", icon: LearnIcon },
+      { id: "settings", label: "Settings", href: "/mrpsl/settings", icon: SettingsIcon },
+    ],
+  },
 };
 
 export function getSubsidiaryConfig(id: SubsidiaryId): SubsidiaryConfig {
@@ -213,5 +275,6 @@ export function getSubsidiaryFromPath(pathname: string): SubsidiaryId | null {
   if (pathname.startsWith("/msbl")) return "msbl";
   if (pathname.startsWith("/mwml")) return "mwml";
   if (pathname.startsWith("/trustees")) return "trustees";
+  if (pathname.startsWith("/mrpsl")) return "mrpsl";
   return null;
 }

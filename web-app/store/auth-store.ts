@@ -4,9 +4,7 @@ import { persist } from "zustand/middleware";
 export interface UserInstrument {
   id: number;
   name: string;
-  accessed: boolean;
   code: string;
-  dataSharingAllowed: boolean;
 }
 
 export interface UserOption {

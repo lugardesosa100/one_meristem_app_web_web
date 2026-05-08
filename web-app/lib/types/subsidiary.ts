@@ -1,7 +1,7 @@
 import { LucideIcon } from "lucide-react";
 import { ComponentType } from "react";
 
-export type SubsidiaryId = "msbl" | "mwml" | "trustees";
+export type SubsidiaryId = "msbl" | "mwml" | "trustees" | "mrpsl";
 
 export type NavIcon = LucideIcon | ComponentType<{ size?: number; color?: string; className?: string }>;
 

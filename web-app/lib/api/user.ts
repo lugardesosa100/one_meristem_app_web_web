@@ -72,6 +72,21 @@ export interface UserProfileResponse {
   data: UserProfileData;
 }
 
+export interface AllInstrument {
+  id: number;
+  name: string;
+  code: string;
+}
+
+export interface AllInstrumentsResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    userInstrumentResponses: AllInstrument[];
+  };
+}
+
 export interface CreateDependentPayload {
   firstName: string;
   lastName: string;
@@ -111,6 +126,11 @@ export interface NextOfKinResponse {
 export const userApi = {
   async getProfile(): Promise<UserProfileResponse> {
     const response = await axiosInstance.get<UserProfileResponse>("users/base");
+    return response.data;
+  },
+
+  async getAllInstruments(): Promise<AllInstrumentsResponse> {
+    const response = await axiosInstance.get<AllInstrumentsResponse>("users/base/all-instruments");
     return response.data;
   },
 

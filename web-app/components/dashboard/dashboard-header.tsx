@@ -188,12 +188,14 @@ const emptyThemeSubscribe = () => () => {};
 function getDependentsPath(pathname: string | null) {
   if (pathname?.startsWith("/msbl")) return "/msbl/dependents";
   if (pathname?.startsWith("/trustees")) return "/trustees/dependents";
+  if (pathname?.startsWith("/mrpsl")) return "/mrpsl/dependents";
   return "/mwml/dependents";
 }
 
 function getProfilePath(pathname: string | null) {
   if (pathname?.startsWith("/msbl")) return "/msbl/profile";
   if (pathname?.startsWith("/trustees")) return "/trustees/profile";
+  if (pathname?.startsWith("/mrpsl")) return "/mrpsl/profile";
   return "/mwml/profile";
 }
 

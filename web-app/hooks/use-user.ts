@@ -1,6 +1,7 @@
 import {
   userApi,
   UserProfileResponse,
+  AllInstrumentsResponse,
   CreateDependentPayload,
   CreateDependentResponse,
   NextOfKinPayload,
@@ -69,6 +70,21 @@ export const useUser = (): {
     error: error ? handleApiError(error) : null,
     refetch,
   };
+};
+
+export const ALL_INSTRUMENTS_QUERY_KEY = ["user", "all-instruments"] as const;
+
+export const useAllInstruments = () => {
+  const { isAuthenticated } = useAuthStore();
+
+  return useQuery<AllInstrumentsResponse, ApiError>({
+    queryKey: ALL_INSTRUMENTS_QUERY_KEY,
+    queryFn: userApi.getAllInstruments,
+    enabled: isAuthenticated,
+    staleTime: 30 * 60 * 1000,
+    gcTime: 60 * 60 * 1000,
+    retry: 1,
+  });
 };
 
 export const NEXT_OF_KIN_QUERY_KEY = ["user", "next-of-kin"] as const;
