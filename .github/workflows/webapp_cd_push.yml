@@ -450,6 +450,7 @@ jobs:
               --build-arg NEXT_PUBLIC_SMILE_ID_POLICY_URL=\$NEXT_PUBLIC_SMILE_ID_POLICY_URL \
               --build-arg NEXT_PUBLIC_ENABLE_ONESIGNAL_DEV=\$NEXT_PUBLIC_ENABLE_ONESIGNAL_DEV \
               --build-arg NEXT_PUBLIC_SMILE_ID_PARTNER_ID=\$NEXT_PUBLIC_SMILE_ID_PARTNER_ID \
+              --build-arg NEXT_PUBLIC_SMILE_ID_ENVIRONMENT=\$NEXT_PUBLIC_SMILE_ID_ENVIRONMENT \
               --load \
               -t web-app:latest \
               -f web-app/Dockerfile \
