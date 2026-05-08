@@ -6,6 +6,8 @@ import { PieChartIcon } from "@/components/svgs/pie-chart-icon";
 
 interface RateItem {
   id: string;
+  fundId?: string;
+  isSubscribed?: boolean;
   fundName: string;
   price: string;
   currency: string;
@@ -16,6 +18,7 @@ interface RateItem {
 
 interface TodaysRatesSliderProps {
   rates: RateItem[];
+  onRateClick?: (rate: RateItem) => void;
   autoScrollInterval?: number;
   className?: string;
 }
@@ -35,6 +38,7 @@ function getRiskColor(level: string) {
 
 export function TodaysRatesSlider({
   rates,
+  onRateClick,
   autoScrollInterval = 4000,
   className = "",
 }: TodaysRatesSliderProps) {
@@ -96,7 +100,10 @@ export function TodaysRatesSlider({
       </div>
 
       {/* Bordered card content */}
-      <div className="overflow-hidden rounded-xl bg-neutral-100 dark:border-dark-300 dark:bg-dark-750">
+      <div
+        className={`overflow-hidden rounded-xl bg-neutral-100 dark:border-dark-300 dark:bg-dark-750 ${onRateClick ? "cursor-pointer transition-opacity hover:opacity-80" : ""}`}
+        onClick={() => onRateClick?.(currentRate)}
+      >
         <div className="relative overflow-hidden px-3.5 pt-3 pb-2">
         <AnimatePresence mode="wait">
           <motion.div
@@ -136,7 +143,7 @@ export function TodaysRatesSlider({
               <div className="h-4 w-px shrink-0 bg-meristem-grey-200 dark:bg-dark-300" />
               <div className="flex shrink-0 items-center gap-1">
                 <span className="text-xs text-meristem-grey-400 dark:text-dark-200">
-                  Rate:
+                 {currentRate.fundName === "Money Market Fund" ? "Rate:" : "Offer:"} 
                 </span>
                 <span className="text-sm font-normal text-meristem-grey-650 dark:text-white">
                   {currentRate.rate}

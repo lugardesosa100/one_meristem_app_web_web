@@ -683,6 +683,11 @@ export function MwmlProductInvestDialog({
             navPerUnit={invest.navPerUnit}
             walletBalance={availableBalance}
             tenorOptions={productType === InvestmentProductTypeEnum.MUTUAL_FUND ? undefined : plan?.settings?.daysArray}
+            showReinvestOptions={
+              productType === InvestmentProductTypeEnum.MUTUAL_FUND ||
+              productType === InvestmentProductTypeEnum.EQUITY_MARKET_FUND ||
+              productType === InvestmentProductTypeEnum.FIXED_INCOME_FUND
+            }
             onBack={() => setFlowStep("overview")}
             onContinue={handleAmountContinue}
           />

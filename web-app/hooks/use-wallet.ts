@@ -27,8 +27,8 @@ export const useWalletBalance = (customerId?: string) => {
   });
 
   useEffect(() => {
-    if (query.data?.data?.length) {
-      const wallet = query.data.data[0];
+    if (query.data?.data) {
+      const wallet = query.data.data;
       setWalletData({
         walletId: wallet.walletId,
         symplusAccountNo: wallet.symplusAccountNo,

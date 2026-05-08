@@ -50,7 +50,6 @@ function SmileIDComponentInner({
 }: SmileIDComponentProps) {
   const [isLoading, setIsLoading] = useState(false);
 
-  // Try to load script on mount
   React.useEffect(() => {
     const loadScript = () => {
       if (typeof window.SmileIdentity === "function") {
@@ -99,7 +98,6 @@ function SmileIDComponentInner({
     setIsLoading(true);
 
     try {
-      // Double-check script is available
       if (typeof window.SmileIdentity !== "function") {
         console.error("SmileIdentity not available on window");
         throw new Error("Verification service not loaded. Please refresh the page.");
@@ -117,20 +115,7 @@ function SmileIDComponentInner({
       }
 
       const { token, jobId, userId } = response.data;
-      
-      console.log("SmileID token received, calling SmileIdentity", {
-        token,
-        jobId,
-        userId,
-        bvn,
-        product: "biometric_kyc",
-        environment: process.env.NEXT_PUBLIC_SMILE_ID_ENVIRONMENT,
-        partnerId: process.env.NEXT_PUBLIC_SMILE_ID_PARTNER_ID,
-        logoUrl: process.env.NEXT_PUBLIC_SMILE_ID_LOGO_URL,
-        policyUrl: process.env.NEXT_PUBLIC_SMILE_ID_POLICY_URL,
-      });
 
-      // Timeout fallback in case SmileIdentity modal doesn't open/close
       const timeoutId = setTimeout(() => {
         setIsLoading(false);
         toast.error("Verification session timed out. Please try again.");

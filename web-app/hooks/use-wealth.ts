@@ -61,6 +61,8 @@ import type {
   SavingsWithdrawPayload,
   SavingsWithdrawResponse,
   SavingsSummaryResponse,
+  TodaysRatesResponse,
+  FundTransactionsResponse,
 } from "@/lib/types/wealth";
 import type { ApiError } from "@/lib/axios";
 
@@ -79,6 +81,7 @@ export const PLAN_DETAILS_KEY = ["wealth", "plan-details"] as const;
 export const MY_INVESTMENTS_KEY = ["wealth", "my-investments"] as const;
 export const PORTFOLIO_SUMMARY_KEY = ["wealth", "portfolio-summary"] as const;
 export const PORTFOLIO_RECENT_ACTIVITY_KEY = ["wealth", "portfolio-recent-activity"] as const;
+export const TODAYS_RATES_KEY = ["wealth", "todays-rates"] as const;
 
 export const usePortfolioSummary = () => {
   const { isAuthenticated } = useAuthStore();
@@ -89,6 +92,19 @@ export const usePortfolioSummary = () => {
     enabled: isAuthenticated,
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
+    retry: 2,
+  });
+};
+
+export const useTodaysRates = () => {
+  const { isAuthenticated } = useAuthStore();
+
+  return useQuery<TodaysRatesResponse, ApiError>({
+    queryKey: TODAYS_RATES_KEY,
+    queryFn: () => wealthApi.getTodaysRates(),
+    enabled: isAuthenticated,
+    staleTime: 10 * 60 * 1000,
+    gcTime: 20 * 60 * 1000,
     retry: 2,
   });
 };
@@ -372,6 +388,25 @@ export const useInvestmentTransactions = (
     queryFn: () =>
       wealthApi.getInvestmentTransactions(placementId!, productType!, customerId ? { customerId } : undefined),
     enabled: isAuthenticated && !!placementId && !!productType,
+    staleTime: 1 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
+    retry: 2,
+  });
+};
+
+export const FUND_TRANSACTIONS_KEY = ["wealth", "fund-transactions"] as const;
+
+export const useFundTransactions = (
+  fundAccountId: string | null,
+  customerId?: string | null,
+) => {
+  const { isAuthenticated } = useAuthStore();
+
+  return useQuery<FundTransactionsResponse, ApiError>({
+    queryKey: [...FUND_TRANSACTIONS_KEY, fundAccountId, customerId],
+    queryFn: () =>
+      wealthApi.getFundTransactions(fundAccountId!, customerId ? { customerId } : undefined),
+    enabled: isAuthenticated && !!fundAccountId,
     staleTime: 1 * 60 * 1000,
     gcTime: 5 * 60 * 1000,
     retry: 2,

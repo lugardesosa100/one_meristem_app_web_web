@@ -15,39 +15,30 @@ import { MwmlAutoInvestDialog } from "@/components/dashboard/mwml-auto-invest-di
 import { OnboardingBanner } from "@/components/dashboard/onboarding-banner";
 import { InvestmentStyleBanner } from "@/components/dashboard/investment-style-banner";
 import { BannersLayout, BannerItem } from "@/components/dashboard/banners-layout";
-import { useMyInvestments, useInvestmentDetail, usePortfolioSummary, useRecentPortfolioActivity, useRiskAppetite } from "@/hooks/use-wealth";
+import { useMyInvestments, useInvestmentDetail, usePortfolioSummary, useRecentPortfolioActivity, useRiskAppetite, useTodaysRates } from "@/hooks/use-wealth";
 import { formatNumber } from "@/lib/utils";
 import type { WealthChartDataByPeriod } from "@/components/dashboard/wealth/wealth-portfolio-card";
 
-const todaysRates = [
-  {
-    id: "1",
-    fundName: "Equity Market Fund",
-    price: "120.07",
-    currency: "₦",
-    tenor: "30 Days",
-    rate: "15.03%",
-    riskLevel: "Medium" as const,
-  },
-  {
-    id: "2",
-    fundName: "Money Market Fund",
-    price: "98.50",
-    currency: "₦",
-    tenor: "90 Days",
-    rate: "12.50%",
-    riskLevel: "Low" as const,
-  },
-  {
-    id: "3",
-    fundName: "Bond Fund",
-    price: "145.20",
-    currency: "₦",
-    tenor: "180 Days",
-    rate: "14.80%",
-    riskLevel: "High" as const,
-  },
-];
+type RiskLevel = "Low" | "Medium" | "High";
+enum FundType {
+  MoneyMarket = "Money Market Fund",
+  FixedIncome = "Fixed Income Fund",
+  EquityMarket = "Equity Market Fund",
+  DollarMutual = "Meristem Dollar Mutual Fund",
+
+} 
+
+function normalizeRiskLevel(raw: string): RiskLevel {
+  const lower = raw?.toLowerCase();
+  if (lower === "low") return "Low";
+  if (lower === "high") return "High";
+  return "Medium";
+}
+
+function formatYield(value: number): string {
+  const pct = value > 1 ? value : value * 100;
+  return `${pct.toFixed(2)}%`;
+}
 
 export function MWMLHomeContent() {
   const router = useRouter();
@@ -62,6 +53,7 @@ export function MWMLHomeContent() {
   const { data: portfolioResponse } = usePortfolioSummary();
   const { data: activityResponse } = useRecentPortfolioActivity();
   const { data: riskAppetiteResponse } = useRiskAppetite();
+  const { data: todaysRatesResponse } = useTodaysRates();
   const myInvestments = investmentsResponse?.data ?? [];
   const hasRiskProfile = !!riskAppetiteResponse?.data;
 
@@ -85,6 +77,21 @@ export function MWMLHomeContent() {
     if (!raw) return {};
     return raw as WealthChartDataByPeriod;
   }, [portfolioResponse]);
+
+  const todaysRates = useMemo(() => {
+    const items = todaysRatesResponse?.data ?? [];
+    return items.map((item, index) => ({
+      id: String(index + 1),
+      fundId: item.fundId,
+      isSubscribed: item.isSubscribed,
+      fundName: item.name,
+      price: item.offer > 0 ? item.offer.toFixed(2) : "-",
+      currency: "₦",
+      tenor: "-",
+      rate: formatYield(item.name === FundType.MoneyMarket ? item.effectiveYield : item.offer),
+      riskLevel: normalizeRiskLevel(item.riskLevel),
+    }));
+  }, [todaysRatesResponse]);
 
   const transactionHistory = useMemo(() => {
     const items = activityResponse?.data ?? [];
@@ -124,6 +131,20 @@ export function MWMLHomeContent() {
     setDetailSheetOpen(true);
   };
 
+  const handleRateClick = (rate: { fundId?: string; fundName: string }) => {
+    const rateName = rate.fundName.toLowerCase();
+    const activeInvestment = myInvestments.find((inv) => {
+      if (rate.fundId && inv.fundId && inv.fundId === rate.fundId) return true;
+      const invName = (inv.productDescription ?? inv.name ?? "").toLowerCase();
+      return invName.includes(rateName) || rateName.includes(invName);
+    });
+    if (activeInvestment) {
+      handleInvestmentClick(activeInvestment.placementId);
+    } else {
+      router.push("/mwml/invest");
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Banners */}
@@ -159,7 +180,7 @@ export function MWMLHomeContent() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.15 }}
           >
-            <TodaysRatesSlider rates={todaysRates} />
+            <TodaysRatesSlider rates={todaysRates} onRateClick={handleRateClick} />
           </motion.div>
 
           <motion.div

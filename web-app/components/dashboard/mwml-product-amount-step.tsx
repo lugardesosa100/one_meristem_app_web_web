@@ -38,6 +38,8 @@ export interface MwmlProductAmountStepProps {
   currencySymbol?: string;
   /** Available tenor options in days; if provided, shows a tenor selector */
   tenorOptions?: number[];
+  /** Show the reinvest dividend toggle and reinvestment percentage controls */
+  showReinvestOptions?: boolean;
   onContinue: (amount: number, reinvestmentPercent: number, reinvestEnabled: boolean, tenorDays?: number) => void;
 }
 
@@ -49,6 +51,7 @@ export function MwmlProductAmountStep({
   walletBalance,
   currencySymbol = "₦",
   tenorOptions,
+  showReinvestOptions = false,
   onContinue,
 }: MwmlProductAmountStepProps) {
   const [amountDigits, setAmountDigits] = useState("");
@@ -235,7 +238,7 @@ export function MwmlProductAmountStep({
         </div>
       ) : null}
 
-      <div className="mt-10">
+      {showReinvestOptions && <div className="mt-10">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <span className="font-sans text-sm font-normal text-meristem-grey-425 dark:text-dark-100">
@@ -360,7 +363,7 @@ export function MwmlProductAmountStep({
         </div>
         </>
         )}
-      </div>
+      </div>}
 
       <button
         type="button"

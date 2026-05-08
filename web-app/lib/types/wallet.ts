@@ -18,7 +18,7 @@ export interface WalletBalanceResponse {
   timestamp: string;
   status: string;
   message: string;
-  data: WalletBalance[];
+  data: WalletBalance;
   metadata: unknown | null;
 }
 

@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState, type ChangeEvent } from "react";
 import Image from "next/image";
-import { ArrowLeft, Info, Loader2, Minus, Plus, X } from "lucide-react";
+import { ArrowLeft, Loader2, X } from "lucide-react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 import {
@@ -11,11 +11,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+  SideDialog,
+  SideDialogContent,
+} from "@/components/ui/side-dialog";
 import { cn } from "@/lib/utils";
 import { useWalletStore } from "@/store";
 import { useDiscountedPreview, useDiscountedPurchase } from "@/hooks/use-wealth";
@@ -30,8 +28,6 @@ import type {
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                            */
 /* ------------------------------------------------------------------ */
-
-const REINVEST_PRESETS = [10, 25, 50, 100] as const;
 
 function formatMoney(n: number) {
   return n.toLocaleString("en-US", {
@@ -51,10 +47,6 @@ function digitsOnly(s: string): string {
   return s.replace(/\D/g, "");
 }
 
-function clampPct(n: number): number {
-  return Math.min(100, Math.max(0, n));
-}
-
 function formatDate(dateStr: string): string {
   if (!dateStr) return "—";
   const d = new Date(dateStr);
@@ -69,18 +61,35 @@ function formatDate(dateStr: string): string {
 const PREVIEW_ROW_LABELS: Record<string, string> = {
   matures: "Matures",
   tenor: "Tenor",
+  tenorDays: "Tenor (Days)",
   maturity: "Maturity Date",
+  maturityDate: "Maturity Date",
   rate: "Rate",
   netInterest: "Net Interest",
   grossInterest: "Gross Interest",
+  interestAmount: "Interest Amount",
   reInvestmentPercentage: "Reinvestment %",
   settlement: "Settlement",
   discountRate: "Discount Rate",
   amount: "Amount",
+  costAmount: "Cost Amount",
   faceValue: "Face Value",
   consideration: "Consideration",
   totalConsideration: "Total Consideration",
+  commissionAmount: "Commission Amount",
+  commissionTaxAmount: "Commission Tax",
+  custodyFeeAmount: "Custody Fee",
+  custodyFeeTaxAmount: "Custody Fee Tax",
+  managementFeeAmount: "Management Fee",
+  managementFeeTaxAmount: "Management Fee Tax",
 };
+
+function camelToLabel(key: string): string {
+  return key
+    .replace(/([A-Z])/g, " $1")
+    .replace(/^./, (c) => c.toUpperCase())
+    .trim();
+}
 
 /* ------------------------------------------------------------------ */
 /*  Props                                                              */
@@ -107,8 +116,6 @@ export function DiscountedInvestDialog({
 
   const [flowStep, setFlowStep] = useState<"amount" | "summary" | "preview" | "success">("amount");
   const [amountDigits, setAmountDigits] = useState("");
-  const [reinvestEnabled, setReinvestEnabled] = useState(true);
-  const [pctInput, setPctInput] = useState("100");
   const [previewData, setPreviewData] = useState<DiscountedPreviewData | null>(null);
 
   const { mutate: previewDiscounted, isPending: isPreviewing } = useDiscountedPreview(prefix);
@@ -135,12 +142,6 @@ export function DiscountedInvestDialog({
     [availableBalance],
   );
 
-  const reinvestPct = useMemo(() => {
-    const n = parseInt(pctInput, 10);
-    if (pctInput.trim() === "" || !Number.isFinite(n)) return 0;
-    return clampPct(n);
-  }, [pctInput]);
-
   const onAmountChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
     const d = digitsOnly(e.target.value);
     if (d === "") {
@@ -148,26 +149,6 @@ export function DiscountedInvestDialog({
       return;
     }
     setAmountDigits(String(parseInt(d, 10)));
-  }, []);
-
-  const onPctChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-    const v = digitsOnly(e.target.value).slice(0, 3);
-    setPctInput(v);
-  }, []);
-
-  const onPctBlur = useCallback(() => {
-    setPctInput((s) => {
-      if (s.trim() === "") return "0";
-      return String(clampPct(parseInt(s, 10) || 0));
-    });
-  }, []);
-
-  const bumpReinvest = useCallback((delta: number) => {
-    setPctInput((s) => String(clampPct((parseInt(s, 10) || 0) + delta)));
-  }, []);
-
-  const setPresetPct = useCallback((pct: number) => {
-    setPctInput(String(pct));
   }, []);
 
   const canContinue =
@@ -181,8 +162,6 @@ export function DiscountedInvestDialog({
           setFlowStep("amount");
           setAmountDigits("");
           setPreviewData(null);
-          setReinvestEnabled(true);
-          setPctInput("100");
         }, 300);
       }
       onOpenChange(v);
@@ -263,7 +242,7 @@ export function DiscountedInvestDialog({
     return (Object.entries(previewData) as [string, string | number][])
       .filter(([, v]) => v != null && v !== "")
       .map(([key, value]) => ({
-        label: PREVIEW_ROW_LABELS[key] ?? key,
+        label: PREVIEW_ROW_LABELS[key] ?? camelToLabel(key),
         value: String(value),
       }));
   }, [previewData]);
@@ -276,66 +255,62 @@ export function DiscountedInvestDialog({
     ].filter((r) => r.value && r.value !== "—");
   }, [product]);
 
+  const inSheet = flowStep === "summary" || flowStep === "preview" || flowStep === "success";
+
   return (
-    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
-      <DialogContent
-        showCloseButton={false}
-        className={cn(
-          "flex! flex-col! gap-0 border-meristem-grey-150 bg-white p-0 shadow-xl sm:rounded-3xl",
-          "dark:border-dark-500 dark:bg-dark-800",
-          "h-fit max-h-[calc(100dvh-32px)] w-[min(558px,calc(100vw-32px))] max-w-[min(558px,calc(100vw-32px))] overflow-hidden sm:max-w-[min(558px,calc(100vw-32px))]",
-          "translate-x-[-50%] translate-y-[-50%] data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
-        )}
-        aria-describedby={undefined}
-      >
-        {flowStep === "amount" && (
+    <>
+      <Dialog open={open && !inSheet} onOpenChange={handleDialogOpenChange}>
+        <DialogContent
+          showCloseButton={false}
+          className={cn(
+            "flex! flex-col! gap-0 border-meristem-grey-150 bg-white p-0 shadow-xl sm:rounded-3xl",
+            "dark:border-dark-500 dark:bg-dark-800",
+            "h-fit max-h-[calc(100dvh-32px)] w-[min(558px,calc(100vw-32px))] max-w-[min(558px,calc(100vw-32px))] overflow-hidden sm:max-w-[min(558px,calc(100vw-32px))]",
+            "translate-x-[-50%] translate-y-[-50%] data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+          )}
+          aria-describedby={undefined}
+        >
           <AmountPhase
             walletDisplay={walletDisplay}
             displayAmount={displayAmount}
             amountPlaceholder={amountPlaceholder}
             onAmountChange={onAmountChange}
             rateInfoRows={rateInfoRows}
-            reinvestEnabled={reinvestEnabled}
-            setReinvestEnabled={setReinvestEnabled}
-            pctInput={pctInput}
-            reinvestPct={reinvestPct}
-            onPctChange={onPctChange}
-            onPctBlur={onPctBlur}
-            bumpReinvest={bumpReinvest}
-            setPresetPct={setPresetPct}
             canContinue={canContinue}
             onBack={() => handleDialogOpenChange(false)}
             onContinue={handleAmountContinue}
           />
-        )}
+        </DialogContent>
+      </Dialog>
 
-        {flowStep === "summary" && (
-          <SummaryPhase
-            productTitle={productTitle}
-            rows={summaryRows}
-            isPreviewing={isPreviewing}
-            onClose={() => handleDialogOpenChange(false)}
-            onContinue={handleSummaryContinue}
-          />
-        )}
-
-        {flowStep === "preview" && (
-          <PreviewPhase
-            rows={previewRows}
-            isPurchasing={isPurchasing}
-            onClose={() => handleDialogOpenChange(false)}
-            onContinue={handlePreviewContinue}
-          />
-        )}
-
-        {flowStep === "success" && (
-          <SuccessPhase
-            amount={amountNumber}
-            onOkay={handleSuccessOkay}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
+      <SideDialog open={open && inSheet} onOpenChange={(v) => { if (!v) handleDialogOpenChange(false); }}>
+        <SideDialogContent>
+          {flowStep === "summary" && (
+            <SummaryPhase
+              productTitle={productTitle}
+              rows={summaryRows}
+              isPreviewing={isPreviewing}
+              onClose={() => handleDialogOpenChange(false)}
+              onContinue={handleSummaryContinue}
+            />
+          )}
+          {flowStep === "preview" && (
+            <PreviewPhase
+              rows={previewRows}
+              isPurchasing={isPurchasing}
+              onClose={() => handleDialogOpenChange(false)}
+              onContinue={handlePreviewContinue}
+            />
+          )}
+          {flowStep === "success" && (
+            <SuccessPhase
+              amount={amountNumber}
+              onOkay={handleSuccessOkay}
+            />
+          )}
+        </SideDialogContent>
+      </SideDialog>
+    </>
   );
 }
 
@@ -349,14 +324,6 @@ function AmountPhase({
   amountPlaceholder,
   onAmountChange,
   rateInfoRows,
-  reinvestEnabled,
-  setReinvestEnabled,
-  pctInput,
-  reinvestPct,
-  onPctChange,
-  onPctBlur,
-  bumpReinvest,
-  setPresetPct,
   canContinue,
   onBack,
   onContinue,
@@ -366,14 +333,6 @@ function AmountPhase({
   amountPlaceholder: string;
   onAmountChange: (e: ChangeEvent<HTMLInputElement>) => void;
   rateInfoRows: { label: string; value: string }[];
-  reinvestEnabled: boolean;
-  setReinvestEnabled: (v: boolean) => void;
-  pctInput: string;
-  reinvestPct: number;
-  onPctChange: (e: ChangeEvent<HTMLInputElement>) => void;
-  onPctBlur: () => void;
-  bumpReinvest: (delta: number) => void;
-  setPresetPct: (pct: number) => void;
   canContinue: boolean;
   onBack: () => void;
   onContinue: () => void;
@@ -466,123 +425,6 @@ function AmountPhase({
           ))}
         </div>
       )}
-
-      {/* Reinvest dividend */}
-      <div className="mt-10">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
-            <span className="font-sans text-sm font-normal text-meristem-grey-425 dark:text-dark-100">
-              Reinvest Dividend
-            </span>
-            <TooltipProvider delayDuration={200}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    className="inline-flex items-center justify-center outline-none"
-                    aria-label="What is reinvest dividend?"
-                  >
-                    <Info className="size-4 text-meristem-grey-350 dark:text-dark-300" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="top" className="max-w-[260px] text-xs">
-                  Automatically reinvest your returns at maturity.
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={reinvestEnabled}
-            onClick={() => setReinvestEnabled(!reinvestEnabled)}
-            className={cn(
-              "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors",
-              reinvestEnabled
-                ? "bg-[var(--color-mwml-purple-900)]"
-                : "bg-meristem-grey-200 dark:bg-dark-500",
-            )}
-          >
-            <span
-              className={cn(
-                "pointer-events-none inline-block size-5 rounded-full bg-white shadow-sm transition-transform",
-                reinvestEnabled ? "translate-x-[22px]" : "translate-x-[2px]",
-              )}
-            />
-          </button>
-        </div>
-
-        {reinvestEnabled && (
-          <>
-            <p className="mt-4 font-sans text-sm font-normal text-meristem-grey-425 dark:text-dark-200">
-              Reinvestment Percentage
-            </p>
-            <div className="mt-4 flex items-center justify-between md:justify-center md:gap-6">
-              <button
-                type="button"
-                onClick={() => bumpReinvest(-1)}
-                disabled={reinvestPct <= 0}
-                className={cn(
-                  "flex size-10 shrink-0 items-center justify-center rounded-full bg-[#F4EEF6] transition-opacity hover:opacity-90 md:size-12",
-                  "disabled:pointer-events-none disabled:opacity-40",
-                  "dark:bg-dark-600 dark:hover:opacity-95",
-                )}
-                aria-label="Decrease"
-              >
-                <Minus className="size-4 text-meristem-grey-275 md:size-5 dark:text-meristem-grey-400" strokeWidth={1.5} />
-              </button>
-              <div className="flex items-center justify-center gap-0.5">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  aria-label="Reinvestment percentage"
-                  value={pctInput}
-                  onChange={onPctChange}
-                  onBlur={onPctBlur}
-                  className={cn(
-                    "w-17 border-0 bg-transparent text-center font-sans text-3xl font-light tabular-nums",
-                    "text-meristem-grey-650 outline-none focus:ring-0 dark:text-dark-100",
-                  )}
-                />
-                <span className="font-sans text-3xl font-light text-meristem-grey-650 dark:text-dark-100">
-                  %
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => bumpReinvest(1)}
-                disabled={reinvestPct >= 100}
-                className={cn(
-                  "flex size-10 shrink-0 items-center justify-center rounded-full bg-[#F4EEF6] transition-opacity hover:opacity-90 md:size-12",
-                  "disabled:pointer-events-none disabled:opacity-40",
-                  "dark:bg-dark-600 dark:hover:opacity-95",
-                )}
-                aria-label="Increase"
-              >
-                <Plus className="size-4 text-meristem-grey-275 md:size-5 dark:text-meristem-grey-400" strokeWidth={1.5} />
-              </button>
-            </div>
-            <div className="mt-6 grid grid-cols-4 gap-2 md:mt-8">
-              {REINVEST_PRESETS.map((pct) => (
-                <button
-                  key={pct}
-                  type="button"
-                  onClick={() => setPresetPct(pct)}
-                  className={cn(
-                    "h-9 rounded-lg bg-meristem-grey-75 font-sans text-xs font-medium text-meristem-grey-650 md:h-10",
-                    "transition-colors hover:bg-meristem-grey-120 dark:bg-dark-550 dark:text-dark-100 dark:hover:bg-dark-500",
-                    reinvestPct === pct &&
-                      "bg-meristem-grey-150 ring-2 ring-meristem-grey-300 dark:bg-dark-500 dark:ring-dark-400",
-                  )}
-                >
-                  {pct}%
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
 
       <button
         type="button"
