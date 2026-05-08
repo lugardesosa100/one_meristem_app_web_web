@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
+import { Loader2 } from "lucide-react";
 import {
   MsblIcon,
   WealthIcon,
@@ -9,7 +11,20 @@ import {
   FinanceIcon,
 } from "@/components/svgs";
 import { SubsidiaryCard } from "@/components/dashboard/subsidiary-card";
+import { SecurityPinModal } from "@/components/dashboard/security-pin-modal";
+import { SubsidiaryInfoModal } from "@/components/dashboard/subsidiary-info-modal";
 import { ChatButton } from "@/components/chat-button";
+import { useUserProfile, useAllInstruments, USER_QUERY_KEY } from "@/hooks/use-user";
+import { useOnboardProduct } from "@/hooks/use-auth";
+import { useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "@/store";
+
+const SUBSIDIARY_CODE_MAP: Record<string, string> = {
+  "/msbl": "MSBL",
+  "/mwml": "MWML",
+  "/trustees": "MTL",
+  "/mrpsl": "MRPSL",
+};
 
 const subsidiaries = [
   {
@@ -40,7 +55,7 @@ const subsidiaries = [
     title: "Registrars & Probate",
     description:
       "Professional management of share records, probate processes, and estate administration to ensure compliance.",
-    href: "#",
+    href: "/mrpsl",
     icon: <RegistrarIcon size={24} color="#FBB255" />,
     bgColor: "#FBB255",
   },
@@ -55,63 +70,135 @@ const subsidiaries = [
 ];
 
 export default function LandingPage() {
+  const { isLoading } = useUserProfile();
+  const { user } = useAuthStore();
+  const { data: allInstrumentsData } = useAllInstruments();
+  const { mutate: onboardProduct } = useOnboardProduct();
+  const queryClient = useQueryClient();
+
+  const [pinModalOpen, setPinModalOpen] = useState(false);
+  const [infoModalOpen, setInfoModalOpen] = useState(false);
+  const [targetHref, setTargetHref] = useState("");
+
+  function isAccessed(href: string): boolean {
+    const code = SUBSIDIARY_CODE_MAP[href];
+    if (!code) return false;
+    return user?.userInstruments?.some((i) => i.code === code) ?? false;
+  }
+
+  function handleNavigate(href: string) {
+    if (href === "#") return;
+    setTargetHref(href);
+    setPinModalOpen(true);
+  }
+
+  function handlePinSuccess() {
+    if (isAccessed(targetHref)) {
+      // Already onboarded — navigate directly, no API call, no info modal
+      window.location.href = targetHref;
+      return;
+    }
+
+    const code = SUBSIDIARY_CODE_MAP[targetHref];
+    const subsidiaryId = allInstrumentsData?.data?.userInstrumentResponses
+      ?.find((i) => i.code === code)
+      ?.id?.toString();
+    if (subsidiaryId) {
+      onboardProduct(subsidiaryId, {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: USER_QUERY_KEY });
+          setInfoModalOpen(true);
+        },
+        onError: () => {
+          setInfoModalOpen(true);
+        },
+      });
+    } else {
+      setInfoModalOpen(true);
+    }
+  }
+
   return (
-    <div className="relative flex min-h-screen flex-col bg-neutral-50 dark:bg-dark-800">
-      {/* Header - Mobile */}
-      <header className="px-6 pt-8 lg:hidden">
-        <Image
-          src="/images/meristem-logo-dark.svg"
-          alt="Meristem Logo"
-          width={140}
-          height={36}
-          className="dark:hidden"
-          priority
-        />
-        <Image
-          src="/svgs/one-meristem-logo.svg"
-          alt="Meristem Logo"
-          width={140}
-          height={36}
-          className="hidden dark:block"
-          priority
-        />
-      </header>
+    <>
+      <div className="relative flex min-h-screen flex-col bg-neutral-50 dark:bg-dark-800">
+        {/* Header - Mobile */}
+        <header className="px-6 pt-8 lg:hidden">
+          <Image
+            src="/images/meristem-logo-dark.svg"
+            alt="Meristem Logo"
+            width={140}
+            height={36}
+            className="dark:hidden"
+            priority
+          />
+          <Image
+            src="/svgs/one-meristem-logo.svg"
+            alt="Meristem Logo"
+            width={140}
+            height={36}
+            className="hidden dark:block"
+            priority
+          />
+        </header>
 
-      {/* Main Content */}
-      <main className="flex flex-1 flex-col px-6 py-8 lg:px-24 lg:py-16">
-        <h1 className="mb-8 text-2xl font-normal tracking-tight text-meristem-grey-425 dark:text-meristem-grey-100 lg:text-3xl">
-          What would you like to do today?
-        </h1>
+        {/* Main Content */}
+        <main className="flex flex-1 flex-col px-6 py-8 lg:px-24 lg:py-16">
+          <h1 className="mb-8 text-2xl font-normal tracking-tight text-meristem-grey-425 dark:text-meristem-grey-100 lg:text-3xl">
+            What would you like to do today?
+          </h1>
 
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {subsidiaries.slice(0, 3).map((sub) => (
-            <SubsidiaryCard
-              key={sub.title}
-              title={sub.title}
-              description={sub.description}
-              href={sub.href}
-              icon={sub.icon}
-              bgColor={sub.bgColor}
-            />
-          ))}
-        </div>
-
-        <div className="mt-6 flex flex-col items-center gap-6 sm:flex-row sm:justify-center">
-          {subsidiaries.slice(3).map((sub) => (
-            <div key={sub.title} className="w-full sm:w-[calc((100%-24px)/2)] lg:w-[calc((100%-48px)/3)]">
-              <SubsidiaryCard
-                title={sub.title}
-                description={sub.description}
-                href={sub.href}
-                icon={sub.icon}
-                bgColor={sub.bgColor}
-              />
+          {isLoading ? (
+            <div className="flex flex-1 items-center justify-center">
+              <Loader2 className="size-6 animate-spin text-meristem-grey-425" />
             </div>
-          ))}
-        </div>
-      </main>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {subsidiaries.slice(0, 3).map((sub) => (
+                  <SubsidiaryCard
+                    key={sub.title}
+                    title={sub.title}
+                    description={sub.description}
+                    href={sub.href}
+                    icon={sub.icon}
+                    bgColor={sub.bgColor}
+                    onNavigate={sub.href !== "#" ? handleNavigate : undefined}
+                  />
+                ))}
+              </div>
 
-      <ChatButton />
-    </div>
+              <div className="mt-6 flex flex-col items-center gap-6 sm:flex-row sm:justify-center">
+                {subsidiaries.slice(3).map((sub) => (
+                  <div key={sub.title} className="w-full sm:w-[calc((100%-24px)/2)] lg:w-[calc((100%-48px)/3)]">
+                    <SubsidiaryCard
+                      title={sub.title}
+                      description={sub.description}
+                      href={sub.href}
+                      icon={sub.icon}
+                      bgColor={sub.bgColor}
+                      onNavigate={sub.href !== "#" ? handleNavigate : undefined}
+                    />
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </main>
+
+        <ChatButton />
+      </div>
+
+      <SecurityPinModal
+        open={pinModalOpen}
+        onOpenChange={setPinModalOpen}
+        onSuccess={handlePinSuccess}
+      />
+
+      <SubsidiaryInfoModal
+        open={infoModalOpen}
+        onOpenChange={setInfoModalOpen}
+        subsidiaryHref={targetHref}
+      />
+    </>
   );
 }

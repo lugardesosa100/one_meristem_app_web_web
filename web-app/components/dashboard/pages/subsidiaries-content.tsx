@@ -15,6 +15,9 @@ import { SubsidiaryCard } from "@/components/dashboard/subsidiary-card";
 import { SecurityPinModal } from "@/components/dashboard/security-pin-modal";
 import { SubsidiaryInfoModal } from "@/components/dashboard/subsidiary-info-modal";
 import { useOnboardProduct } from "@/hooks/use-auth";
+import { useQueryClient } from "@tanstack/react-query";
+import { USER_QUERY_KEY, useAllInstruments } from "@/hooks/use-user";
+import { useAuthStore } from "@/store";
 import {
   contentFadeIn,
   staggerChildren,
@@ -50,7 +53,7 @@ const subsidiaries = [
     title: "Registrars & Probate",
     description:
       "Professional management of share records, probate processes, and estate administration to ensure compliance.",
-    href: "#",
+    href: "/mrpsl",
     icon: <RegistrarIcon size={24} color="#FBB255" />,
     bgColor: "#FBB255",
   },
@@ -64,10 +67,11 @@ const subsidiaries = [
   },
 ];
 
-const SUBSIDIARY_ID_MAP: Record<string, string> = {
-  "/msbl": "1",
-  "/mwml": "2",
-  "/trustees": "3",
+const SUBSIDIARY_CODE_MAP: Record<string, string> = {
+  "/msbl": "MSBL",
+  "/mwml": "MWML",
+  "/trustees": "MTL",
+  "/mrpsl": "MRPSL",
 };
 
 type Tab = "all" | "my";
@@ -78,6 +82,15 @@ export function SubsidiariesContent() {
   const [infoModalOpen, setInfoModalOpen] = useState(false);
   const [targetHref, setTargetHref] = useState("");
   const { mutate: onboardProduct } = useOnboardProduct();
+  const queryClient = useQueryClient();
+  const { data: allInstrumentsData } = useAllInstruments();
+  const { user } = useAuthStore();
+
+  function isAccessed(href: string): boolean {
+    const code = SUBSIDIARY_CODE_MAP[href];
+    if (!code) return false;
+    return user?.userInstruments?.some((i) => i.code === code) ?? false;
+  }
 
   function handleNavigate(href: string) {
     if (href === "#") return;
@@ -86,11 +99,29 @@ export function SubsidiariesContent() {
   }
 
   function handlePinSuccess() {
-    const subsidiaryId = SUBSIDIARY_ID_MAP[targetHref];
-    if (subsidiaryId) {
-      onboardProduct(subsidiaryId);
+    if (isAccessed(targetHref)) {
+      // Already onboarded — navigate directly, no API call, no info modal
+      window.location.href = targetHref;
+      return;
     }
-    setInfoModalOpen(true);
+
+    const code = SUBSIDIARY_CODE_MAP[targetHref];
+    const subsidiaryId = allInstrumentsData?.data?.userInstrumentResponses
+      ?.find((i) => i.code === code)
+      ?.id?.toString();
+    if (subsidiaryId) {
+      onboardProduct(subsidiaryId, {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: USER_QUERY_KEY });
+          setInfoModalOpen(true);
+        },
+        onError: () => {
+          setInfoModalOpen(true);
+        },
+      });
+    } else {
+      setInfoModalOpen(true);
+    }
   }
 
   return (
@@ -186,7 +217,7 @@ export function SubsidiariesContent() {
                   href={sub.href}
                   icon={sub.icon}
                   bgColor={sub.bgColor}
-                  onNavigate={handleNavigate}
+                  onNavigate={sub.href !== "#" ? handleNavigate : undefined}
                 />
               </motion.div>
             ))}
@@ -208,7 +239,7 @@ export function SubsidiariesContent() {
                   href={sub.href}
                   icon={sub.icon}
                   bgColor={sub.bgColor}
-                  onNavigate={handleNavigate}
+                  onNavigate={sub.href !== "#" ? handleNavigate : undefined}
                 />
               </motion.div>
             ))}

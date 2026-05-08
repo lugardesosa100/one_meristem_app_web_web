@@ -121,12 +121,14 @@ function SmileIDComponentInner({
         toast.error("Verification session timed out. Please try again.");
       }, 120000);
 
+      console.log("sfs", process.env.NEXT_PUBLIC_SMILE_ID_ENVIRONMENT);
+
       try {
         window.SmileIdentity({
           token,
           product: "biometric_kyc",
           callback_url: process.env.NEXT_PUBLIC_SMILE_ID_CALLBACK_URL ?? "",
-          environment: process.env.NEXT_PUBLIC_SMILE_ID_ENVIRONMENT ?? "sandbox",
+          environment: process.env.NEXT_PUBLIC_SMILE_ID_ENVIRONMENT || "sandbox",
           partner_details: {
             partner_id: process.env.NEXT_PUBLIC_SMILE_ID_PARTNER_ID ?? "",
             name: "One Meristem",

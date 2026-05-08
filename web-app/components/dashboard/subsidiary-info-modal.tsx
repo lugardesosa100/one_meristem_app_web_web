@@ -2,13 +2,14 @@
 
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { X, CircleCheckBig, Info } from "lucide-react";
+import { X, CircleCheckBig, ChevronRight, Info } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import {
   MsblIcon,
   WealthIcon,
   TrusteeIcon,
+  RegistrarIcon,
 } from "@/components/svgs";
 
 interface Feature {
@@ -22,7 +23,9 @@ interface SubsidiaryInfoConfig {
   title: string;
   subtitle: string;
   features: Feature[];
+  featureStyle?: "check" | "chevron";
   hasInterestOption?: boolean;
+  hasCheckboxTerms?: boolean;
   ctaLabel: string;
   regulatoryText: string;
 }
@@ -110,6 +113,35 @@ const subsidiaryConfigs: Record<string, SubsidiaryInfoConfig> = {
     regulatoryText:
       "Meristem Trustees Limited is licensed and regulated by the Security and Exchange Commission.",
   },
+  "/mrpsl": {
+    icon: <RegistrarIcon size={40} color="#FBB255" />,
+    iconBg: "#FBB255",
+    title: "Probate & Shares Transmission",
+    subtitle:
+      "Meristem Probate & Shares Transmission Services is designed for individuals and families to ensure the proper administration, documentation, and transfer of assets in line with legal and regulatory requirements.",
+    features: [
+      {
+        title: "Estate administration & probate",
+        description:
+          "Manage the legal process of administering an estate, validating wills, and distributing assets to rightful beneficiaries.",
+      },
+      {
+        title: "Will validation & execution",
+        description:
+          "Ensure your will is legally binding, properly executed, and faithfully carried out according to your wishes.",
+      },
+      {
+        title: "Share transfer & asset documentation",
+        description:
+          "Transfer ownership of shares and other financial assets with accurate documentation and full regulatory compliance.",
+      },
+    ],
+    featureStyle: "chevron",
+    hasCheckboxTerms: true,
+    ctaLabel: "Continue",
+    regulatoryText:
+      "Meristem Registrars and Probate Services Limited is licensed and regulated by the Security and Exchange Commission.",
+  },
 };
 
 interface SubsidiaryInfoModalProps {
@@ -126,6 +158,7 @@ export function SubsidiaryInfoModal({
   const [interestPreference, setInterestPreference] = useState<
     "allow" | "exclude" | null
   >(null);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const router = useRouter();
   const config = subsidiaryConfigs[subsidiaryHref];
 
@@ -143,6 +176,7 @@ export function SubsidiaryInfoModal({
   function handleOpenChange(value: boolean) {
     if (!value) {
       setInterestPreference(null);
+      setTermsAccepted(false);
     }
     onOpenChange(value);
   }
@@ -185,7 +219,11 @@ export function SubsidiaryInfoModal({
           <div className="flex flex-col gap-5">
             {config.features.map((feature) => (
               <div key={feature.title} className="flex gap-3">
-                <CircleCheckBig className="mt-0.5 size-5 shrink-0 text-meristem-grey-400 dark:text-meristem-grey-300" />
+                {config.featureStyle === "chevron" ? (
+                  <ChevronRight className="mt-0.5 size-5 shrink-0 text-meristem-grey-400 dark:text-meristem-grey-300" />
+                ) : (
+                  <CircleCheckBig className="mt-0.5 size-5 shrink-0 text-meristem-grey-400 dark:text-meristem-grey-300" />
+                )}
                 <div>
                   <p className="mb-1 text-sm font-normal text-meristem-grey-650 dark:text-white">
                     {feature.title}
@@ -281,18 +319,39 @@ export function SubsidiaryInfoModal({
 
         {/* Terms and CTA */}
         <div className="px-6 pb-4 pt-2">
-          <p className="mb-4 text-[10px] text-meristem-grey-275 dark:text-meristem-grey-300 sm:text-xs">
-            By proceeding, you agree to our{" "}
-            <a
-              href="#"
-              className="font-normal text-msbl-green-75 hover:underline"
-            >
-              Terms and Conditions
-            </a>
-          </p>
+          {config.hasCheckboxTerms ? (
+            <label className="mb-4 flex cursor-pointer items-start gap-2.5">
+              <input
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(e) => setTermsAccepted(e.target.checked)}
+                className="mt-0.5 size-4 shrink-0 cursor-pointer accent-dark-750"
+              />
+              <span className="text-[10px] text-meristem-grey-275 dark:text-meristem-grey-300 sm:text-xs">
+                By proceeding, you agree to our{" "}
+                <a href="#" className="font-normal text-msbl-green-75 hover:underline">
+                  Terms of Use
+                </a>{" "}
+                and{" "}
+                <a href="#" className="font-normal text-msbl-green-75 hover:underline">
+                  Privacy policy
+                </a>
+              </span>
+            </label>
+          ) : (
+            <p className="mb-4 text-[10px] text-meristem-grey-275 dark:text-meristem-grey-300 sm:text-xs">
+              By proceeding, you agree to our{" "}
+              <a href="#" className="font-normal text-msbl-green-75 hover:underline">
+                Terms and Conditions
+              </a>
+            </p>
+          )}
           <Button
             onClick={handleProceed}
-            disabled={config.hasInterestOption && !interestPreference}
+            disabled={
+              (config.hasInterestOption && !interestPreference) ||
+              (config.hasCheckboxTerms === true && !termsAccepted)
+            }
             className="h-12 mt-2 w-full rounded-lg bg-dark-750 text-sm font-medium text-white hover:bg-dark-750/90 disabled:opacity-50 dark:bg-white dark:text-dark-750 dark:hover:bg-white/90"
           >
             {config.ctaLabel}
