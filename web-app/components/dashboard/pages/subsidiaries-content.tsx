@@ -100,8 +100,29 @@ export function SubsidiariesContent() {
 
   function handlePinSuccess() {
     if (isAccessed(targetHref)) {
-      // Already onboarded — navigate directly, no API call, no info modal
       window.location.href = targetHref;
+      return;
+    }
+
+    // MRPSL skips the info modal — its intro modal is on the /mrpsl services page
+    if (targetHref === "/mrpsl") {
+      const code = SUBSIDIARY_CODE_MAP[targetHref];
+      const subsidiaryId = allInstrumentsData?.data?.userInstrumentResponses
+        ?.find((i) => i.code === code)
+        ?.id?.toString();
+      if (subsidiaryId) {
+        onboardProduct(subsidiaryId, {
+          onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: USER_QUERY_KEY });
+            window.location.href = targetHref;
+          },
+          onError: () => {
+            window.location.href = targetHref;
+          },
+        });
+      } else {
+        window.location.href = targetHref;
+      }
       return;
     }
 
@@ -269,6 +290,7 @@ export function SubsidiariesContent() {
       open={infoModalOpen}
       onOpenChange={setInfoModalOpen}
       subsidiaryHref={targetHref}
+      destinationHref={targetHref}
     />
     </>
   );

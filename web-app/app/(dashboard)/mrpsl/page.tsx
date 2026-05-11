@@ -1,5 +1,5 @@
-import { MRPSLHomeContent } from "@/components/dashboard/pages/mrpsl-home";
+import { MRPSLServicesContent } from "@/components/dashboard/pages/mrpsl-services";
 
 export default function MRPSLHomePage() {
-  return <MRPSLHomeContent />;
+  return <MRPSLServicesContent />;
 }
