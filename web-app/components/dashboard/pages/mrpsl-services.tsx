@@ -120,8 +120,8 @@ export function MRPSLServicesContent() {
                 onClick={handleProbateClick}
                 className="flex items-center gap-4 cursor-pointer rounded-xl border border-neutral-350  bg-dark-750/3 p-4 text-left transition-colors hover:border-[#FBB255]/50 hover:bg-[#FFF6E6]/40 dark:border-meristem-grey-700 dark:bg-dark-700 dark:hover:border-[#FBB255]/40 dark:hover:bg-[#FBB255]/5"
               >
-                <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#FFF6E6] dark:bg-[#FBB255]/10">
-                  <RegistrarIcon size={22} color="#FBB255" />
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-neutral-350 border border-meristem-grey-175 dark:bg-[#FBB255]/10">
+                  <RegistrarIcon size={14} color="#FBB255" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-normal text-meristem-grey-700 dark:text-white">
@@ -141,8 +141,8 @@ export function MRPSLServicesContent() {
                     custom={index}
                     className="flex cursor-not-allowed items-center gap-4 rounded-xl border border-neutral-350 bg-dark-750/3 p-4 text-left opacity-60 dark:border-meristem-grey-700 dark:bg-dark-700"
                   >
-                    <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#FFF6E6] dark:bg-[#FBB255]/10">
-                      <RegistrarIcon size={22} color="#FBB255" />
+                    <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-neutral-350 border border-meristem-grey-175 dark:bg-[#FBB255]/10">
+                      <RegistrarIcon size={14} color="#FBB255" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-normal text-meristem-grey-425 dark:text-white">
