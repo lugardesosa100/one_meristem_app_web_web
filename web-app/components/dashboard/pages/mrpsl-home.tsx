@@ -60,31 +60,33 @@ export function MRPSLHomeContent() {
       {/* Get Started */}
       <motion.div variants={contentFadeIn} className="space-y-4">
         <div>
-          <h2 className="text-base font-medium text-meristem-grey-700 dark:text-white">
+          <h2 className="text-base font-medium text-dark-750 dark:text-white">
             Get Started
           </h2>
-          <p className="text-sm font-light text-meristem-grey-400 dark:text-meristem-grey-300">
+          <p className="text-sm font-light text-meristem-grey-425 dark:text-meristem-grey-300">
             Manage your Probate &amp; Registrars applications
           </p>
         </div>
 
-        {/* Empty state */}
-        <div className="flex flex-col items-center justify-center gap-5 rounded-2xl border border-neutral-200 bg-white py-16 dark:border-meristem-grey-700 dark:bg-dark-700">
-          <EmptyApplicationsIllustration />
+        {/* Empty state — left-aligned, width mirrors the left banner column */}
+        <div className="w-full lg:w-[72%]">
+          <div className="flex flex-col items-center justify-center gap-5 py-10 sm:py-16">
+            <EmptyApplicationsIllustration />
 
-          <div className="space-y-1 text-center">
-            <p className="text-sm font-medium text-meristem-grey-700 dark:text-white">
-              No applications yet
-            </p>
-            <p className="max-w-[260px] text-xs font-light leading-relaxed text-meristem-grey-400 dark:text-meristem-grey-300">
-              Start your first probate application to begin managing and transferring assets.
-            </p>
+            <div className="space-y-1 text-center">
+              <p className="text-sm font-medium text-meristem-grey-700 dark:text-white">
+                No applications yet
+              </p>
+              <p className="max-w-[260px] text-xs font-light leading-relaxed text-meristem-grey-400 dark:text-meristem-grey-300">
+                Start your first probate application to begin managing and transferring assets.
+              </p>
+            </div>
+
+            <button className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-dark-750 px-6 py-3 text-sm font-normal text-white transition-colors hover:bg-meristem-grey-800 dark:bg-white dark:text-dark-750 dark:hover:bg-meristem-grey-100">
+              <Plus className="size-4" />
+              New Application
+            </button>
           </div>
-
-          <button className="flex items-center gap-2 rounded-xl bg-dark-750 px-6 py-3 text-sm font-normal text-white transition-colors hover:bg-meristem-grey-800 dark:bg-white dark:text-dark-750 dark:hover:bg-meristem-grey-100">
-            <Plus className="size-4" />
-            New Application
-          </button>
         </div>
       </motion.div>
     </motion.div>
