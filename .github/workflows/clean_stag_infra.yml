@@ -14,6 +14,7 @@ jobs:
         with:
           ref: prod_env
           token: ${{ secrets.PAT_TOKEN }}
+          fetch-depth: 2
 
       - name: Skip if triggered by cleanup commit
         id: check_author
@@ -26,8 +27,19 @@ jobs:
             echo "skip=false" >> $GITHUB_OUTPUT
           fi
 
+      - name: Check if merge is from stag_env
+        id: check_source
+        run: |
+          MERGE_MESSAGE=$(git log -1 --pretty=format:'%s')
+          echo "Merge message: $MERGE_MESSAGE"
+          if echo "$MERGE_MESSAGE" | grep -q "stag_env"; then
+            echo "source=stag_env" >> $GITHUB_OUTPUT
+          else
+            echo "source=other" >> $GITHUB_OUTPUT
+          fi
+
       - name: Remove stag_env infra files if present
-        if: steps.check_author.outputs.skip == 'false'
+        if: steps.check_author.outputs.skip == 'false' && steps.check_source.outputs.source == 'stag_env'
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
@@ -41,7 +53,6 @@ jobs:
             scripts
 
           git checkout HEAD -- README.md
-          git checkout HEAD -- .gitignore
 
           if git diff --cached --quiet; then
             echo "Nothing to clean, skipping commit."
