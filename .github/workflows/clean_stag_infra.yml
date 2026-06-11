@@ -35,9 +35,13 @@ jobs:
           git rm -r --cached --ignore-unmatch \
             .github/workflows/Stag_CD_Push.yml \
             .github/workflows/Stag_CI_PR.yml \
-            .github/workflows/clean_dev_infra.yml
+            .github/workflows/clean_dev_infra.yml \
+            charts \
+            argocd \
+            scripts
 
           git checkout HEAD -- README.md
+          git checkout HEAD -- .gitignore
 
           if git diff --cached --quiet; then
             echo "Nothing to clean, skipping commit."
