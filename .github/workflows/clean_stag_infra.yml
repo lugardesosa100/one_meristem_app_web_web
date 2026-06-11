@@ -1,0 +1,47 @@
+name: Clean stag_env infra files from prod_env
+
+on:
+  push:
+    branches:
+      - prod_env
+
+jobs:
+  clean-infra:
+    runs-on: ubuntu-latest
+    environment: prod
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: prod_env
+          token: ${{ secrets.PAT_TOKEN }}
+
+      - name: Skip if triggered by cleanup commit
+        id: check_author
+        run: |
+          AUTHOR=$(git log -1 --pretty=format:'%an')
+          echo "Last commit author: $AUTHOR"
+          if [ "$AUTHOR" = "github-actions" ]; then
+            echo "skip=true" >> $GITHUB_OUTPUT
+          else
+            echo "skip=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Remove stag_env infra files if present
+        if: steps.check_author.outputs.skip == 'false'
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+
+          git rm -r --cached --ignore-unmatch \
+            .github/workflows/Stag_CD_Push.yml \
+            .github/workflows/Stag_CI_PR.yml \
+            .github/workflows/clean_dev_infra.yml
+
+          git checkout HEAD -- README.md
+
+          if git diff --cached --quiet; then
+            echo "Nothing to clean, skipping commit."
+          else
+            git commit -m "chore: remove stag_env infra files from prod_env"
+            git push origin prod_env
+          fi
