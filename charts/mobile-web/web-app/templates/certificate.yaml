@@ -6,13 +6,6 @@
 # Requests and automatically renews a TLS certificate for Web App
 # using cert-manager and the ZeroSSL ClusterIssuer.
 #
-# ACME FLOW:
-# 1. cert-manager creates ACME challenge
-# 2. Challenge solver pod is created
-# 3. Temporary ingress routes /.well-known/acme-challenge/ to solver
-# 4. ZeroSSL validates domain ownership via HTTP-01
-# 5. Certificate is issued and stored in Kubernetes Secret
-# 6. Ingress uses this Secret for TLS termination
 #
 # RENEWAL:
 # - Automatic renewal {{ .Values.certificate.renewBefore }} before expiry
@@ -80,14 +73,6 @@ spec:
   - digital signature
   - key encipherment
   - server auth
-  
-  # Additional certificate options
-  {{- if .Values.certificate.emailAddresses }}
-  emailAddresses:
-  {{- range .Values.certificate.emailAddresses }}
-  - {{ . }}
-  {{- end }}
-  {{- end }}
   
   # Conditions for certificate readiness
   # Certificate is ready when it's issued and not expired
