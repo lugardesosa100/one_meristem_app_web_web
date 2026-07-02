@@ -8,13 +8,7 @@ import { authApi } from "@/lib/api/auth";
 import { toast } from "sonner";
 
 
-declare global {
-  interface Window {
-    SmileIdentity: (config: SmileIdentityWebConfig) => void;
-  }
-}
-
-interface SmileIdentityWebConfig {
+export interface SmileIdentityWebConfig {
   token: string;
   product: string;
   callback_url: string;
@@ -28,25 +22,38 @@ interface SmileIdentityWebConfig {
   };
   id_info?: Record<string, unknown>;
   partner_params?: Record<string, unknown>;
-  onSuccess: () => void;
+  // For smart_selfie products the SDK passes captured image data to onSuccess.
+  // For biometric_kyc the callback fires with no arguments.
+  onSuccess: (result?: { images?: { image: string; imageTypeId: number }[]; [key: string]: unknown }) => void;
   onClose: () => void;
   onError: (error: { message: string; data: unknown }) => void;
 }
 
+declare global {
+  interface Window {
+    SmileIdentity: (config: SmileIdentityWebConfig) => void;
+  }
+}
+
 interface SmileIDComponentProps {
   bvn: string;
-  onJobCreated: (jobId: string) => void;
+  email?: string;
+  onJobCreated: (jobId: string, processKey: string) => void;
   onError?: (error: unknown) => void;
   existingUser?: boolean;
   secondary?: boolean;
+  /** Query process key from query-existing; required when existingUser is true. */
+  queryProcessKey?: string;
 }
 
 function SmileIDComponentInner({
   bvn,
+  email,
   onJobCreated,
   onError,
   existingUser,
   secondary,
+  queryProcessKey,
 }: SmileIDComponentProps) {
   const [isLoading, setIsLoading] = useState(false);
 
@@ -108,13 +115,14 @@ function SmileIDComponentInner({
         verificationType: "SIGN_UP",
         existingUser,
         secondary,
+        key: existingUser ? queryProcessKey : undefined,
       });
 
       if (!response.data.status) {
         throw new Error("Failed to get verification token");
       }
 
-      const { token, jobId, userId } = response.data;
+      const { token, jobId, userId, message: processKey } = response.data;
 
       const timeoutId = setTimeout(() => {
         setIsLoading(false);
@@ -144,10 +152,12 @@ function SmileIDComponentInner({
           partner_params: {
             sandbox_result: "0",
             user_id: userId,
+            user_email: email,
+            user_key: processKey,
           },
           onSuccess: () => {
             clearTimeout(timeoutId);
-            onJobCreated(jobId);
+            onJobCreated(jobId, processKey);
           },
           onClose: () => {
             clearTimeout(timeoutId);

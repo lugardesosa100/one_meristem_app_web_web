@@ -51,7 +51,7 @@ export function ExistingCustomerForm() {
     return new URLSearchParams(window.location.search);
   }, []);
   const platform = urlParams?.get("platform") ?? null;
-  const { setOnboarding, setPasswordFlowType, setTempBvn, setTempSubsidiaryId } = useAuthStore();
+  const { setOnboarding, setPasswordFlowType, setTempBvn, setTempSubsidiaryId, setQueryProcessKey } = useAuthStore();
   const { setHideFooter } = useOnboardingContext();
 
   useLayoutEffect(() => {
@@ -102,11 +102,17 @@ export function ExistingCustomerForm() {
     queryExisting(
       { idNumber: data.bvn, subsidiaryId: String(subsidiary.id) },
       {
-        onSuccess: () => {
+        onSuccess: (response) => {
+          if (!response.data.success || !response.data.message) {
+            toast.error("Verification failed. Please try again.");
+            return;
+          }
+
           setOnboarding(true);
           setPasswordFlowType("existing-customer");
           setTempBvn(data.bvn);
           setTempSubsidiaryId(String(subsidiary.id));
+          setQueryProcessKey(response.data.message);
 
           router.push("/verify-identity");
         },
@@ -234,7 +240,7 @@ export function ExistingCustomerForm() {
               <motion.div variants={staggerItem}>
                 <Button
                   type="submit"
-                  className="mt-2 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350 disabled:opacity-100 h-12"
+                  className="mt-2 w-full rounded-md bg-dark-750 text-sm font-medium text-white hover:bg-dark-750/90 disabled:bg-meristem-grey-200 dark:bg-dark-50 dark:text-dark-900 dark:hover:bg-dark-50/90 dark:disabled:bg-dark-350 disabled:opacity-100 h-12"
                   disabled={isPending || isLoadingSubsidiaries || !subsidiary || !dataConsent || bvnValue.length !== 11}
                 >
                   {isPending ? (

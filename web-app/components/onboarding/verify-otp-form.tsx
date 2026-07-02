@@ -36,7 +36,7 @@ type OtpFormValues = z.infer<typeof otpSchema>;
 
 export function VerifyOtpForm({ skipAnimatedWrapper = false }: { skipAnimatedWrapper?: boolean } = {}) {
   const router = useRouter();
-  const { tempEmail, tempPhone, tempBvn, passwordFlowType } = useAuthStore();
+  const { tempEmail, tempPhone, tempBvn, onboardingProcessKey, passwordFlowType } = useAuthStore();
 
   const isSignUpFlow = passwordFlowType === "signup";
   const isJointAccountFlow = passwordFlowType === "joint-account";
@@ -97,7 +97,7 @@ export function VerifyOtpForm({ skipAnimatedWrapper = false }: { skipAnimatedWra
         otp: data.otp,
         recipient: tempEmail,
         messageMedium: MessageMedium.EMAIL,
-        ...(tempBvn ? { key: tempBvn } : {}),
+        key: onboardingProcessKey ?? tempBvn ?? undefined,
       },
       {
         onSuccess: () => {
@@ -186,7 +186,7 @@ export function VerifyOtpForm({ skipAnimatedWrapper = false }: { skipAnimatedWra
           <motion.div variants={staggerItem}>
             <Button
               type="submit"
-              className="mt-2 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-175 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350 disabled:opacity-100 h-12"
+              className="mt-2 w-full rounded-md bg-dark-750 text-sm font-medium text-white hover:bg-dark-750/90 disabled:bg-meristem-grey-175 dark:bg-dark-50 dark:text-dark-900 dark:hover:bg-dark-50/90 dark:disabled:bg-dark-350 disabled:opacity-100 h-12"
               disabled={isPending || !isOtpComplete}
             >
               {isPending ? (

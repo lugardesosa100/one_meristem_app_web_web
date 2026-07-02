@@ -21,6 +21,9 @@ export function VerifyIdentityPageContent() {
   const setSmileIdData = useAuthStore((state) => state.setSmileIdData);
   const setSecondarySmileIdData = useAuthStore((state) => state.setSecondarySmileIdData);
   const setSmileIdCompleted = useAuthStore((state) => state.setSmileIdCompleted);
+  const setOnboardingProcessKey = useAuthStore((state) => state.setOnboardingProcessKey);
+  const queryProcessKey = useAuthStore((state) => state.queryProcessKey);
+  const setQueryProcessKey = useAuthStore((state) => state.setQueryProcessKey);
   const jointHolderType = useAuthStore((state) => state.jointHolderType);
   const passwordFlowType = useAuthStore((state) => state.passwordFlowType);
   const [jobId, setJobId] = useState<string | null>(null);
@@ -112,7 +115,11 @@ export function VerifyIdentityPageContent() {
     onError: handleWebSocketError,
   });
 
-  const handleJobCreated = useCallback((newJobId: string) => {
+  const handleJobCreated = useCallback((newJobId: string, processKey: string) => {
+    setOnboardingProcessKey(processKey);
+    if (isExistingCustomerFlow) {
+      setQueryProcessKey(null);
+    }
     if (isSmileSubmissionOnlyFlow) {
       // For individual signup and primary joint signup, SmileID submission is enough
       setSmileIdCompleted(true);
@@ -121,7 +128,7 @@ export function VerifyIdentityPageContent() {
       return;
     }
     setJobId(newJobId);
-  }, [isSmileSubmissionOnlyFlow, setSmileIdCompleted, router, returnPath]);
+  }, [isSmileSubmissionOnlyFlow, isExistingCustomerFlow, setSmileIdCompleted, setOnboardingProcessKey, setQueryProcessKey, router, returnPath]);
 
   const handleError = useCallback(() => {
     router.push(returnPath);
@@ -189,10 +196,12 @@ export function VerifyIdentityPageContent() {
 
       <SmileIDComponent
         bvn={tempBvn}
+        email={tempEmail ?? undefined}
         onJobCreated={handleJobCreated}
         onError={handleError}
         existingUser={isExistingCustomerFlow}
         secondary={isSecondaryJointFlow}
+        queryProcessKey={queryProcessKey ?? undefined}
       />
 
       <div className="mt-4">
