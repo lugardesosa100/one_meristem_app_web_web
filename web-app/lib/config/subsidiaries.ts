@@ -251,7 +251,7 @@ export const SUBSIDIARY_CONFIGS: Record<SubsidiaryId, SubsidiaryConfig> = {
       backgroundDark: "#0F0E13",
     },
     navigationItems: [
-      { id: "home", label: "Dashboard", href: "/mrpsl", icon: DashboardIcon, inactiveIcon: HomeIconInactive },
+      { id: "home", label: "Dashboard", href: "/mrpsl/dashboard", icon: DashboardIcon, inactiveIcon: HomeIconInactive },
       { id: "wallet", label: "Wallet", href: "/mrpsl/wallet", icon: WalletIcon, inactiveIcon: WalletIconInactive },
       { id: "invoices", label: "Invoices", href: "/mrpsl/invoices", icon: FileText },
       {

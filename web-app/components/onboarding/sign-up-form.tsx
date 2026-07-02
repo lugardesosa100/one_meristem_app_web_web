@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Field,
   FieldContent,
@@ -12,7 +11,6 @@ import {
 import { FormSelect } from "@/components/ui/form-select";
 import { FormStepper } from "@/components/ui/form-stepper";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { FormPanel } from "@/components/onboarding/form-panel";
 import { AnimatedFormField } from "@/components/onboarding/animated-form";
@@ -42,9 +40,6 @@ const step1Schema = z.object({
     .string()
     .min(10, "Phone number must be at least 10 digits")
     .regex(/^[+0-9]+$/, "Phone number should only contain digits and +"),
-  termsAccepted: z.boolean().refine((val) => val === true, {
-    message: "You must agree to the Terms of Use and Privacy Policy",
-  }),
 });
 
 const step2Schema = z.object({
@@ -90,12 +85,10 @@ function Step1Form({
       bvn: defaultValues?.bvn || tempBvn || "",
       email: defaultValues?.email || tempEmail || "",
       phoneNumber: defaultValues?.phoneNumber || tempPhone || "",
-      termsAccepted: false,
     },
   });
 
   const bvnValue = watch("bvn");
-  const termsAccepted = watch("termsAccepted");
 
   const handleBvnChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value.replace(/\D/g, "").slice(0, 11);
@@ -187,37 +180,10 @@ function Step1Form({
           </Field>
         </AnimatedFormField>
 
-        <AnimatedFormField>
-          <Field>
-            <div className="flex items-start gap-3">
-              <Checkbox
-                id="termsAccepted"
-                checked={termsAccepted}
-                onCheckedChange={(checked) => setValue("termsAccepted", checked === true)}
-                className="mt-0.5 border-meristem-grey-300 dark:border-meristem-grey-600"
-              />
-              <Label
-                htmlFor="termsAccepted"
-                className="inline cursor-pointer text-sm font-light leading-relaxed text-meristem-grey-600 dark:text-meristem-grey-200"
-              >
-                By proceeding, you agree to our{" "}
-                <Link href="/terms" className="inline font-light text-dark-green-200 hover:underline">
-                  Terms of Use
-                </Link>{" "}
-                and{" "}
-                <Link href="/privacy-policy" className="inline font-light text-dark-green-200 hover:underline">
-                  Privacy Policy
-                </Link>
-              </Label>
-            </div>
-            {errors.termsAccepted && <FieldError errors={[errors.termsAccepted]} />}
-          </Field>
-        </AnimatedFormField>
-
         <motion.div variants={staggerItem}>
           <Button
             type="submit"
-            className="mt-2 h-12 w-full rounded-md text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-175 disabled:opacity-100 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350"
+            className="mt-2 h-12 w-full rounded-md bg-dark-750 text-sm font-medium text-white hover:bg-dark-750/90 disabled:bg-meristem-grey-175 disabled:opacity-100 dark:bg-dark-50 dark:text-dark-900 dark:hover:bg-dark-50/90 dark:disabled:bg-dark-350"
           >
             Continue
           </Button>
@@ -341,7 +307,7 @@ function Step2Form({
           <motion.div variants={staggerItem}>
             <Button
               type="submit"
-              className="mt-2 h-12 w-full rounded-md text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 disabled:opacity-100 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350"
+              className="mt-2 h-12 w-full rounded-md bg-dark-750 text-sm font-medium text-white hover:bg-dark-750/90 disabled:bg-meristem-grey-200 disabled:opacity-100 dark:bg-dark-50 dark:text-dark-900 dark:hover:bg-dark-50/90 dark:disabled:bg-dark-350"
               disabled={isPending}
             >
               {isPending ? (
@@ -367,6 +333,9 @@ export function SignUpForm() {
   const tempEmail = useAuthStore((state) => state.tempEmail);
   const tempPhone = useAuthStore((state) => state.tempPhone);
   const setSmileIdCompleted = useAuthStore((state) => state.setSmileIdCompleted);
+  const signUpSubsidiary = useAuthStore((state) => state.signUpSubsidiary);
+  const signupConsent = useAuthStore((state) => state.signupConsent);
+  const onboardingProcessKey = useAuthStore((state) => state.onboardingProcessKey);
 
   // If SmileID was just completed, skip step 1 and go directly to step 2
   const smileIdJustCompleted = smileIdCompleted && !!tempBvn && !!tempEmail && !!tempPhone;
@@ -388,6 +357,14 @@ export function SignUpForm() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Permissions & consent are collected upfront on /customer-preference; bounce back if missing.
+  useEffect(() => {
+    if (!signupConsent?.privacyAccepted || !signupConsent?.termsAccepted) {
+      router.replace("/customer-preference");
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signupConsent]);
+
   const handleStep2Submit = (data: Step2FormValues) => {
     if (!step1Data) return;
 
@@ -400,6 +377,11 @@ export function SignUpForm() {
         occupation: data.occupation,
         employerName: data.employerName,
         referralCode: data.referralCode || undefined,
+        signUpSubsidiary,
+        dataSharing: signupConsent?.dataSharing ?? false,
+        marketingDataSharing: signupConsent?.marketingDataSharing ?? false,
+        aiAndAnalyticsDataSharing: signupConsent?.aiAndAnalyticsDataSharing ?? false,
+        key: onboardingProcessKey ?? undefined,
       },
       {
         onSuccess: () => {

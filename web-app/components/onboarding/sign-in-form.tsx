@@ -15,13 +15,14 @@ import { FormPanel } from "@/components/onboarding/form-panel";
 import { AnimatedFormField } from "@/components/onboarding/animated-form";
 import { staggerItem } from "@/components/onboarding/animation-variants";
 import { useSignIn } from "@/hooks/use-auth";
+import { handleApiError } from "@/lib/axios";
 import { userApi } from "@/lib/api/user";
 import { useAuthStore } from "@/store";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 
@@ -40,11 +41,14 @@ export function SignInForm() {
   const loginType = useMemo(() => {
     if (typeof window === "undefined") return "INDIVIDUAL" as const;
     return new URLSearchParams(window.location.search).get("type") === "joint"
-      ? "JOINT" as const
-      : "INDIVIDUAL" as const;
+      ? ("JOINT" as const)
+      : ("INDIVIDUAL" as const);
   }, []);
   const { mutate: signIn, isPending } = useSignIn();
   const { setUser } = useAuthStore();
+  const [serverError, setServerError] = useState<{ message: string; isLocked: boolean } | null>(
+    null
+  );
 
   const {
     register,
@@ -61,12 +65,9 @@ export function SignInForm() {
   const isFormValid = signInSchema.safeParse({ email, password }).success;
 
   const onSubmit = (data: SignInFormValues) => {
+    setServerError(null);
     signIn(
-      {
-        username: data.email,
-        password: data.password,
-        loginType,
-      },
+      { username: data.email, password: data.password, loginType },
       {
         onSuccess: async () => {
           try {
@@ -101,6 +102,15 @@ export function SignInForm() {
             router.push("/landing");
           }
         },
+        onError: (error) => {
+          const apiError = handleApiError(error);
+          const text = `${apiError.error_description ?? ""} ${apiError.message ?? ""}`.toLowerCase();
+          const isLocked = text.includes("lock");
+          setServerError({
+            message: apiError.message || "Sign in failed. Please try again.",
+            isLocked,
+          });
+        },
       }
     );
   };
@@ -115,6 +125,29 @@ export function SignInForm() {
           Enter your details to continue where you left off
         </p>
       </div>
+
+      {/* Server-side error / locked account banner */}
+      {serverError && (
+        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 dark:border-red-900/40 dark:bg-red-950/30">
+          {serverError.isLocked ? (
+            <>
+              <p className="text-sm font-medium text-red-700 dark:text-red-400">Account Locked</p>
+              <p className="mt-1 text-xs text-red-600 dark:text-red-500">
+                Your account has been locked due to multiple failed login attempts. Please{" "}
+                <Link
+                  href="/forgot-password"
+                  className="font-medium underline underline-offset-2 hover:text-red-700 dark:hover:text-red-300"
+                >
+                  reset your password
+                </Link>{" "}
+                to regain access.
+              </p>
+            </>
+          ) : (
+            <p className="text-sm text-red-700 dark:text-red-400">{serverError.message}</p>
+          )}
+        </div>
+      )}
 
       <form onSubmit={handleSubmit(onSubmit)}>
         <FieldGroup className="gap-4">
@@ -171,7 +204,7 @@ export function SignInForm() {
           <motion.div variants={staggerItem}>
             <Button
               type="submit"
-              className="mt-2 h-12 w-full rounded-md text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 disabled:opacity-100 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350"
+              className="mt-2 h-12 w-full rounded-md bg-dark-750 text-sm font-medium text-white hover:bg-dark-750/90 disabled:bg-meristem-grey-200 disabled:opacity-100 dark:bg-dark-50 dark:text-dark-900 dark:hover:bg-dark-50/90 dark:disabled:bg-dark-350"
               disabled={isPending || !isFormValid}
             >
               {isPending ? (

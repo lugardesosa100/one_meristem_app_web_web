@@ -1,6 +1,7 @@
 import { axiosInstance } from "../axios";
 import { MessageMedium, OtpType, PasswordSetType, VerificationType } from "../enums";
 import { TokenManager } from "../token-manager";
+import { getDeviceName } from "../utils";
 
 export interface BvnQueryPayload {
   idNumber: string;
@@ -16,10 +17,13 @@ export interface BvnQueryResponse {
     firstName: string;
     middleName?: string;
     lastName: string;
-    phoneNumber: string;
-    email: string;
-    emailVerified: boolean;
-    passwordSet: boolean;
+    /** Not returned for joint-secondary id-query lookups; the user enters these on the form. */
+    phoneNumber?: string;
+    email?: string;
+    emailVerified?: boolean;
+    passwordSet?: boolean;
+    /** UUID process key for this holder; required as `secondary.key` on joint account creation. */
+    key: string;
   };
 }
 
@@ -47,6 +51,11 @@ export interface SignUpPayload {
   occupation: string;
   employerName: string;
   referralCode?: string;
+  dataSharing?: boolean;
+  marketingDataSharing?: boolean;
+  aiAndAnalyticsDataSharing?: boolean;
+  signUpSubsidiary?: string[];
+  key?: string;
 }
 
 export interface SignUpResponse {
@@ -99,6 +108,7 @@ export interface SendOtpPayload {
   recipient: string;
   otpType: OtpType;
   messageMedium?: MessageMedium;
+  timezone?: string;
 }
 
 export interface SendOtpResponse {
@@ -170,11 +180,19 @@ export interface JointAccountHolderPayload {
   occupation: string;
   employerName: string;
   referralCode?: string;
+  key?: string;
+}
+
+export interface JointAccountPrimaryPayload extends JointAccountHolderPayload {
+  dataSharing?: boolean;
+  marketingDataSharing?: boolean;
+  aiAndAnalyticsDataSharing?: boolean;
+  signUpSubsidiary?: string[];
 }
 
 export interface JointAccountPayload {
   mandateType: string;
-  primary: JointAccountHolderPayload;
+  primary: JointAccountPrimaryPayload;
   secondary: JointAccountHolderPayload;
 }
 
@@ -231,12 +249,9 @@ export interface ExistingCustomerResponse {
   status: string;
   message: string;
   data: {
-    id: number;
-    accountId: string;
-    customerId: string;
-    accountName: string;
-    role: number;
-    mandateType: number;
+    /** UUID query process key; required as `key` on the subsequent onboard/smile-id/web call. */
+    message: string;
+    success: boolean;
   };
 }
 
@@ -333,7 +348,15 @@ export interface SmileIdWebTokenPayload {
   verificationType: string;
   existingUser?: boolean;
   secondary?: boolean;
+  /** Query process key from query-existing; required when existingUser is true. */
+  key?: string;
 }
+
+export interface SmileIdSelfieTokenPayload {
+  smileProduct: "SMARTSELFIE" | "AUTHENTICATION";
+  email: string;
+}
+
 
 export interface SmileIdWebTokenResponse {
   timestamp: string;
@@ -344,6 +367,8 @@ export interface SmileIdWebTokenResponse {
     userId: string;
     jobId: string;
     status: boolean;
+    /** UUID onboarding process key; required as `key` on subsequent create-user, verify-email, and set-password calls. */
+    message: string;
   };
   metadata: Record<string, unknown>;
 }
@@ -381,6 +406,26 @@ export interface SmileIdWebSocketData {
     phoneNumber: string;
     email: string;
   };
+}
+
+export interface UnlockVerificationPayload {
+  statusType: "OTP" | "MERITOKEN" | "BIOMETRIC" | "PIN";
+  smartSelfieRequest: {
+    email: string;
+    images: { image: string; imageTypeId: number }[];
+    sandboxResult: string;
+  };
+}
+
+export interface UnlockVerificationResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    message: string;
+    success: boolean;
+  };
+  metadata: Record<string, unknown>;
 }
 
 export interface DataSharingPayload {
@@ -464,6 +509,7 @@ export const authApi = {
       {
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
+          "X-MERISTEM-DEVICE-NAME": getDeviceName(),
         },
         skipAuth: true,
       }
@@ -538,12 +584,19 @@ export const authApi = {
       await authApi.getOnboardingToken();
     }
 
+    const timezone =
+      payload.timezone ??
+      (typeof Intl !== "undefined"
+        ? Intl.DateTimeFormat().resolvedOptions().timeZone
+        : "Africa/Lagos");
+
     const response = await axiosInstance.post<SendOtpResponse>(
       "users/notification/otp",
       {
         otpType: payload.otpType,
         recipient: payload.recipient,
         messageMedium: payload.messageMedium ?? MessageMedium.EMAIL,
+        timezone,
       }
     );
 
@@ -925,6 +978,37 @@ export const authApi = {
 
     const response = await axiosInstance.post<AddressVerificationResponse>(
       "users/onboard/submit-address",
+      payload
+    );
+
+    return response.data;
+  },
+
+  async getSmileIdSelfieToken(payload: SmileIdSelfieTokenPayload): Promise<SmileIdWebTokenResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.post<SmileIdWebTokenResponse>(
+      "users/onboard/smile-id/token",
+      payload,
+      {
+        headers: { "X-MERISTEM-SUBSIDIARY-ID": "1" },
+      }
+    );
+
+    return response.data;
+  },
+
+  async unlockVerificationProcess(payload: UnlockVerificationPayload): Promise<UnlockVerificationResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.put<UnlockVerificationResponse>(
+      "users/base/unlock-verification-process",
       payload
     );
 

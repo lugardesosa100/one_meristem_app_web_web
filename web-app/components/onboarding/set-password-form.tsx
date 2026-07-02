@@ -23,7 +23,6 @@ import { toast } from "sonner";
 import * as z from "zod";
 import { AnimatedFormField } from "./animated-form";
 import { staggerItem } from "./animation-variants";
-import { DataSharingConsentModal } from "./data-sharing-consent-modal";
 
 const setPasswordSchema = z
   .object({
@@ -116,20 +115,21 @@ function ConfirmPasswordBar({ password, confirmPassword }: { password: string; c
 
 export function SetPasswordForm() {
   const router = useRouter();
-  const { tempEmail, tempBvn, passwordFlowType, tempSubsidiaryId } = useAuthStore();
+  const { tempEmail, tempBvn, onboardingProcessKey, passwordFlowType, tempSubsidiaryId } = useAuthStore();
   const { mutate: setPassword, isPending: isSettingPassword } =
     useSetPassword();
   const { mutate: resetPassword, isPending: isResettingPassword } =
     useResetPassword();
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
-  const [showConsentModal, setShowConsentModal] = useState(false);
 
   const isPending = isSettingPassword || isResettingPassword;
   const isForgotPasswordFlow = passwordFlowType === "forgot-password";
   const isJointAccountFlow = passwordFlowType === "joint-account";
   const isSecondaryJointAccountFlow = passwordFlowType === "secondary-joint-account";
   const isExistingCustomerFlow = passwordFlowType === "existing-customer";
+  const postPasswordRedirectPath =
+    isJointAccountFlow || isSecondaryJointAccountFlow ? "/sign-in?type=joint" : "/sign-in";
 
   const {
     register,
@@ -200,7 +200,7 @@ export function SetPasswordForm() {
           confirmPassword: data.confirmPassword,
           passwordSetType,
           ...(isExistingCustomerFlow && tempSubsidiaryId ? { subsidiaryId: tempSubsidiaryId } : {}),
-          ...(tempBvn ? { key: tempBvn } : {}),
+          key: onboardingProcessKey ?? tempBvn ?? undefined,
         },
         {
           onSuccess: (response) => {
@@ -289,7 +289,7 @@ export function SetPasswordForm() {
           <motion.div variants={staggerItem}>
             <Button
               type="submit"
-              className="mt-2 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350 disabled:opacity-100 h-12"
+              className="mt-2 w-full rounded-md bg-dark-750 text-sm font-medium text-white hover:bg-dark-750/90 disabled:bg-meristem-grey-200 dark:bg-dark-50 dark:text-dark-900 dark:hover:bg-dark-50/90 dark:disabled:bg-dark-350 disabled:opacity-100 h-12"
               disabled={isPending || !isFormValid}
             >
               {isPending ? (
@@ -314,13 +314,8 @@ export function SetPasswordForm() {
         buttonText={isExistingCustomerFlow ? "Continue" : "Continue"}
         onContinue={() => {
           setShowSuccessModal(false);
-          setShowConsentModal(true);
+          router.push(postPasswordRedirectPath);
         }}
-      />
-
-      <DataSharingConsentModal
-        open={showConsentModal}
-        onOpenChange={setShowConsentModal}
       />
     </>
   );

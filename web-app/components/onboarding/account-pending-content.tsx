@@ -39,7 +39,7 @@ export function AccountPendingContent() {
         <Button
           type="button"
           onClick={handleLogout}
-          className="mt-4 h-12 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90"
+          className="mt-4 h-12 w-full rounded-md bg-dark-750 text-sm font-medium text-white hover:bg-dark-750/90 dark:bg-dark-50 dark:text-dark-900 dark:hover:bg-dark-50/90"
         >
           Back to Sign In
         </Button>

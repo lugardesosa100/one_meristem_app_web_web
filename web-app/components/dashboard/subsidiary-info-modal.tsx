@@ -148,12 +148,16 @@ interface SubsidiaryInfoModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   subsidiaryHref: string;
+  destinationHref?: string;
+  onProceed?: () => void;
 }
 
 export function SubsidiaryInfoModal({
   open,
   onOpenChange,
   subsidiaryHref,
+  destinationHref,
+  onProceed,
 }: SubsidiaryInfoModalProps) {
   const [interestPreference, setInterestPreference] = useState<
     "allow" | "exclude" | null
@@ -165,11 +169,15 @@ export function SubsidiaryInfoModal({
   if (!config) return null;
 
   function handleProceed() {
+    if (onProceed) {
+      onProceed();
+      return;
+    }
     onOpenChange(false);
     if (subsidiaryHref === "/msbl") {
       router.push("/msbl-setup");
     } else {
-      router.push(subsidiaryHref);
+      router.push(destinationHref ?? subsidiaryHref);
     }
   }
 
