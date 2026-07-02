@@ -1,10 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { motion } from "motion/react";
 import { Plus } from "lucide-react";
 import { OnboardingBanner } from "@/components/dashboard/onboarding-banner";
 import { InvestmentStyleBanner } from "@/components/dashboard/investment-style-banner";
 import { BannersLayout, BannerItem } from "@/components/dashboard/banners-layout";
+import { MRPSLNewApplicationFlow } from "@/components/dashboard/mrpsl-new-application-flow";
 import {
   contentFadeIn,
   staggerChildren,
@@ -38,7 +40,11 @@ function EmptyApplicationsIllustration() {
 }
 
 export function MRPSLHomeContent() {
+  const [flowOpen, setFlowOpen] = useState(false);
+
   return (
+    <>
+    <MRPSLNewApplicationFlow open={flowOpen} onOpenChange={setFlowOpen} />
     <motion.div
       className="space-y-6"
       initial="initial"
@@ -82,7 +88,10 @@ export function MRPSLHomeContent() {
               </p>
             </div>
 
-            <button className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-dark-750 px-6 py-3 text-sm font-normal text-white transition-colors hover:bg-meristem-grey-800 dark:bg-white dark:text-dark-750 dark:hover:bg-meristem-grey-100">
+            <button
+              onClick={() => setFlowOpen(true)}
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-dark-750 px-6 py-3 text-sm font-normal text-white transition-colors hover:bg-meristem-grey-800 dark:bg-white dark:text-dark-750 dark:hover:bg-meristem-grey-100"
+            >
               <Plus className="size-4" />
               New Application
             </button>
@@ -90,5 +99,6 @@ export function MRPSLHomeContent() {
         </div>
       </motion.div>
     </motion.div>
+    </>
   );
 }

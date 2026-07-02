@@ -13,12 +13,55 @@ import {
   questionBarReveal,
   cardsGridReveal,
 } from "@/components/onboarding/animation-variants";
+import { SelectSignupServicesModal } from "@/components/onboarding/select-signup-services-modal";
+import { SignupPermissionsConsentModal } from "@/components/onboarding/signup-permissions-consent-modal";
+import { useAuthStore, type SignupConsent } from "@/store";
 import { UserRound, Users } from "lucide-react";
 import { motion } from "motion/react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+
+type CreateProfileStep = "closed" | "services" | "consent";
 
 export function CustomerPreferencePage() {
+  const router = useRouter();
   const { showCookieSettings, setShowCookieSettings } = useCookieConsent();
+  const setSignUpSubsidiary = useAuthStore((state) => state.setSignUpSubsidiary);
+  const setSignupConsent = useAuthStore((state) => state.setSignupConsent);
+  const clearPasswordFlow = useAuthStore((state) => state.clearPasswordFlow);
+
+  const [createProfileStep, setCreateProfileStep] = useState<CreateProfileStep>("closed");
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const [selectedServices, setSelectedServices] = useState<string[]>([]);
+
+  // Landing here means starting (or restarting) an onboarding flow — clear any
+  // leftover contact details, BVN, process key, or prior service/consent
+  // selections from a previous session for privacy/security.
+  useEffect(() => {
+    clearPasswordFlow();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleCreateProfileOptionClick = (href: string) => {
+    setPendingHref(href);
+    setSelectedServices([]);
+    setCreateProfileStep("services");
+  };
+
+  const handleServicesContinue = (selected: string[]) => {
+    setSelectedServices(selected);
+    setSignUpSubsidiary(selected);
+    setCreateProfileStep("consent");
+  };
+
+  const handleConsentContinue = (consent: SignupConsent) => {
+    setSignupConsent(consent);
+    setCreateProfileStep("closed");
+    if (pendingHref) {
+      router.push(pendingHref);
+    }
+  };
 
   return (
     <div className="flex flex-1 flex-col items-center px-5 py-8 sm:px-10 lg:px-16 lg:py-10">
@@ -62,6 +105,7 @@ export function CustomerPreferencePage() {
                 icon: <Users className="size-4" />,
               },
             ]}
+            onOptionClick={(option) => handleCreateProfileOptionClick(option.href)}
           />
           <CollapsibleCard
             title="Login to Account"
@@ -79,7 +123,8 @@ export function CustomerPreferencePage() {
             ]}
           />
           <ExistingCustomerCard
-            title="Existing Customer"
+            title="Switch to One Meristem"
+            subtitle="Already on WealthBuddy or Meritrade?"
             options={[
               {
                 label: "MeriTrade",
@@ -97,6 +142,23 @@ export function CustomerPreferencePage() {
       <CookieSettings
         open={showCookieSettings}
         onOpenChange={setShowCookieSettings}
+      />
+
+      <SelectSignupServicesModal
+        open={createProfileStep === "services"}
+        onOpenChange={(open) => {
+          if (!open) setCreateProfileStep("closed");
+        }}
+        defaultSelected={selectedServices}
+        onContinue={handleServicesContinue}
+      />
+
+      <SignupPermissionsConsentModal
+        open={createProfileStep === "consent"}
+        onOpenChange={(open) => {
+          if (!open) setCreateProfileStep("closed");
+        }}
+        onContinue={handleConsentContinue}
       />
     </div>
   );

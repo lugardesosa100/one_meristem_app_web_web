@@ -66,9 +66,6 @@ const holderSchema = z.object({
 
 const mandateSchema = z.object({
   mandate: z.string().min(1, "Please select a mandate"),
-  termsAccepted: z.boolean().refine((val) => val === true, {
-    message: "You must agree to the Terms of Use and Privacy Policy",
-  }),
   indemnityAccepted: z.boolean().refine((val) => val === true, {
     message: "You must accept the indemnity clause",
   }),
@@ -94,14 +91,10 @@ function HolderForm({
   onComplete,
   defaultValues,
   isPrimary,
-  termsAccepted,
-  onTermsChange,
 }: {
   onComplete: (data: HolderData) => void;
   defaultValues?: Partial<HolderData>;
   isPrimary: boolean;
-  termsAccepted: boolean;
-  onTermsChange: (checked: boolean) => void;
 }) {
   const router = useRouter();
   const { data: sourceOfIncomeData, isLoading: isSourceOfIncomeLoading } = useSourceOfIncome();
@@ -123,6 +116,7 @@ function HolderForm({
   const setSmileIdData = useAuthStore((state) => state.setSmileIdData);
   const setSecondarySmileIdData = useAuthStore((state) => state.setSecondarySmileIdData);
   const setSmileIdCompleted = useAuthStore((state) => state.setSmileIdCompleted);
+  const setJointSecondaryProcessKey = useAuthStore((state) => state.setJointSecondaryProcessKey);
 
   const smileIdJustCompleted =
     isPrimary
@@ -252,11 +246,13 @@ function HolderForm({
       setValue("firstName", "");
       setValue("middleName", "");
       setValue("lastName", "");
+    } else {
+      setJointSecondaryProcessKey(null);
     }
   };
 
   const handleVerifyBvn = async () => {
-    if (bvnValue?.length === 11 && termsAccepted) {
+    if (bvnValue?.length === 11) {
       if (isPrimary) {
         const isValid = await trigger(["bvn", "email", "phoneNumber"]);
         if (!isValid) {
@@ -292,12 +288,11 @@ function HolderForm({
           { idNumber: bvnValue, idType: "BVN", country: "NG" },
           {
             onSuccess: (response) => {
-              const { firstName, middleName, lastName, email, phoneNumber } = response.data;
+              const { firstName, middleName, lastName, key } = response.data;
               setValue("firstName", firstName);
               setValue("middleName", middleName || "");
               setValue("lastName", lastName);
-              setValue("email", email);
-              setValue("phoneNumber", phoneNumber);
+              setJointSecondaryProcessKey(key);
               setBvnVerified(true);
             },
           }
@@ -619,34 +614,12 @@ function HolderForm({
           )}
         </AnimatePresence>
 
-        <AnimatedFormField>
-          <Field>
-            <div className="flex items-start gap-3">
-              <Checkbox
-                id={`holderTerms-${isPrimary ? 'primary' : 'secondary'}`}
-                checked={termsAccepted}
-                onCheckedChange={(checked) => onTermsChange(checked === true)}
-                className="mt-0.5 border-meristem-grey-300 dark:border-meristem-grey-600"
-              />
-              <Label
-                htmlFor={`holderTerms-${isPrimary ? 'primary' : 'secondary'}`}
-                className="inline cursor-pointer text-sm font-light leading-relaxed text-meristem-grey-600 dark:text-meristem-grey-200"
-              >
-                By proceeding, you agree to our{" "}
-                <Link href="/terms" className="inline font-light text-dark-green-200 hover:underline">Terms of Use</Link>{" "}
-                and{" "}
-                <Link href="/privacy-policy" className="inline font-light text-dark-green-200 hover:underline">Privacy Policy</Link>
-              </Label>
-            </div>
-          </Field>
-        </AnimatedFormField>
-
         <motion.div variants={staggerItem}>
           <Button
             type={bvnVerified ? "submit" : "button"}
             onClick={!bvnVerified ? handleVerifyBvn : undefined}
-            className="mt-2 h-12 w-full rounded-md text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-175 disabled:opacity-100 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350"
-            disabled={!bvnVerified ? (bvnValue?.length !== 11 || !termsAccepted || isQueryingBvn || (isPrimary && (!emailValue || !phoneNumberValue))) : false}
+            className="mt-2 h-12 w-full rounded-md bg-dark-750 text-sm font-medium text-white hover:bg-dark-750/90 disabled:bg-meristem-grey-175 disabled:opacity-100 dark:bg-dark-50 dark:text-dark-900 dark:hover:bg-dark-50/90 dark:disabled:bg-dark-350"
+            disabled={!bvnVerified ? (bvnValue?.length !== 11 || isQueryingBvn || (isPrimary && (!emailValue || !phoneNumberValue))) : false}
           >
             {isQueryingBvn ? (
               <>
@@ -663,7 +636,7 @@ function HolderForm({
   );
 }
 
-function MandateForm({ onSubmit: onFormSubmit, isPending, initialTermsAccepted }: { onSubmit: (data: MandateFormValues) => void; isPending: boolean; initialTermsAccepted: boolean }) {
+function MandateForm({ onSubmit: onFormSubmit, isPending }: { onSubmit: (data: MandateFormValues) => void; isPending: boolean }) {
   const {
     handleSubmit,
     setValue,
@@ -673,13 +646,11 @@ function MandateForm({ onSubmit: onFormSubmit, isPending, initialTermsAccepted }
     resolver: zodResolver(mandateSchema),
     defaultValues: {
       mandate: "",
-      termsAccepted: initialTermsAccepted,
       indemnityAccepted: false,
     },
   });
 
   const mandate = watch("mandate");
-  const termsAccepted = watch("termsAccepted");
   const indemnityAccepted = watch("indemnityAccepted");
 
   return (
@@ -723,33 +694,6 @@ function MandateForm({ onSubmit: onFormSubmit, isPending, initialTermsAccepted }
         <AnimatedFormField>
           <Field>
             <div className="flex items-start gap-3">
-              <Checkbox 
-                id="termsAccepted"
-                checked={termsAccepted}
-                onCheckedChange={(checked) => setValue("termsAccepted", checked === true)}
-                className="mt-0.5 border-meristem-grey-300 dark:border-meristem-grey-600"
-              />
-              <Label
-                htmlFor="termsAccepted"
-                className="inline cursor-pointer text-sm font-light leading-relaxed text-meristem-grey-600 dark:text-meristem-grey-200"
-              >
-                By proceeding, you agree to our{" "}
-                <Link href="/terms" className="inline font-light text-dark-green-200 hover:underline">
-                  Terms of Use
-                </Link>{" "}
-                and{" "}
-                <Link href="/privacy-policy" className="inline font-light text-dark-green-200 hover:underline">
-                  Privacy Policy
-                </Link>
-              </Label>
-            </div>
-            {errors.termsAccepted && <FieldError errors={[errors.termsAccepted]} />}
-          </Field>
-        </AnimatedFormField>
-
-        <AnimatedFormField>
-          <Field>
-            <div className="flex items-start gap-3">
               <Checkbox
                 id="indemnityAccepted"
                 checked={indemnityAccepted}
@@ -771,8 +715,8 @@ function MandateForm({ onSubmit: onFormSubmit, isPending, initialTermsAccepted }
         <motion.div variants={staggerItem}>
           <Button
             type="submit"
-            className="mt-2 h-12 w-full rounded-md text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-175 disabled:opacity-100 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350"
-            disabled={isPending || !termsAccepted || !indemnityAccepted}
+            className="mt-2 h-12 w-full rounded-md bg-dark-750 text-sm font-medium text-white hover:bg-dark-750/90 disabled:bg-meristem-grey-175 disabled:opacity-100 dark:bg-dark-50 dark:text-dark-900 dark:hover:bg-dark-50/90 dark:disabled:bg-dark-350"
+            disabled={isPending || !indemnityAccepted}
           >
             {isPending ? (
               <>
@@ -794,7 +738,6 @@ export function JointAccountForm() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<string>(TABS[0]);
   const [currentStep, setCurrentStep] = useState(1);
-  const [termsAccepted, setTermsAccepted] = useState(false);
   const { mutate: createJointAccount, isPending: isSubmitting } = useJointAccount();
   const { mutate: sendOtp, isPending: isSendingOtp } = useSendOtp(OtpType.JOINT_EMAIL_VERIFICATION);
   const setTempEmail = useAuthStore((state) => state.setTempEmail);
@@ -805,6 +748,18 @@ export function JointAccountForm() {
   const jointSecondaryData = useAuthStore((state) => state.jointSecondaryData);
   const setJointPrimaryData = useAuthStore((state) => state.setJointPrimaryData);
   const setJointSecondaryData = useAuthStore((state) => state.setJointSecondaryData);
+  const signUpSubsidiary = useAuthStore((state) => state.signUpSubsidiary);
+  const signupConsent = useAuthStore((state) => state.signupConsent);
+  const onboardingProcessKey = useAuthStore((state) => state.onboardingProcessKey);
+  const jointSecondaryProcessKey = useAuthStore((state) => state.jointSecondaryProcessKey);
+
+  // Permissions & consent are collected upfront on /customer-preference; bounce back if missing.
+  useEffect(() => {
+    if (!signupConsent?.privacyAccepted || !signupConsent?.termsAccepted) {
+      router.replace("/customer-preference");
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signupConsent]);
 
   // Restore step 2 if both holders already completed
   const bothHoldersComplete = !!(jointPrimaryData && jointSecondaryData);
@@ -828,8 +783,20 @@ export function JointAccountForm() {
     createJointAccount(
       {
         mandateType: data.mandate,
-        primary: { ...jointPrimaryData, referralCode: jointPrimaryData.referralCode || undefined },
-        secondary: { ...jointSecondaryData, referralCode: jointSecondaryData.referralCode || undefined },
+        primary: {
+          ...jointPrimaryData,
+          referralCode: jointPrimaryData.referralCode || undefined,
+          signUpSubsidiary,
+          dataSharing: signupConsent?.dataSharing ?? false,
+          marketingDataSharing: signupConsent?.marketingDataSharing ?? false,
+          aiAndAnalyticsDataSharing: signupConsent?.aiAndAnalyticsDataSharing ?? false,
+          key: onboardingProcessKey ?? undefined,
+        },
+        secondary: {
+          ...jointSecondaryData,
+          referralCode: jointSecondaryData.referralCode || undefined,
+          key: jointSecondaryProcessKey ?? undefined,
+        },
       },
       {
         onSuccess: () => {
@@ -880,8 +847,6 @@ export function JointAccountForm() {
               onComplete={handlePrimaryComplete}
               defaultValues={jointPrimaryData || undefined}
               isPrimary={true}
-              termsAccepted={termsAccepted}
-              onTermsChange={setTermsAccepted}
             />
           </div>
           <div className={activeTab === TABS[1] ? "block" : "hidden"}>
@@ -889,15 +854,13 @@ export function JointAccountForm() {
               onComplete={handleSecondaryComplete}
               defaultValues={jointSecondaryData || undefined}
               isPrimary={false}
-              termsAccepted={termsAccepted}
-              onTermsChange={setTermsAccepted}
             />
           </div>
         </>
       )}
 
       {currentStep === 2 && (
-        <MandateForm onSubmit={handleFinalSubmit} isPending={isSubmitting || isSendingOtp} initialTermsAccepted={termsAccepted} />
+        <MandateForm onSubmit={handleFinalSubmit} isPending={isSubmitting || isSendingOtp} />
       )}
 
       <div className="mt-4 text-center">

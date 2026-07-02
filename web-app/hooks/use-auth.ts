@@ -29,6 +29,8 @@ import {
   UpdateEmailResponse,
   UpdatePhonePayload,
   UpdatePhoneResponse,
+  UnlockVerificationPayload,
+  UnlockVerificationResponse,
   VerifyOtpPayload,
   VerifyOtpResponse,
   VerifyPinPayload,
@@ -419,6 +421,20 @@ export const useOnboardProduct = (): UseMutationResult<
 > => {
   return useMutation<OnboardProductResponse, ApiError, string>({
     mutationFn: authApi.onboardProduct,
+  });
+};
+
+export const useUnlockAccount = (): UseMutationResult<
+  UnlockVerificationResponse,
+  ApiError,
+  UnlockVerificationPayload
+> => {
+  return useMutation<UnlockVerificationResponse, ApiError, UnlockVerificationPayload>({
+    mutationFn: authApi.unlockVerificationProcess,
+    onError: (error) => {
+      const apiError = handleApiError(error);
+      toast.error(apiError.message);
+    },
   });
 };
 

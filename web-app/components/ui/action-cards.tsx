@@ -23,6 +23,7 @@ interface OptionItem {
 interface CollapsibleCardProps {
   title: string;
   options: OptionItem[];
+  onOptionClick?: (option: OptionItem) => void;
 }
 
 interface NonCollapsibleCardProps {
@@ -37,6 +38,7 @@ interface ExistingCustomerOption {
 
 interface ExistingCustomerCardProps {
   title: string;
+  subtitle?: string;
   options: ExistingCustomerOption[];
 }
 
@@ -52,7 +54,7 @@ const patternStyle = {
   backgroundPosition: "center",
 };
 
-export function CollapsibleCard({ title, options }: CollapsibleCardProps) {
+export function CollapsibleCard({ title, options, onOptionClick }: CollapsibleCardProps) {
   const [expanded, setExpanded] = useState(false);
   const isMobile = useIsMobile();
   const collapsedHeight = isMobile ? 160 : 220;
@@ -111,6 +113,15 @@ export function CollapsibleCard({ title, options }: CollapsibleCardProps) {
               <Link
                 key={option.label}
                 href={option.href}
+                onClick={
+                  onOptionClick
+                    ? (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onOptionClick(option);
+                      }
+                    : undefined
+                }
                 className="flex flex-1 items-center justify-center gap-2 rounded-lg border-neutral-800/30 bg-neutral-800/30 px-6 py-3 text-sm font-light text-white backdrop-blur-[4px] transition-colors hover:bg-neutral-800/40"
               >
                 <span className="flex size-8 border rounded-full p-1 border-neutral-800 items-center justify-center">
@@ -154,7 +165,7 @@ export function NonCollapsibleCard({ title, href }: NonCollapsibleCardProps) {
   );
 }
 
-export function ExistingCustomerCard({ title, options }: ExistingCustomerCardProps) {
+export function ExistingCustomerCard({ title, subtitle, options }: ExistingCustomerCardProps) {
   const [expanded, setExpanded] = useState(false);
   const isMobile = useIsMobile();
   const collapsedHeight = isMobile ? 160 : 220;
@@ -189,17 +200,24 @@ export function ExistingCustomerCard({ title, options }: ExistingCustomerCardPro
                     <ArrowDown className="size-5 text-meristem-grey-400" />
                   </motion.div>
                 ) : (
-                  <motion.div key="upright" {...iconRotateDown}>
-                    <ArrowDown className="size-5 text-meristem-grey-400" />
+                  <motion.div key="upright" {...iconRotateUpRight}>
+                    <ArrowUpRight className="size-5 text-meristem-grey-400" />
                   </motion.div>
                 )}
               </AnimatePresence>
             </div>
           </div>
 
-          <h3 className="text-xl font-medium tracking-tight text-meristem-grey-700 sm:text-2xl">
-            {title}
-          </h3>
+          <div>
+            {subtitle && (
+              <p className="text-sm font-light text-meristem-grey-500">
+                {subtitle}
+              </p>
+            )}
+            <h3 className="text-xl font-medium tracking-tight text-[#12823B] sm:text-2xl">
+              {title}
+            </h3>
+          </div>
         </div>
       </motion.div>
 
