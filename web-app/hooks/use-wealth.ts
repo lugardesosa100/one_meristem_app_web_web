@@ -35,7 +35,8 @@ import type {
   MyInvestmentsResponse,
   InvestmentDetailResponse,
   InvestmentTransactionsResponse,
-  PortfolioSummaryResponse,
+  PortfolioPositionResponse,
+  PortfolioPositionByModuleResponse,
   PortfolioRecentActivityResponse,
   MoneyMarketFundTopUpPayload,
   MoneyMarketFundTopUpResponse,
@@ -79,17 +80,32 @@ interface CustomerScopedPayloadVariables<TPayload> {
 export const INVESTMENT_PLANS_KEY = ["wealth", "investment-plans"] as const;
 export const PLAN_DETAILS_KEY = ["wealth", "plan-details"] as const;
 export const MY_INVESTMENTS_KEY = ["wealth", "my-investments"] as const;
-export const PORTFOLIO_SUMMARY_KEY = ["wealth", "portfolio-summary"] as const;
+export const PORTFOLIO_POSITION_KEY = ["wealth", "portfolio-position"] as const;
 export const PORTFOLIO_RECENT_ACTIVITY_KEY = ["wealth", "portfolio-recent-activity"] as const;
 export const TODAYS_RATES_KEY = ["wealth", "todays-rates"] as const;
 
-export const usePortfolioSummary = () => {
+export const usePortfolioPosition = () => {
   const { isAuthenticated } = useAuthStore();
 
-  return useQuery<PortfolioSummaryResponse, ApiError>({
-    queryKey: PORTFOLIO_SUMMARY_KEY,
-    queryFn: () => wealthApi.getPortfolioSummary(),
+  return useQuery<PortfolioPositionResponse, ApiError>({
+    queryKey: PORTFOLIO_POSITION_KEY,
+    queryFn: () => wealthApi.getPortfolioPosition(),
     enabled: isAuthenticated,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    retry: 2,
+  });
+};
+
+export const PORTFOLIO_POSITION_BY_MODULE_KEY = ["wealth", "portfolio-position-by-module"] as const;
+
+export const usePortfolioPositionByModule = (enabled: boolean = true) => {
+  const { isAuthenticated } = useAuthStore();
+
+  return useQuery<PortfolioPositionByModuleResponse, ApiError>({
+    queryKey: PORTFOLIO_POSITION_BY_MODULE_KEY,
+    queryFn: () => wealthApi.getPortfolioPositionByModule(),
+    enabled: isAuthenticated && enabled,
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
     retry: 2,

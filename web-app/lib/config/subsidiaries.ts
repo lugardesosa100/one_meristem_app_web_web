@@ -127,7 +127,8 @@ export const SUBSIDIARY_CONFIGS: Record<SubsidiaryId, SubsidiaryConfig> = {
     navigationItems: [
       { id: "home", label: "Dashboard", href: "/mwml", icon: DashboardIcon, inactiveIcon: HomeIconInactive },
       { id: "wallet", label: "Wallet", href: "/mwml/wallet", icon: WalletIcon, inactiveIcon: WalletIconInactive },
-      { id: "savings", label: "Savings", href: "/mwml/savings", icon: SavingsIcon, inactiveIcon: SavingsIconInactive },
+      // Savings is temporarily hidden from the sidebar for now.
+      // { id: "savings", label: "Savings", href: "/mwml/savings", icon: SavingsIcon, inactiveIcon: SavingsIconInactive },
       {
         id: "subsidiaries",
         label: "Subsidiaries",

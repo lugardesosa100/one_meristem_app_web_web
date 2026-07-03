@@ -3,21 +3,21 @@
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { History, RefreshCw, CirclePlus } from "lucide-react";
+import { History, PiggyBank, CirclePlus } from "lucide-react";
 import { WealthPortfolioCard } from "@/components/dashboard/wealth/wealth-portfolio-card";
 import { TodaysRatesSlider } from "@/components/dashboard/wealth/todays-rates-slider";
 import { MyInvestments } from "@/components/dashboard/wealth/my-investments";
 import { WealthActionButton } from "@/components/dashboard/wealth/wealth-action-button";
 import { TransactionHistory } from "@/components/dashboard/wealth/transaction-history";
 import { InvestmentsSideDialog } from "@/components/dashboard/wealth/investments-side-dialog";
+import { PortfolioBreakdownDialog } from "@/components/dashboard/wealth/portfolio-breakdown-dialog";
 import { MwmlSubscribedPlanSheet } from "@/components/dashboard/mwml-subscribed-plan-sheet";
 import { MwmlAutoInvestDialog } from "@/components/dashboard/mwml-auto-invest-dialog";
 import { OnboardingBanner } from "@/components/dashboard/onboarding-banner";
 import { InvestmentStyleBanner } from "@/components/dashboard/investment-style-banner";
 import { BannersLayout, BannerItem } from "@/components/dashboard/banners-layout";
-import { useMyInvestments, useInvestmentDetail, usePortfolioSummary, useRecentPortfolioActivity, useRiskAppetite, useTodaysRates } from "@/hooks/use-wealth";
+import { useMyInvestments, useInvestmentDetail, usePortfolioPosition, useRecentPortfolioActivity, useRiskAppetite, useTodaysRates } from "@/hooks/use-wealth";
 import { formatNumber } from "@/lib/utils";
-import type { WealthChartDataByPeriod } from "@/components/dashboard/wealth/wealth-portfolio-card";
 
 type RiskLevel = "Low" | "Medium" | "High";
 enum FundType {
@@ -46,11 +46,13 @@ export function MWMLHomeContent() {
   const [selectedPlacementId, setSelectedPlacementId] = useState<string | null>(null);
   const [detailSheetOpen, setDetailSheetOpen] = useState(false);
   const [autoInvestOpen, setAutoInvestOpen] = useState(false);
+  const [selectedCurrency, setSelectedCurrency] = useState("NGN");
+  const [breakdownDialogOpen, setBreakdownDialogOpen] = useState(false);
   const { data: investmentsResponse, isLoading: investmentsLoading } = useMyInvestments();
   const { data: detailResponse, isLoading: detailLoading } = useInvestmentDetail(
     detailSheetOpen ? selectedPlacementId : null,
   );
-  const { data: portfolioResponse } = usePortfolioSummary();
+  const { data: portfolioResponse } = usePortfolioPosition();
   const { data: activityResponse } = useRecentPortfolioActivity();
   const { data: riskAppetiteResponse } = useRiskAppetite();
   const { data: todaysRatesResponse } = useTodaysRates();
@@ -58,25 +60,17 @@ export function MWMLHomeContent() {
   const hasRiskProfile = !!riskAppetiteResponse?.data;
 
   const portfolioData = useMemo(() => {
-    const summary = portfolioResponse?.data;
-    const totalValue = summary?.totalValue ?? 0;
-    const changeValue = summary?.changeValue ?? 0;
-    const isPositive = changeValue >= 0;
-    const sign = isPositive ? "+" : "-";
+    const positions = portfolioResponse?.data?.positions ?? [];
+    const totalValue = positions
+      .filter((position) => position.currencyId === selectedCurrency)
+      .reduce((sum, position) => sum + position.netWorthAmount, 0);
 
     return {
       balance: formatNumber(totalValue),
-      profit: Math.abs(changeValue),
-      profitPercentage: totalValue > 0 ? (changeValue / totalValue) * 100 : 0,
-      valueChange: `${sign}₦${formatNumber(Math.abs(changeValue))} today`,
+      profit: 0,
+      profitPercentage: 0,
     };
-  }, [portfolioResponse]);
-
-  const chartData = useMemo<WealthChartDataByPeriod>(() => {
-    const raw = portfolioResponse?.data?.chartData;
-    if (!raw) return {};
-    return raw as WealthChartDataByPeriod;
-  }, [portfolioResponse]);
+  }, [portfolioResponse, selectedCurrency]);
 
   const todaysRates = useMemo(() => {
     const items = todaysRatesResponse?.data ?? [];
@@ -114,9 +108,14 @@ export function MWMLHomeContent() {
     router.push("/mwml/invest");
   };
 
-  const handleAutoInvest = () => {
-    setAutoInvestOpen(true);
+  const handleSavings = () => {
+    router.push("/mwml/savings");
   };
+
+  // Auto-invest is temporarily disabled until its backend APIs are ready.
+  // const handleAutoInvest = () => {
+  //   setAutoInvestOpen(true);
+  // };
 
   const handleFundHistory = () => {
     console.log("Fund history clicked");
@@ -167,9 +166,9 @@ export function MWMLHomeContent() {
             portfolioBalance={portfolioData.balance}
             profit={portfolioData.profit}
             profitPercentage={portfolioData.profitPercentage}
-            currency="NGN"
-            valueChange={portfolioData.valueChange}
-            chartData={chartData}
+            currency={selectedCurrency}
+            onCurrencyChange={setSelectedCurrency}
+            onBalanceClick={() => setBreakdownDialogOpen(true)}
           />
         </div>
 
@@ -215,6 +214,14 @@ export function MWMLHomeContent() {
         />
         <div className="grid grid-cols-2 gap-3">
           <WealthActionButton
+            icon={<PiggyBank className="h-5 w-5" />}
+            label="Savings"
+            onClick={handleSavings}
+            variant="secondary"
+            color="#15803D"
+            className="w-full text-white"
+          />
+          <WealthActionButton
             icon={<History className="h-5 w-5" />}
             label="Fund History"
             onClick={handleFundHistory}
@@ -222,6 +229,7 @@ export function MWMLHomeContent() {
             color="#15803D"
             className="w-full text-white"
           />
+          {/* Auto-invest is temporarily disabled until its backend APIs are ready.
           <WealthActionButton
             icon={<RefreshCw className="h-5 w-5" />}
             label="Auto-invest"
@@ -230,10 +238,11 @@ export function MWMLHomeContent() {
             color="#15803D"
             className="w-full text-white"
           />
+          */}
         </div>
       </motion.div>
 
-      {/* Action Buttons - Desktop: 3 side-by-side, full width */}
+      {/* Action Buttons - Desktop: side-by-side, full width */}
       <motion.div
         className="hidden grid-cols-3 gap-3 lg:grid"
         initial={{ opacity: 0, y: 20 }}
@@ -249,9 +258,9 @@ export function MWMLHomeContent() {
           className="w-full text-white"
         />
         <WealthActionButton
-          icon={<RefreshCw className="h-5 w-5" />}
-          label="Auto-invest"
-          onClick={handleAutoInvest}
+          icon={<PiggyBank className="h-5 w-5" />}
+          label="Savings"
+          onClick={handleSavings}
           variant="secondary"
           color="#15803D"
           className="w-full text-white"
@@ -264,6 +273,16 @@ export function MWMLHomeContent() {
           color="#15803D"
           className="w-full text-white"
         />
+        {/* Auto-invest is temporarily disabled until its backend APIs are ready.
+        <WealthActionButton
+          icon={<RefreshCw className="h-5 w-5" />}
+          label="Auto-invest"
+          onClick={handleAutoInvest}
+          variant="secondary"
+          color="#15803D"
+          className="w-full text-white"
+        />
+        */}
       </motion.div>
 
       {/* Transaction History - Full width */}
@@ -295,6 +314,12 @@ export function MWMLHomeContent() {
       <MwmlAutoInvestDialog
         open={autoInvestOpen}
         onOpenChange={setAutoInvestOpen}
+      />
+
+      {/* Portfolio Breakdown Side Dialog */}
+      <PortfolioBreakdownDialog
+        open={breakdownDialogOpen}
+        onOpenChange={setBreakdownDialogOpen}
       />
     </div>
   );

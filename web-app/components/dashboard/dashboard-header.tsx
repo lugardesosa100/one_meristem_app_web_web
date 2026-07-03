@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { headerSlideDown, marketStatusPulse } from "./animation-variants";
 import { useUser } from "@/hooks/use-user";
+import { useSubsidiary } from "@/components/providers/subsidiary-provider";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useSyncExternalStore, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NotificationsSheet } from "./notifications-sheet";
@@ -98,17 +99,10 @@ function MeristemLogo() {
   return (
     <div className="relative h-8 w-24 lg:hidden">
       <Image
-        src="/images/meristem-logo-dark.svg"
-        alt="Meristem"
-        fill
-        className="object-contain dark:hidden"
-        priority
-      />
-      <Image
         src="/svgs/one-meristem-logo.svg"
         alt="Meristem"
         fill
-        className="hidden object-contain dark:block"
+        className="object-contain"
         priority
       />
     </div>
@@ -435,6 +429,7 @@ function isMsblDashboardPath(pathname: string | null) {
 export function DashboardHeader() {
   const pathname = usePathname();
   const { user, isLoading } = useUser();
+  const { subsidiary } = useSubsidiary();
   const { toggleSidebar, isMobile } = useSidebar();
   const greeting = useGreeting();
   const showMarketStatus = isMsblDashboardPath(pathname);
@@ -473,13 +468,18 @@ export function DashboardHeader() {
         {isMobile ? (
           <MeristemLogo />
         ) : (
-          <div className="flex items-center gap-2">
-            <h1 className="text-lg font-medium text-meristem-grey-500 dark:text-dark-100 lg:text-xl">
-              {greeting.text}, {firstName}
-            </h1>
-            <span className="text-xl" role="img" aria-label="greeting">
-              {greeting.emoji}
-            </span>
+          <div className="flex flex-col">
+            <div className="flex items-center gap-2">
+              <h1 className="text-lg font-medium text-meristem-grey-500 dark:text-dark-100 lg:text-xl">
+                {greeting.text}, {firstName}
+              </h1>
+              <span className="text-xl" role="img" aria-label="greeting">
+                {greeting.emoji}
+              </span>
+            </div>
+            <p className="text-xs font-light text-meristem-grey-400 dark:text-meristem-grey-300">
+              {subsidiary.name}
+            </p>
           </div>
         )}
       </div>

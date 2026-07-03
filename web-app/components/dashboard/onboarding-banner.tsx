@@ -22,7 +22,7 @@ interface OnboardingBannerProps {
 export function OnboardingBanner({
   title = "Complete Your Onboarding",
   description = "Complete the next steps to fully activate your investment account",
-  buttonLabel = "Next Step: Complete Biometrics Verification",
+  buttonLabel,
   onAction,
 }: OnboardingBannerProps) {
   const router = useRouter();
@@ -33,6 +33,12 @@ export function OnboardingBanner({
   const steps = useMemo(() => {
     return user?.phoneNumberVerified ? defaultSteps : [phoneVerificationStep, ...defaultSteps];
   }, [user?.phoneNumberVerified]);
+
+  const resolvedButtonLabel = useMemo(() => {
+    if (buttonLabel) return buttonLabel;
+    const stepTitles = steps.map((step) => step.title).join(", ");
+    return `Next Step: ${stepTitles}`;
+  }, [buttonLabel, steps]);
 
   const handleAction = () => {
     if (onAction) {
@@ -68,7 +74,7 @@ export function OnboardingBanner({
           onClick={handleAction}
           className="mt-3 w-full rounded-xl bg-error py-5 text-xs font-normal text-white hover:bg-error/90 lg:mt-4 lg:py-6 lg:text-sm"
         >
-          {buttonLabel}
+          {resolvedButtonLabel}
         </Button>
       </motion.div>
 
