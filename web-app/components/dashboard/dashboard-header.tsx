@@ -478,7 +478,7 @@ export function DashboardHeader() {
               </span>
             </div>
             <p className="text-xs font-light text-meristem-grey-400 dark:text-meristem-grey-300">
-              {subsidiary.name}
+              {subsidiary.name.replace(/^Meristem\s+/, "")}
             </p>
           </div>
         )}
