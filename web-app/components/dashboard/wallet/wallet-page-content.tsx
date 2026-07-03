@@ -9,6 +9,7 @@ import { WealthActionButton } from "@/components/dashboard/wealth/wealth-action-
 import { WalletStatementDialog } from "./wallet-statement-dialog";
 import { FundWalletDialog } from "./fund-wallet-dialog";
 import { FundNairaWalletDialog } from "./fund-naira-wallet-dialog";
+import { WithdrawDialog } from "./withdraw-dialog";
 import { useWallet } from "@/hooks/use-wallet";
 import { formatNumber } from "@/lib/utils";
 
@@ -39,6 +40,7 @@ export function WalletPageContent({ customerId }: WalletPageContentProps = {}) {
   const [isStatementDialogOpen, setIsStatementDialogOpen] = useState(false);
   const [isFundWalletDialogOpen, setIsFundWalletDialogOpen] = useState(false);
   const [isFundNairaWalletOpen, setIsFundNairaWalletOpen] = useState(false);
+  const [isWithdrawDialogOpen, setIsWithdrawDialogOpen] = useState(false);
   const [selectedCurrency, setSelectedCurrency] = useState<WalletCurrency>("NGN");
   const [showBalance, setShowBalance] = useState(true);
 
@@ -84,7 +86,7 @@ export function WalletPageContent({ customerId }: WalletPageContentProps = {}) {
   };
 
   const handleWithdraw = () => {
-    console.log("Withdraw clicked");
+    setIsWithdrawDialogOpen(true);
   };
 
   return (
@@ -260,6 +262,14 @@ export function WalletPageContent({ customerId }: WalletPageContentProps = {}) {
         open={isFundNairaWalletOpen}
         onOpenChange={setIsFundNairaWalletOpen}
         bankAccountDetails={bankAccountDetails}
+      />
+
+      {/* Withdraw Dialog */}
+      <WithdrawDialog
+        open={isWithdrawDialogOpen}
+        onOpenChange={setIsWithdrawDialogOpen}
+        availableBalance={availableBalance}
+        currencySymbol={CURRENCY_SYMBOLS[selectedCurrency]}
       />
     </div>
   );

@@ -1,10 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
-import { OnboardingStepsDialog } from "@/components/dashboard/onboarding-steps-dialog";
+import {
+  OnboardingStepsDialog,
+  defaultSteps,
+  phoneVerificationStep,
+} from "@/components/dashboard/onboarding-steps-dialog";
+import { PhoneVerificationModal } from "@/components/dashboard/phone-verification-modal";
+import { useAuth } from "@/hooks/use-auth";
 
 interface OnboardingBannerProps {
   title?: string;
@@ -20,7 +26,13 @@ export function OnboardingBanner({
   onAction,
 }: OnboardingBannerProps) {
   const router = useRouter();
+  const { user } = useAuth();
   const [stepsDialogOpen, setStepsDialogOpen] = useState(false);
+  const [phoneModalOpen, setPhoneModalOpen] = useState(false);
+
+  const steps = useMemo(() => {
+    return user?.phoneNumberVerified ? defaultSteps : [phoneVerificationStep, ...defaultSteps];
+  }, [user?.phoneNumberVerified]);
 
   const handleAction = () => {
     if (onAction) {
@@ -33,6 +45,8 @@ export function OnboardingBanner({
   const handleSelectStep = (stepId: string) => {
     if (stepId === "address") {
       router.push("/mwml/proof-of-address");
+    } else if (stepId === "phone") {
+      setPhoneModalOpen(true);
     }
   };
 
@@ -62,7 +76,10 @@ export function OnboardingBanner({
         open={stepsDialogOpen}
         onOpenChange={setStepsDialogOpen}
         onSelectStep={handleSelectStep}
+        steps={steps}
       />
+
+      <PhoneVerificationModal open={phoneModalOpen} onOpenChange={setPhoneModalOpen} />
     </>
   );
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Field,
   FieldContent,
@@ -10,7 +9,6 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { AnimatedFormField } from "@/components/onboarding/animated-form";
 import {
@@ -27,7 +25,7 @@ import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useLayoutEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
@@ -37,9 +35,6 @@ const existingCustomerSchema = z.object({
     .string()
     .length(11, "BVN must be exactly 11 digits")
     .regex(/^\d+$/, "BVN should only contain digits"),
-  dataConsent: z.boolean().refine((val) => val === true, {
-    message: "You must accept the Data Consent Form to continue",
-  }),
 });
 
 type ExistingCustomerFormValues = z.infer<typeof existingCustomerSchema>;
@@ -51,13 +46,29 @@ export function ExistingCustomerForm() {
     return new URLSearchParams(window.location.search);
   }, []);
   const platform = urlParams?.get("platform") ?? null;
-  const { setOnboarding, setPasswordFlowType, setTempBvn, setTempSubsidiaryId, setQueryProcessKey } = useAuthStore();
+  const {
+    setOnboarding,
+    setPasswordFlowType,
+    setTempBvn,
+    setTempSubsidiaryId,
+    setQueryProcessKey,
+    setSignUpSubsidiary,
+    signupConsent,
+  } = useAuthStore();
   const { setHideFooter } = useOnboardingContext();
 
   useLayoutEffect(() => {
     setHideFooter(true);
     return () => setHideFooter(false);
   }, [setHideFooter]);
+
+  // Permissions & consent are collected upfront on /customer-preference; bounce back if missing.
+  useEffect(() => {
+    if (!signupConsent?.privacyAccepted || !signupConsent?.termsAccepted) {
+      router.replace("/customer-preference");
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signupConsent]);
 
   const [showBvn, setShowBvn] = useState(false);
 
@@ -70,6 +81,13 @@ export function ExistingCustomerForm() {
     return false;
   });
 
+  useEffect(() => {
+    if (subsidiary) {
+      setSignUpSubsidiary([subsidiary.code]);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subsidiary]);
+
   const isPending = isQuerying;
 
   const {
@@ -81,12 +99,10 @@ export function ExistingCustomerForm() {
     resolver: zodResolver(existingCustomerSchema),
     defaultValues: {
       bvn: "",
-      dataConsent: false,
     },
   });
 
   const bvnValue = watch("bvn");
-  const dataConsent = watch("dataConsent");
 
   const handleBvnChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value.replace(/\D/g, "").slice(0, 11);
@@ -205,43 +221,11 @@ export function ExistingCustomerForm() {
                 </Field>
               </AnimatedFormField>
 
-              <AnimatedFormField>
-                <Field>
-                  <div className="flex items-start gap-3">
-                    <Checkbox
-                      id="dataConsent"
-                      checked={dataConsent}
-                      onCheckedChange={(checked) =>
-                        setValue("dataConsent", checked === true, {
-                          shouldValidate: true,
-                        })
-                      }
-                      className="mt-0.5 border-meristem-grey-300 dark:border-meristem-grey-600"
-                    />
-                    <Label
-                      htmlFor="dataConsent"
-                      className="inline cursor-pointer text-sm font-light leading-relaxed text-meristem-grey-600 dark:text-meristem-grey-200"
-                    >
-                      Accept the{" "}
-                      <Link
-                        href="#"
-                        className="inline font-light text-dark-green-200 underline hover:no-underline"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        Data Consent Form
-                      </Link>{" "}
-                      to continue
-                    </Label>
-                  </div>
-                </Field>
-                <FieldError errors={[errors.dataConsent]} />
-              </AnimatedFormField>
-
               <motion.div variants={staggerItem}>
                 <Button
                   type="submit"
                   className="mt-2 w-full rounded-md bg-dark-750 text-sm font-medium text-white hover:bg-dark-750/90 disabled:bg-meristem-grey-200 dark:bg-dark-50 dark:text-dark-900 dark:hover:bg-dark-50/90 dark:disabled:bg-dark-350 disabled:opacity-100 h-12"
-                  disabled={isPending || isLoadingSubsidiaries || !subsidiary || !dataConsent || bvnValue.length !== 11}
+                  disabled={isPending || isLoadingSubsidiaries || !subsidiary || bvnValue.length !== 11}
                 >
                   {isPending ? (
                     <>

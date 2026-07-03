@@ -70,6 +70,10 @@ export interface SetPasswordPayload {
   passwordSetType: PasswordSetType;
   subsidiaryId?: string;
   key?: string;
+  dataSharing?: boolean;
+  marketingDataSharing?: boolean;
+  aiAndAnalyticsDataSharing?: boolean;
+  signUpSubsidiary?: string[];
 }
 
 export interface SetPasswordResponse {

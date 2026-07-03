@@ -24,6 +24,7 @@ export interface UserProfile {
   phoneNumber: string;
   passwordSet: boolean;
   emailVerified: boolean;
+  phoneNumberVerified?: boolean;
   referralCode: string;
   onboardingCompleted: boolean;
   allDataShared: boolean;

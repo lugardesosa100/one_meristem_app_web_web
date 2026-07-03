@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Menu, Clock, ChevronDown, LogOut, CircleHelp, ClipboardList, UsersRound } from "lucide-react";
+import { Bell, Menu, Clock, ChevronDown, LogOut, CircleHelp, ClipboardList, UsersRound, Landmark } from "lucide-react";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/popover";
 import { DependentsEmptyDialog } from "./dependents-empty-dialog";
 import { DependentProfileFormDialog } from "./dependent-profile-side-dialog";
+import { BanksAndCardsDialog } from "./banks-and-cards-dialog";
 import { toast } from "sonner";
 
 function getGreetingForHour(hour: number) {
@@ -216,6 +217,7 @@ function UserMenu({
   const [riskAssessmentOpen, setRiskAssessmentOpen] = useState(false);
   const [dependentsDialogOpen, setDependentsDialogOpen] = useState(false);
   const [createDependentOpen, setCreateDependentOpen] = useState(false);
+  const [banksAndCardsOpen, setBanksAndCardsOpen] = useState(false);
   const router = useRouter();
   const logout = useLogout();
   const { theme, setTheme, resolvedTheme } = useTheme();
@@ -291,6 +293,16 @@ function UserMenu({
           >
             <UsersRound className="size-4" />
             Dependent
+          </button>
+          <button
+            onClick={() => {
+              setOpen(false);
+              setBanksAndCardsOpen(true);
+            }}
+            className={menuItemClass}
+          >
+            <Landmark className="size-4" />
+            Banks and Cards
           </button>
           <button
             onClick={() => setOpen(false)}
@@ -379,6 +391,11 @@ function UserMenu({
         toast.success("Dependent profile created successfully.");
         router.push(getDependentsPath(pathname));
       }}
+    />
+
+    <BanksAndCardsDialog
+      open={banksAndCardsOpen}
+      onOpenChange={setBanksAndCardsOpen}
     />
     </>
   );

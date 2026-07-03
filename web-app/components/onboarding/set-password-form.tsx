@@ -115,7 +115,7 @@ function ConfirmPasswordBar({ password, confirmPassword }: { password: string; c
 
 export function SetPasswordForm() {
   const router = useRouter();
-  const { tempEmail, tempBvn, onboardingProcessKey, passwordFlowType, tempSubsidiaryId } = useAuthStore();
+  const { tempEmail, tempBvn, onboardingProcessKey, passwordFlowType, tempSubsidiaryId, signupConsent, signUpSubsidiary } = useAuthStore();
   const { mutate: setPassword, isPending: isSettingPassword } =
     useSetPassword();
   const { mutate: resetPassword, isPending: isResettingPassword } =
@@ -201,6 +201,14 @@ export function SetPasswordForm() {
           passwordSetType,
           ...(isExistingCustomerFlow && tempSubsidiaryId ? { subsidiaryId: tempSubsidiaryId } : {}),
           key: onboardingProcessKey ?? tempBvn ?? undefined,
+          ...(isExistingCustomerFlow
+            ? {
+                dataSharing: signupConsent?.dataSharing ?? false,
+                marketingDataSharing: signupConsent?.marketingDataSharing ?? false,
+                aiAndAnalyticsDataSharing: signupConsent?.aiAndAnalyticsDataSharing ?? false,
+                signUpSubsidiary,
+              }
+            : {}),
         },
         {
           onSuccess: (response) => {
