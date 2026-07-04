@@ -8,7 +8,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Phone } from "lucide-react";
 import { NinIcon } from "@/components/svgs/nin-icon";
 
 function AddressIcon() {
@@ -30,13 +30,24 @@ function AddressIcon() {
   );
 }
 
-interface OnboardingStep {
+export interface OnboardingStep {
   id: string;
   title: string;
   description: string;
   icon: React.ReactNode;
   onClick?: () => void;
 }
+
+export const phoneVerificationStep: OnboardingStep = {
+  id: "phone",
+  title: "Phone Verification",
+  description: "Confirm your phone number to secure account",
+  icon: (
+    <div className="flex size-10 items-center justify-center rounded-full bg-neutral-50 border border-neutral-350 dark:bg-dark-400 dark:border-dark-300">
+      <Phone className="size-5 text-msbl-green-750 dark:text-msbl-green" />
+    </div>
+  ),
+};
 
 interface OnboardingStepsDialogProps {
   open: boolean;
@@ -45,7 +56,7 @@ interface OnboardingStepsDialogProps {
   steps?: OnboardingStep[];
 }
 
-const defaultSteps: OnboardingStep[] = [
+export const defaultSteps: OnboardingStep[] = [
   {
     id: "nin",
     title: "NIN Verification",

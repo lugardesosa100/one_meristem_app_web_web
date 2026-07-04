@@ -30,7 +30,8 @@ import type {
   MyInvestmentsResponse,
   InvestmentDetailResponse,
   InvestmentTransactionsResponse,
-  PortfolioSummaryResponse,
+  PortfolioPositionResponse,
+  PortfolioPositionByModuleResponse,
   PortfolioRecentActivityResponse,
   MoneyMarketFundTopUpPayload,
   MoneyMarketFundTopUpResponse,
@@ -71,9 +72,17 @@ function resolveCustomerHeaders(options?: CustomerHeaderOptions) {
 }
 
 export const wealthApi = {
-  async getPortfolioSummary(options?: CustomerHeaderOptions): Promise<PortfolioSummaryResponse> {
-    const response = await axiosInstance.get<PortfolioSummaryResponse>(
-      "portfolio/summary",
+  async getPortfolioPosition(options?: CustomerHeaderOptions): Promise<PortfolioPositionResponse> {
+    const response = await axiosInstance.get<PortfolioPositionResponse>(
+      "portfolio/position",
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
+    );
+    return response.data;
+  },
+
+  async getPortfolioPositionByModule(options?: CustomerHeaderOptions): Promise<PortfolioPositionByModuleResponse> {
+    const response = await axiosInstance.get<PortfolioPositionByModuleResponse>(
+      "portfolio/position-by-module",
       { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
     );
     return response.data;

@@ -26,6 +26,7 @@ export interface User {
   referralCode?: string;
   passwordSet?: boolean;
   emailVerified?: boolean;
+  phoneNumberVerified?: boolean;
   onboardingCompleted?: boolean;
   pinSet?: boolean;
   interestFreeInvestmentSet?: boolean;

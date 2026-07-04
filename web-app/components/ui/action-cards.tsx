@@ -40,6 +40,7 @@ interface ExistingCustomerCardProps {
   title: string;
   subtitle?: string;
   options: ExistingCustomerOption[];
+  onOptionClick?: (option: ExistingCustomerOption) => void;
 }
 
 const cardBase =
@@ -165,7 +166,7 @@ export function NonCollapsibleCard({ title, href }: NonCollapsibleCardProps) {
   );
 }
 
-export function ExistingCustomerCard({ title, subtitle, options }: ExistingCustomerCardProps) {
+export function ExistingCustomerCard({ title, subtitle, options, onOptionClick }: ExistingCustomerCardProps) {
   const [expanded, setExpanded] = useState(false);
   const isMobile = useIsMobile();
   const collapsedHeight = isMobile ? 160 : 220;
@@ -231,6 +232,15 @@ export function ExistingCustomerCard({ title, subtitle, options }: ExistingCusto
               <Link
                 key={option.label}
                 href={option.href}
+                onClick={
+                  onOptionClick
+                    ? (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onOptionClick(option);
+                      }
+                    : undefined
+                }
                 className="flex flex-1 items-center justify-center gap-2 rounded-lg border-neutral-800/30 bg-neutral-800/30 px-6 py-3 text-sm font-light text-white backdrop-blur-[4px] transition-colors hover:bg-neutral-800/40"
               >
                 {option.label}

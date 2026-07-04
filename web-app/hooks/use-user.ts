@@ -42,6 +42,7 @@ export const useUserProfile = () => {
         referralCode: profile.referralCode,
         passwordSet: profile.passwordSet,
         emailVerified: profile.emailVerified,
+        phoneNumberVerified: profile.phoneNumberVerified,
         onboardingCompleted: profile.onboardingCompleted,
         pinSet: profile.pinSet,
         interestFreeInvestmentSet: profile.interestFreeInvestmentSet,

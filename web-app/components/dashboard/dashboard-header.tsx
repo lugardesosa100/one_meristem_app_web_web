@@ -1,11 +1,12 @@
 "use client";
 
-import { Bell, Menu, Clock, ChevronDown, LogOut, CircleHelp, ClipboardList, UsersRound } from "lucide-react";
+import { Bell, Menu, Clock, ChevronDown, LogOut, CircleHelp, ClipboardList, UsersRound, Landmark } from "lucide-react";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { headerSlideDown, marketStatusPulse } from "./animation-variants";
 import { useUser } from "@/hooks/use-user";
+import { useSubsidiary } from "@/components/providers/subsidiary-provider";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useSyncExternalStore, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NotificationsSheet } from "./notifications-sheet";
@@ -21,6 +22,7 @@ import {
 } from "@/components/ui/popover";
 import { DependentsEmptyDialog } from "./dependents-empty-dialog";
 import { DependentProfileFormDialog } from "./dependent-profile-side-dialog";
+import { BanksAndCardsDialog } from "./banks-and-cards-dialog";
 import { toast } from "sonner";
 
 function getGreetingForHour(hour: number) {
@@ -97,17 +99,10 @@ function MeristemLogo() {
   return (
     <div className="relative h-8 w-24 lg:hidden">
       <Image
-        src="/images/meristem-logo-dark.svg"
-        alt="Meristem"
-        fill
-        className="object-contain dark:hidden"
-        priority
-      />
-      <Image
         src="/svgs/one-meristem-logo.svg"
         alt="Meristem"
         fill
-        className="hidden object-contain dark:block"
+        className="object-contain"
         priority
       />
     </div>
@@ -216,6 +211,7 @@ function UserMenu({
   const [riskAssessmentOpen, setRiskAssessmentOpen] = useState(false);
   const [dependentsDialogOpen, setDependentsDialogOpen] = useState(false);
   const [createDependentOpen, setCreateDependentOpen] = useState(false);
+  const [banksAndCardsOpen, setBanksAndCardsOpen] = useState(false);
   const router = useRouter();
   const logout = useLogout();
   const { theme, setTheme, resolvedTheme } = useTheme();
@@ -291,6 +287,16 @@ function UserMenu({
           >
             <UsersRound className="size-4" />
             Dependent
+          </button>
+          <button
+            onClick={() => {
+              setOpen(false);
+              setBanksAndCardsOpen(true);
+            }}
+            className={menuItemClass}
+          >
+            <Landmark className="size-4" />
+            Banks and Cards
           </button>
           <button
             onClick={() => setOpen(false)}
@@ -380,6 +386,11 @@ function UserMenu({
         router.push(getDependentsPath(pathname));
       }}
     />
+
+    <BanksAndCardsDialog
+      open={banksAndCardsOpen}
+      onOpenChange={setBanksAndCardsOpen}
+    />
     </>
   );
 }
@@ -418,6 +429,7 @@ function isMsblDashboardPath(pathname: string | null) {
 export function DashboardHeader() {
   const pathname = usePathname();
   const { user, isLoading } = useUser();
+  const { subsidiary } = useSubsidiary();
   const { toggleSidebar, isMobile } = useSidebar();
   const greeting = useGreeting();
   const showMarketStatus = isMsblDashboardPath(pathname);
@@ -456,13 +468,18 @@ export function DashboardHeader() {
         {isMobile ? (
           <MeristemLogo />
         ) : (
-          <div className="flex items-center gap-2">
-            <h1 className="text-lg font-medium text-meristem-grey-500 dark:text-dark-100 lg:text-xl">
-              {greeting.text}, {firstName}
-            </h1>
-            <span className="text-xl" role="img" aria-label="greeting">
-              {greeting.emoji}
-            </span>
+          <div className="flex flex-col">
+            <div className="flex items-center gap-2">
+              <h1 className="text-lg font-medium text-meristem-grey-500 dark:text-dark-100 lg:text-xl">
+                {greeting.text}, {firstName}
+              </h1>
+              <span className="text-xl" role="img" aria-label="greeting">
+                {greeting.emoji}
+              </span>
+            </div>
+            <p className="text-xs font-light text-meristem-grey-400 dark:text-meristem-grey-300">
+              {subsidiary.name.replace(/^Meristem\s+/, "")}
+            </p>
           </div>
         )}
       </div>

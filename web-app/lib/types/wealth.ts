@@ -1,28 +1,44 @@
-/* ── Portfolio Summary ── */
+/* ── Portfolio Position ── */
 
-export interface PortfolioBreakdownItem {
-  assetClass: string;
-  value: number;
-  allocation: number;
+export interface PortfolioPosition {
+  moduleName: string;
+  currencyId: string;
+  currencyName: string;
+  netWorthAmount: number;
 }
 
-export interface PortfolioChartDataPoint {
-  date: string;
-  value: number;
+export interface PortfolioPositionData {
+  positions: PortfolioPosition[];
 }
 
-export interface PortfolioSummaryData {
-  totalValue: number;
-  changeValue: number;
-  breakdown: PortfolioBreakdownItem[];
-  chartData: Record<string, PortfolioChartDataPoint[]>;
-}
-
-export interface PortfolioSummaryResponse {
+export interface PortfolioPositionResponse {
   timestamp: string;
   status: number;
   message: string;
-  data: PortfolioSummaryData;
+  data: PortfolioPositionData;
+  metadata: string;
+}
+
+/* ── Portfolio Position By Module ── */
+
+export interface PortfolioPositionByModuleGroup {
+  productId: string;
+  productName: string;
+  totalBalance: number;
+  totalValue: number;
+}
+
+export interface PortfolioPositionByModuleData {
+  totalBalance: number;
+  totalValue: number;
+  groups: PortfolioPositionByModuleGroup[];
+}
+
+export interface PortfolioPositionByModuleResponse {
+  timestamp: string;
+  status: number;
+  message: string;
+  data: PortfolioPositionByModuleData;
   metadata: string;
 }
 
