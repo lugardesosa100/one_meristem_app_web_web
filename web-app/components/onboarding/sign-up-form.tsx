@@ -15,7 +15,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { FormPanel } from "@/components/onboarding/form-panel";
 import { AnimatedFormField } from "@/components/onboarding/animated-form";
 import { staggerContainer, staggerItem } from "@/components/onboarding/animation-variants";
-import { useSignUp, useSendOtp, useSourceOfIncome, useOccupations } from "@/hooks/use-auth";
+import { useSignUp, useSendOtp, useSourceOfIncome, useOccupations, useCheckEmailOrPhoneExist } from "@/hooks/use-auth";
 import { OtpType } from "@/lib/enums";
 import { useAuthStore } from "@/store";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -71,12 +71,14 @@ function Step1Form({
   const setTempBvn = useAuthStore((state) => state.setTempBvn);
   const setTempEmail = useAuthStore((state) => state.setTempEmail);
   const setTempPhone = useAuthStore((state) => state.setTempPhone);
+  const { mutate: checkExist, isPending: isCheckingExist } = useCheckEmailOrPhoneExist();
 
   const {
     register,
     handleSubmit,
     watch,
     setValue,
+    setError,
     control,
     formState: { errors },
   } = useForm<Step1FormValues>({
@@ -96,11 +98,41 @@ function Step1Form({
   };
 
   const onSubmit = (data: Step1FormValues) => {
-    // Store data and navigate to verify-identity for SmileID
-    setTempBvn(data.bvn);
-    setTempEmail(data.email);
-    setTempPhone(data.phoneNumber);
-    router.push("/verify-identity");
+    checkExist(
+      {
+        email: data.email,
+        phoneNumber: data.phoneNumber,
+        bvn: data.bvn,
+        accountType: "INDIVIDUAL",
+      },
+      {
+        onSuccess: (response) => {
+          const { emailExist, phoneNumberExist, bvnExist } = response.data;
+          let hasConflict = false;
+
+          if (emailExist) {
+            setError("email", { message: "This email address is already registered." });
+            hasConflict = true;
+          }
+          if (phoneNumberExist) {
+            setError("phoneNumber", { message: "This phone number is already registered." });
+            hasConflict = true;
+          }
+          if (bvnExist) {
+            setError("bvn", { message: "This BVN is already registered." });
+            hasConflict = true;
+          }
+
+          if (hasConflict) return;
+
+          // Store data and navigate to verify-identity for SmileID
+          setTempBvn(data.bvn);
+          setTempEmail(data.email);
+          setTempPhone(data.phoneNumber);
+          router.push("/verify-identity");
+        },
+      }
+    );
   };
 
   return (
@@ -183,9 +215,17 @@ function Step1Form({
         <motion.div variants={staggerItem}>
           <Button
             type="submit"
+            disabled={isCheckingExist}
             className="mt-2 h-12 w-full rounded-md bg-dark-750 text-sm font-medium text-white hover:bg-dark-750/90 disabled:bg-meristem-grey-175 disabled:opacity-100 dark:bg-dark-50 dark:text-dark-900 dark:hover:bg-dark-50/90 dark:disabled:bg-dark-350"
           >
-            Continue
+            {isCheckingExist ? (
+              <>
+                <Spinner className="size-4" />
+                Checking...
+              </>
+            ) : (
+              "Continue"
+            )}
           </Button>
         </motion.div>
       </FieldGroup>

@@ -6,6 +6,8 @@ import {
   CreatePinResponse,
   DataSharingPayload,
   DataSharingResponse,
+  EmailOrPhoneExistPayload,
+  EmailOrPhoneExistResponse,
   ExistingCustomerPayload,
   ExistingCustomerResponse,
   ExistingSubsidiaryResponse,
@@ -95,6 +97,20 @@ export const useSmileIDKyc = (): UseMutationResult<
 > => {
   return useMutation<SmileIDKycResponse, ApiError, SmileIDKycPayload>({
     mutationFn: authApi.submitSmileIDKyc,
+    onError: (error) => {
+      const apiError = handleApiError(error);
+      toast.error(apiError.message);
+    },
+  });
+};
+
+export const useCheckEmailOrPhoneExist = (): UseMutationResult<
+  EmailOrPhoneExistResponse,
+  ApiError,
+  EmailOrPhoneExistPayload
+> => {
+  return useMutation<EmailOrPhoneExistResponse, ApiError, EmailOrPhoneExistPayload>({
+    mutationFn: authApi.checkEmailOrPhoneExist,
     onError: (error) => {
       const apiError = handleApiError(error);
       toast.error(apiError.message);

@@ -2,148 +2,39 @@
 
 import { useState } from "react";
 import { motion } from "motion/react";
-import {
-  MsblIcon,
-  WealthIcon,
-  TrusteeIcon,
-  RegistrarIcon,
-  FinanceIcon,
-  StarLightIcon,
-  PlayIcon,
-} from "@/components/svgs";
+import { StarLightIcon, PlayIcon } from "@/components/svgs";
 import { SubsidiaryCard } from "@/components/dashboard/subsidiary-card";
 import { SecurityPinModal } from "@/components/dashboard/security-pin-modal";
 import { SubsidiaryInfoModal } from "@/components/dashboard/subsidiary-info-modal";
-import { useOnboardProduct } from "@/hooks/use-auth";
-import { useQueryClient } from "@tanstack/react-query";
-import { USER_QUERY_KEY, useAllInstruments } from "@/hooks/use-user";
-import { useAuthStore } from "@/store";
+import { useSubsidiarySwitcher } from "@/hooks/use-subsidiary-switcher";
+import { SUBSIDIARY_PICKER_ITEMS } from "@/lib/config/subsidiary-picker";
 import {
   contentFadeIn,
   staggerChildren,
   cardStaggerItem,
 } from "@/components/dashboard/animation-variants";
 
-const subsidiaries = [
-  {
-    title: "Stockbroking",
-    description:
-      "Buy and sell stocks with real-time market prices, reliable trade execution, and clear visibility of your portfolio",
-    href: "/msbl",
-    icon: <MsblIcon size={28} color="#28B67A" />,
-    bgColor: "#28b67a",
-  },
-  {
-    title: "Wealth Management",
-    description:
-      "Invest in mutual funds and other financial instruments and access wealth management services designed to grow.",
-    href: "/mwml",
-    icon: <WealthIcon size={28} color="#A875B4" />,
-    bgColor: "#A875B4",
-  },
-  {
-    title: "Trustee Services",
-    description:
-      "Manage and protect assets through formal trust arrangements designed to safeguard and transfer wealth.",
-    href: "/trustees",
-    icon: <TrusteeIcon size={28} color="#5091CD" />,
-    bgColor: "#5091cd",
-  },
-  {
-    title: "Registrars & Probate",
-    description:
-      "Professional management of share records, probate processes, and estate administration to ensure compliance.",
-    href: "/mrpsl",
-    icon: <RegistrarIcon size={24} color="#FBB255" />,
-    bgColor: "#FBB255",
-  },
-  {
-    title: "Lifestyle Solutions",
-    description:
-      "Get more done with solutions built to cater to your daily living",
-    href: "#",
-    icon: <FinanceIcon size={28} color="#003DA5" />,
-    bgColor: "#003DA5",
-  },
-];
-
-const SUBSIDIARY_CODE_MAP: Record<string, string> = {
-  "/msbl": "MSBL",
-  "/mwml": "MWML",
-  "/trustees": "MTL",
-  "/mrpsl": "MRPSL",
-};
+const subsidiaries = SUBSIDIARY_PICKER_ITEMS.map((item) => ({
+  title: item.title,
+  description: item.description,
+  href: item.href,
+  icon: <item.icon size={28} color={item.iconColor} />,
+  bgColor: item.bgColor,
+}));
 
 type Tab = "all" | "my";
 
 export function SubsidiariesContent() {
   const [activeTab, setActiveTab] = useState<Tab>("all");
-  const [pinModalOpen, setPinModalOpen] = useState(false);
-  const [infoModalOpen, setInfoModalOpen] = useState(false);
-  const [targetHref, setTargetHref] = useState("");
-  const { mutate: onboardProduct } = useOnboardProduct();
-  const queryClient = useQueryClient();
-  const { data: allInstrumentsData } = useAllInstruments();
-  const { user } = useAuthStore();
-
-  function isAccessed(href: string): boolean {
-    const code = SUBSIDIARY_CODE_MAP[href];
-    if (!code) return false;
-    return user?.userInstruments?.some((i) => i.code === code) ?? false;
-  }
-
-  function handleNavigate(href: string) {
-    if (href === "#") return;
-    setTargetHref(href);
-    setPinModalOpen(true);
-  }
-
-  function handlePinSuccess() {
-    if (isAccessed(targetHref)) {
-      window.location.href = targetHref;
-      return;
-    }
-
-    // MRPSL skips the info modal — its intro modal is on the /mrpsl services page
-    if (targetHref === "/mrpsl") {
-      const code = SUBSIDIARY_CODE_MAP[targetHref];
-      const subsidiaryId = allInstrumentsData?.data?.userInstrumentResponses
-        ?.find((i) => i.code === code)
-        ?.id?.toString();
-      if (subsidiaryId) {
-        onboardProduct(subsidiaryId, {
-          onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: USER_QUERY_KEY });
-            window.location.href = targetHref;
-          },
-          onError: () => {
-            window.location.href = targetHref;
-          },
-        });
-      } else {
-        window.location.href = targetHref;
-      }
-      return;
-    }
-
-    const code = SUBSIDIARY_CODE_MAP[targetHref];
-    const subsidiaryId = allInstrumentsData?.data?.userInstrumentResponses
-      ?.find((i) => i.code === code)
-      ?.id?.toString();
-    if (subsidiaryId) {
-      onboardProduct(subsidiaryId, {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: USER_QUERY_KEY });
-          setInfoModalOpen(true);
-        },
-        onError: () => {
-          setInfoModalOpen(true);
-        },
-      });
-    } else {
-      setInfoModalOpen(true);
-    }
-  }
+  const {
+    pinModalOpen,
+    setPinModalOpen,
+    infoModalOpen,
+    setInfoModalOpen,
+    targetHref,
+    requestSwitch,
+    handlePinSuccess,
+  } = useSubsidiarySwitcher();
 
   return (
     <>
@@ -238,7 +129,7 @@ export function SubsidiariesContent() {
                   href={sub.href}
                   icon={sub.icon}
                   bgColor={sub.bgColor}
-                  onNavigate={sub.href !== "#" ? handleNavigate : undefined}
+                  onNavigate={sub.href !== "#" ? requestSwitch : undefined}
                 />
               </motion.div>
             ))}
@@ -260,7 +151,7 @@ export function SubsidiariesContent() {
                   href={sub.href}
                   icon={sub.icon}
                   bgColor={sub.bgColor}
-                  onNavigate={sub.href !== "#" ? handleNavigate : undefined}
+                  onNavigate={sub.href !== "#" ? requestSwitch : undefined}
                 />
               </motion.div>
             ))}

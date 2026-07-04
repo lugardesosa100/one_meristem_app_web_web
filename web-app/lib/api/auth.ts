@@ -63,6 +63,27 @@ export interface SignUpResponse {
   success: boolean;
 }
 
+export interface EmailOrPhoneExistPayload {
+  email: string;
+  phoneNumber: string;
+  bvn: string;
+  accountType: "INDIVIDUAL" | "JOINT";
+}
+
+export interface EmailOrPhoneExistData {
+  emailExist: boolean;
+  phoneNumberExist: boolean;
+  bvnExist: boolean;
+}
+
+export interface EmailOrPhoneExistResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: EmailOrPhoneExistData;
+  metadata: unknown;
+}
+
 export interface SetPasswordPayload {
   email: string;
   password: string;
@@ -526,6 +547,20 @@ export const authApi = {
       expiresIn: response.data.expires_in,
       tokenType: response.data.token_type,
     });
+
+    return response.data;
+  },
+
+  async checkEmailOrPhoneExist(payload: EmailOrPhoneExistPayload): Promise<EmailOrPhoneExistResponse> {
+    const hasToken = TokenManager.getOnboardingToken();
+    if (!hasToken || TokenManager.isTokenExpired()) {
+      await authApi.getOnboardingToken();
+    }
+
+    const response = await axiosInstance.put<EmailOrPhoneExistResponse>(
+      "users/base/email-or-phone-exist",
+      payload
+    );
 
     return response.data;
   },

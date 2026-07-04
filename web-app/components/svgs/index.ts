@@ -3,6 +3,7 @@ export { WealthIcon } from "./wealth-icon";
 export { TrusteeIcon } from "./trustee-icon";
 export { RegistrarIcon } from "./registrar-icon";
 export { FinanceIcon } from "./finance-icon";
+export { LifestyleIcon } from "./lifestyle-icon";
 export { StarLightIcon } from "./star-light-icon";
 export { PlayIcon } from "./play-icon";
 export { ArrowUpIcon } from "./arrow-up-icon";
