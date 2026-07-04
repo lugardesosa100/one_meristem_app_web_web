@@ -25,7 +25,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { FormPanel } from "@/components/onboarding/form-panel";
 import { AnimatedFormField } from "@/components/onboarding/animated-form";
 import { staggerContainer, staggerItem } from "@/components/onboarding/animation-variants";
-import { useSourceOfIncome, useOccupations, useJointAccount, useSendOtp, useBvnQuery } from "@/hooks/use-auth";
+import { useSourceOfIncome, useOccupations, useJointAccount, useSendOtp, useBvnQuery, useCheckEmailOrPhoneExist } from "@/hooks/use-auth";
 import { OtpType } from "@/lib/enums";
 import { useAuthStore } from "@/store";
 import { useRouter } from "next/navigation";
@@ -100,6 +100,7 @@ function HolderForm({
   const { data: sourceOfIncomeData, isLoading: isSourceOfIncomeLoading } = useSourceOfIncome();
   const { data: occupationsData, isLoading: isOccupationsLoading } = useOccupations();
   const { mutate: queryBvn, isPending: isQueryingBvn } = useBvnQuery();
+  const { mutate: checkExist, isPending: isCheckingExist } = useCheckEmailOrPhoneExist();
   const [showBvn, setShowBvn] = useState(false);
 
   const smileIdData = useAuthStore((state) => isPrimary ? state.smileIdData : state.secondarySmileIdData);
@@ -137,6 +138,7 @@ function HolderForm({
     trigger,
     getValues,
     setValue,
+    setError,
     control,
     formState: { errors },
   } = useForm<HolderFormValues>({
@@ -259,27 +261,53 @@ function HolderForm({
           return;
         }
 
-        queryBvn(
-          { idNumber: bvnValue, idType: "BVN", country: "NG" },
-          {
-            onSuccess: (response) => {
-              const { firstName, middleName, lastName } = response.data;
-              const email = getValues("email");
-              const phoneNumber = getValues("phoneNumber");
+        const email = getValues("email");
+        const phoneNumber = getValues("phoneNumber");
 
-              setSmileIdData({
-                firstName,
-                middleName: middleName || "",
-                lastName,
-                email,
-                phoneNumber,
-              });
-              setTempBvn(bvnValue);
-              setTempEmail(email);
-              setTempPhone(phoneNumber);
-              setJointHolderType("primary");
-              setPasswordFlowType("joint-account");
-              router.push("/verify-identity");
+        checkExist(
+          { email, phoneNumber, bvn: bvnValue, accountType: "JOINT" },
+          {
+            onSuccess: (existResponse) => {
+              const { emailExist, phoneNumberExist, bvnExist } = existResponse.data;
+              let hasConflict = false;
+
+              if (emailExist) {
+                setError("email", { message: "This email address is already registered." });
+                hasConflict = true;
+              }
+              if (phoneNumberExist) {
+                setError("phoneNumber", { message: "This phone number is already registered." });
+                hasConflict = true;
+              }
+              if (bvnExist) {
+                setError("bvn", { message: "This BVN is already registered." });
+                hasConflict = true;
+              }
+
+              if (hasConflict) return;
+
+              queryBvn(
+                { idNumber: bvnValue, idType: "BVN", country: "NG" },
+                {
+                  onSuccess: (response) => {
+                    const { firstName, middleName, lastName } = response.data;
+
+                    setSmileIdData({
+                      firstName,
+                      middleName: middleName || "",
+                      lastName,
+                      email,
+                      phoneNumber,
+                    });
+                    setTempBvn(bvnValue);
+                    setTempEmail(email);
+                    setTempPhone(phoneNumber);
+                    setJointHolderType("primary");
+                    setPasswordFlowType("joint-account");
+                    router.push("/verify-identity");
+                  },
+                }
+              );
             },
           }
         );
@@ -301,8 +329,42 @@ function HolderForm({
     }
   };
 
+  const handleFormSubmit = (data: HolderFormValues) => {
+    if (isPrimary) {
+      onComplete(data);
+      return;
+    }
+
+    checkExist(
+      { email: data.email, phoneNumber: data.phoneNumber, bvn: data.bvn, accountType: "JOINT" },
+      {
+        onSuccess: (existResponse) => {
+          const { emailExist, phoneNumberExist, bvnExist } = existResponse.data;
+          let hasConflict = false;
+
+          if (emailExist) {
+            setError("email", { message: "This email address is already registered." });
+            hasConflict = true;
+          }
+          if (phoneNumberExist) {
+            setError("phoneNumber", { message: "This phone number is already registered." });
+            hasConflict = true;
+          }
+          if (bvnExist) {
+            setError("bvn", { message: "This BVN is already registered." });
+            hasConflict = true;
+          }
+
+          if (hasConflict) return;
+
+          onComplete(data);
+        },
+      }
+    );
+  };
+
   return (
-    <form onSubmit={handleSubmit(onComplete)}>
+    <form onSubmit={handleSubmit(handleFormSubmit)}>
       <FieldGroup className="gap-4">
         <AnimatedFormField>
           <Field>
@@ -619,12 +681,16 @@ function HolderForm({
             type={bvnVerified ? "submit" : "button"}
             onClick={!bvnVerified ? handleVerifyBvn : undefined}
             className="mt-2 h-12 w-full rounded-md bg-dark-750 text-sm font-medium text-white hover:bg-dark-750/90 disabled:bg-meristem-grey-175 disabled:opacity-100 dark:bg-dark-50 dark:text-dark-900 dark:hover:bg-dark-50/90 dark:disabled:bg-dark-350"
-            disabled={!bvnVerified ? (bvnValue?.length !== 11 || isQueryingBvn || (isPrimary && (!emailValue || !phoneNumberValue))) : false}
+            disabled={
+              !bvnVerified
+                ? (bvnValue?.length !== 11 || isQueryingBvn || isCheckingExist || (isPrimary && (!emailValue || !phoneNumberValue)))
+                : isCheckingExist
+            }
           >
-            {isQueryingBvn ? (
+            {isQueryingBvn || isCheckingExist ? (
               <>
                 <Spinner className="size-4" />
-                Verifying...
+                {isCheckingExist ? "Checking..." : "Verifying..."}
               </>
             ) : (
               "Continue"

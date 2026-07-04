@@ -43,13 +43,21 @@ const CURRENCY_OPTIONS: CurrencyOption[] = [
   { code: "GBP", flag: "/svgs/britain-flag-icon.svg", label: "GBP" },
 ];
 
+const CURRENCY_SYMBOLS: Record<string, string> = {
+  NGN: "₦",
+  USD: "$",
+  GBP: "£",
+};
+
 interface WealthPortfolioCardProps {
   portfolioBalance: string;
   profit: number;
   profitPercentage: number;
   currency?: string;
+  onCurrencyChange?: (currency: string) => void;
   isVisible?: boolean;
   onToggleVisibility?: () => void;
+  onBalanceClick?: () => void;
   valueChange?: string;
   chartData?: ChartDataByPeriod;
   defaultPeriod?: TimePeriod;
@@ -60,15 +68,16 @@ export function WealthPortfolioCard({
   profit,
   profitPercentage,
   currency = "NGN",
+  onCurrencyChange,
   isVisible = true,
   onToggleVisibility,
+  onBalanceClick,
   valueChange,
   chartData,
   defaultPeriod = "7D",
 }: WealthPortfolioCardProps) {
   const { theme } = useTheme();
   const [showBalance, setShowBalance] = useState(isVisible);
-  const [selectedCurrency, setSelectedCurrency] = useState(currency);
   const [selectedPeriod, setSelectedPeriod] = useState<TimePeriod>(defaultPeriod);
   const [showPeriodDropdown, setShowPeriodDropdown] = useState(false);
   const isProfitPositive = profitPercentage > 0;
@@ -102,21 +111,21 @@ export function WealthPortfolioCard({
       <div className="flex flex-col p-5 pb-0 lg:p-6 lg:pb-0">
         {/* Header: Portfolio Balance + Currency Tabs */}
         <div className="mb-4 flex items-center justify-between">
-          <p className="text-xs font-normal text-meristem-grey-400 dark:text-dark-200">
+          <button
+            type="button"
+            onClick={onBalanceClick}
+            disabled={!onBalanceClick}
+            className="text-xs font-normal text-meristem-grey-400 dark:text-dark-200 enabled:cursor-pointer enabled:hover:underline"
+          >
             Portfolio Balance
-          </p>
+          </button>
           <div className="flex items-center gap-1 lg:gap-1.5">
-            {CURRENCY_OPTIONS.map((opt) => {
-              const isDisabled = opt.code === "USD" || opt.code === "GBP";
-              return (
-              <div key={opt.code} className="group relative">
+            {CURRENCY_OPTIONS.map((opt) => (
               <button
-                onClick={() => !isDisabled && setSelectedCurrency(opt.code)}
-                disabled={isDisabled}
+                key={opt.code}
+                onClick={() => onCurrencyChange?.(opt.code)}
                 className={`flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-medium transition-all lg:gap-1 lg:px-2.5 lg:py-1 lg:text-xs ${
-                  isDisabled
-                    ? "cursor-not-allowed opacity-40 border border-meristem-grey-150 text-meristem-grey-400 dark:border-dark-300 dark:text-dark-200"
-                    : selectedCurrency === opt.code
+                  currency === opt.code
                     ? "bg-meristem-grey-75 border border-meristem-grey-200 text-meristem-grey-400 dark:bg-dark-400 dark:border-dark-300 dark:text-dark-200"
                     : "bg-transparent border border-meristem-grey-150  text-meristem-grey-400 hover:bg-meristem-grey-150 dark:bg-dark-400 dark:text-dark-200"
                 }`}
@@ -130,14 +139,7 @@ export function WealthPortfolioCard({
                 />
                 {opt.label}
               </button>
-              {isDisabled && (
-                <span className="pointer-events-none absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-meristem-grey-600 px-2 py-0.5 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100 dark:bg-dark-300">
-                  Coming Soon
-                </span>
-              )}
-              </div>
-              );
-            })}
+            ))}
           </div>
         </div>
 
@@ -151,8 +153,13 @@ export function WealthPortfolioCard({
             className="h-7 w-7"
             suppressHydrationWarning
           /> */}
-          <h2 className="text-2xl font-semibold tracking-tight text-meristem-grey-600 dark:text-dark-100 lg:text-4xl">
-            <span className="mr-1">₦</span>{showBalance ? portfolioBalance : "••••••••••"}
+          <h2
+            onClick={onBalanceClick}
+            className={`text-2xl font-semibold tracking-tight text-meristem-grey-600 dark:text-dark-100 lg:text-4xl ${
+              onBalanceClick ? "cursor-pointer" : ""
+            }`}
+          >
+            <span className="mr-1">{CURRENCY_SYMBOLS[currency] ?? currency}</span>{showBalance ? portfolioBalance : "••••••••••"}
           </h2>
           <button
             onClick={() => {
@@ -175,12 +182,12 @@ export function WealthPortfolioCard({
               {isProfitPositive ? (
                 <span className="flex items-center gap-1 text-xs font-normal text-msbl-green-750">
                   <Image src="/svgs/up-vector.svg" alt="up" width={12} height={8} />
-                  {valueChange || `+₦${formatNumber(profit)}`}
+                  {valueChange || `+${CURRENCY_SYMBOLS[currency] ?? currency}${formatNumber(profit)}`}
                 </span>
               ) : (
                 <span className="flex items-center gap-1 text-xs font-normal text-error">
                   <Image src="/svgs/down-vector.svg" alt="down" width={12} height={8} className="rotate-180" />
-                  {valueChange || `-₦${formatNumber(Math.abs(profit))}`}
+                  {valueChange || `-${CURRENCY_SYMBOLS[currency] ?? currency}${formatNumber(Math.abs(profit))}`}
                 </span>
               )}
             </div>

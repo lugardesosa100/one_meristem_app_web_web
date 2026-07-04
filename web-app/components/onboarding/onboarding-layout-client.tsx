@@ -80,20 +80,10 @@ export function OnboardingLayoutClient({ children, footer }: { children: ReactNo
                 }}
               >
                 <Image
-                  src="/svgs/one-meristem-logo.svg"
-                  // src="/svgs/one-meristem-logo.svg"
+                  src="/images/One-meristem-logo-green.png"
                   alt="Meristem Logo"
-                  width={150}
-                  height={40}
-                  className="onboarding-brand-logo hidden dark:block"
-                  priority
-                />
-                <Image
-                  src="/images/meristem-logo-dark.svg"
-                  alt="Meristem Logo"
-                  width={150}
-                  height={40}
-                  className="onboarding-brand-logo dark:hidden"
+                  width={160}
+                  height={38}
                   priority
                 />
               </motion.div>
@@ -140,11 +130,10 @@ export function OnboardingLayoutClient({ children, footer }: { children: ReactNo
             </Link>
 
             <Image
-              src="/svgs/one-meristem-logo.svg"
+              src="/images/One-meristem-logo-green.png"
               alt="Meristem Logo"
               width={120}
-              height={32}
-              className="onboarding-brand-logo"
+              height={29}
               priority
             />
           </div>
@@ -170,7 +159,7 @@ export function OnboardingLayoutClient({ children, footer }: { children: ReactNo
               className="relative hidden flex-1 flex-col justify-between p-4 lg:flex"
               {...slideInRight}
             >
-              <div className="flex w-full items-center justify-between">
+              <div className="flex w-full items-start justify-between">
                 <Link
                   href="/customer-preference"
                   className="flex items-center bg-neutral-800/30 rounded-md py-4 px-6 gap-2 text-sm font-medium text-white/80 transition-colors hover:text-white"
@@ -180,11 +169,11 @@ export function OnboardingLayoutClient({ children, footer }: { children: ReactNo
                 </Link>
 
                 <Image
-                  src="/svgs/one-meristem-logo.svg"
+                  src="/images/One-meristem-logo-green.png"
                   alt="Meristem Logo"
-                  width={150}
-                  height={40}
-                  className="onboarding-brand-logo"
+                  width={160}
+                  height={38}
+                  className="mt-16"
                   priority
                 />
               </div>

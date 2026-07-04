@@ -34,6 +34,8 @@ export function CustomerPreferencePage() {
   const [createProfileStep, setCreateProfileStep] = useState<CreateProfileStep>("closed");
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
+  const [existingCustomerConsentOpen, setExistingCustomerConsentOpen] = useState(false);
+  const [pendingExistingCustomerHref, setPendingExistingCustomerHref] = useState<string | null>(null);
 
   // Landing here means starting (or restarting) an onboarding flow — clear any
   // leftover contact details, BVN, process key, or prior service/consent
@@ -63,15 +65,27 @@ export function CustomerPreferencePage() {
     }
   };
 
+  const handleExistingCustomerOptionClick = (href: string) => {
+    setPendingExistingCustomerHref(href);
+    setExistingCustomerConsentOpen(true);
+  };
+
+  const handleExistingCustomerConsentContinue = (consent: SignupConsent) => {
+    setSignupConsent(consent);
+    setExistingCustomerConsentOpen(false);
+    if (pendingExistingCustomerHref) {
+      router.push(pendingExistingCustomerHref);
+    }
+  };
+
   return (
     <div className="flex flex-1 flex-col items-center px-5 py-8 sm:px-10 lg:px-16 lg:py-10">
-      <motion.div className="self-start" {...logoReveal}>
+      <motion.div className="self-center" {...logoReveal}>
         <Image
-          src="/svgs/one-meristem-logo.svg"
+          src="/images/1_Meristem_I_White.png"
           alt="Meristem"
-          width={160}
-          height={42}
-          className="onboarding-brand-logo"
+          width={360}
+          height={82}
           priority
         />
       </motion.div>
@@ -135,6 +149,7 @@ export function CustomerPreferencePage() {
                 href: "/existing-customer?platform=wealthbuddy",
               },
             ]}
+            onOptionClick={(option) => handleExistingCustomerOptionClick(option.href)}
           />
         </motion.div>
       </div>
@@ -159,6 +174,12 @@ export function CustomerPreferencePage() {
           if (!open) setCreateProfileStep("closed");
         }}
         onContinue={handleConsentContinue}
+      />
+
+      <SignupPermissionsConsentModal
+        open={existingCustomerConsentOpen}
+        onOpenChange={setExistingCustomerConsentOpen}
+        onContinue={handleExistingCustomerConsentContinue}
       />
     </div>
   );

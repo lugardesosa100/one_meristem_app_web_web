@@ -47,7 +47,7 @@ export function OnboardingVideoBackground() {
         }}
         aria-hidden="true"
       >
-        <source src="/videos/landing-video-landscape.mp4" type="video/mp4" />
+        <source src="/videos/landing-page-video-new.mp4" type="video/mp4" />
       </video>
     </>
   );

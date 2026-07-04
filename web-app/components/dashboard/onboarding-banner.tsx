@@ -1,10 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
-import { OnboardingStepsDialog } from "@/components/dashboard/onboarding-steps-dialog";
+import {
+  OnboardingStepsDialog,
+  defaultSteps,
+  phoneVerificationStep,
+} from "@/components/dashboard/onboarding-steps-dialog";
+import { PhoneVerificationModal } from "@/components/dashboard/phone-verification-modal";
+import { useAuth } from "@/hooks/use-auth";
 
 interface OnboardingBannerProps {
   title?: string;
@@ -16,11 +22,23 @@ interface OnboardingBannerProps {
 export function OnboardingBanner({
   title = "Complete Your Onboarding",
   description = "Complete the next steps to fully activate your investment account",
-  buttonLabel = "Next Step: Complete Biometrics Verification",
+  buttonLabel,
   onAction,
 }: OnboardingBannerProps) {
   const router = useRouter();
+  const { user } = useAuth();
   const [stepsDialogOpen, setStepsDialogOpen] = useState(false);
+  const [phoneModalOpen, setPhoneModalOpen] = useState(false);
+
+  const steps = useMemo(() => {
+    return user?.phoneNumberVerified ? defaultSteps : [phoneVerificationStep, ...defaultSteps];
+  }, [user?.phoneNumberVerified]);
+
+  const resolvedButtonLabel = useMemo(() => {
+    if (buttonLabel) return buttonLabel;
+    const stepTitles = steps.map((step) => step.title).join(", ");
+    return `Next Step: ${stepTitles}`;
+  }, [buttonLabel, steps]);
 
   const handleAction = () => {
     if (onAction) {
@@ -33,6 +51,8 @@ export function OnboardingBanner({
   const handleSelectStep = (stepId: string) => {
     if (stepId === "address") {
       router.push("/mwml/proof-of-address");
+    } else if (stepId === "phone") {
+      setPhoneModalOpen(true);
     }
   };
 
@@ -54,7 +74,7 @@ export function OnboardingBanner({
           onClick={handleAction}
           className="mt-3 w-full rounded-xl bg-error py-5 text-xs font-normal text-white hover:bg-error/90 lg:mt-4 lg:py-6 lg:text-sm"
         >
-          {buttonLabel}
+          {resolvedButtonLabel}
         </Button>
       </motion.div>
 
@@ -62,7 +82,10 @@ export function OnboardingBanner({
         open={stepsDialogOpen}
         onOpenChange={setStepsDialogOpen}
         onSelectStep={handleSelectStep}
+        steps={steps}
       />
+
+      <PhoneVerificationModal open={phoneModalOpen} onOpenChange={setPhoneModalOpen} />
     </>
   );
 }
