@@ -107,6 +107,21 @@ export interface SetPasswordResponse {
   };
 }
 
+export interface UpdatePasswordPayload {
+  oldPassword: string;
+  newPassword: string;
+}
+
+export interface UpdatePasswordResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    message: string;
+    success: boolean;
+  };
+}
+
 export interface PasswordResetPayload {
   recipient: string;
   password: string;
@@ -596,6 +611,15 @@ export const authApi = {
             },
           }
         : undefined
+    );
+
+    return response.data;
+  },
+
+  async updatePassword(payload: UpdatePasswordPayload): Promise<UpdatePasswordResponse> {
+    const response = await axiosInstance.put<UpdatePasswordResponse>(
+      "users/base/password-update",
+      payload
     );
 
     return response.data;

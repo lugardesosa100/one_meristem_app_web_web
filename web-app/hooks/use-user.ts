@@ -6,6 +6,9 @@ import {
   CreateDependentResponse,
   NextOfKinPayload,
   NextOfKinResponse,
+  GetAvatarsResponse,
+  UpdateProfilePicturePayload,
+  UpdateProfilePictureResponse,
 } from "@/lib/api/user";
 import { useAuthStore, User } from "@/store";
 import { ApiError, handleApiError } from "@/lib/axios";
@@ -47,6 +50,7 @@ export const useUserProfile = () => {
         pinSet: profile.pinSet,
         interestFreeInvestmentSet: profile.interestFreeInvestmentSet,
         allDataShared: profile.allDataShared,
+        avatarUrl: profile.avatarUrl ?? profile.image ?? profile.avatar,
         userInstruments: profileData.userInstrumentResponses,
         userOptions: profileData.userOptionResponses,
       });
@@ -121,6 +125,32 @@ export const useCreateDependent = () => {
   return useMutation<CreateDependentResponse, ApiError, CreateDependentPayload>({
     mutationFn: (payload) =>
       userApi.createDependent(payload, user?.middlewareCustomerId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: USER_QUERY_KEY });
+    },
+  });
+};
+
+export const AVATARS_QUERY_KEY = ["user", "avatars"] as const;
+
+export const useAvatars = () => {
+  const { isAuthenticated } = useAuthStore();
+
+  return useQuery<GetAvatarsResponse, ApiError>({
+    queryKey: AVATARS_QUERY_KEY,
+    queryFn: userApi.getAvatars,
+    enabled: isAuthenticated,
+    staleTime: 10 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
+    retry: 1,
+  });
+};
+
+export const useUpdateProfilePicture = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation<UpdateProfilePictureResponse, ApiError, UpdateProfilePicturePayload>({
+    mutationFn: userApi.updateProfilePicture,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: USER_QUERY_KEY });
     },

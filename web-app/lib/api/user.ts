@@ -37,6 +37,10 @@ export interface UserProfile {
   marketingDataSharing?: boolean;
   dataSharing?: boolean;
   aiAndAnalyticsDataSharing?: boolean;
+  /** Backend has been inconsistent about which of these three fields carries the avatar URL. */
+  avatarUrl?: string;
+  avatar?: string;
+  image?: string;
 }
 
 export interface JointAccountDetail {
@@ -124,6 +128,37 @@ export interface NextOfKinResponse {
   data: NextOfKinData;
 }
 
+/* ── Profile Picture (Preset Avatars + Custom Photo) ── */
+
+export interface Avatar {
+  fileKey: string;
+  signedUrl: string;
+  fileType?: number;
+}
+
+export interface GetAvatarsResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: Avatar[];
+}
+
+export interface UpdateProfilePicturePayload {
+  imageKey: string;
+  imageType: "AVATAR" | "PROFILE_PICTURE";
+  contentType?: string;
+}
+
+export interface UpdateProfilePictureResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data?: {
+    message?: string;
+    success?: boolean;
+  };
+}
+
 export const userApi = {
   async getProfile(): Promise<UserProfileResponse> {
     const response = await axiosInstance.get<UserProfileResponse>("users/base");
@@ -156,6 +191,16 @@ export const userApi = {
         headers: customerId ? { "X-MERISTEM-CUSTOMER-ID": customerId } : {},
       }
     );
+    return response.data;
+  },
+
+  async getAvatars(): Promise<GetAvatarsResponse> {
+    const response = await axiosInstance.get<GetAvatarsResponse>("users/base/avatars");
+    return response.data;
+  },
+
+  async updateProfilePicture(payload: UpdateProfilePicturePayload): Promise<UpdateProfilePictureResponse> {
+    const response = await axiosInstance.put<UpdateProfilePictureResponse>("users/base/image", payload);
     return response.data;
   },
 };

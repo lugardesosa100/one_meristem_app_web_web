@@ -197,12 +197,14 @@ function getProfilePath(pathname: string | null) {
 function UserMenu({
   firstName,
   lastName,
+  avatarUrl,
   dependentCount,
   pathname,
   isMobile,
 }: {
   firstName: string;
   lastName: string;
+  avatarUrl?: string;
   dependentCount?: number;
   pathname: string | null;
   isMobile: boolean;
@@ -240,12 +242,17 @@ function UserMenu({
       <PopoverTrigger asChild>
         <button className="flex items-center gap-2" aria-label="User menu">
           <div className="relative size-10 overflow-hidden rounded-full lg:size-12">
-            <Image
-              src="/images/default-avatar.png"
-              alt="User avatar"
-              fill
-              className="object-cover"
-            />
+            {avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={avatarUrl} alt="User avatar" className="size-full object-cover" />
+            ) : (
+              <Image
+                src="/images/default-avatar.png"
+                alt="User avatar"
+                fill
+                className="object-cover"
+              />
+            )}
           </div>
           <span className="hidden text-sm font-medium text-meristem-grey-600 dark:text-dark-100 lg:inline">
             {fullName || "User"}
@@ -494,6 +501,7 @@ export function DashboardHeader() {
         <UserMenu
           firstName={firstName}
           lastName={lastName}
+          avatarUrl={user?.avatarUrl}
           dependentCount={dependentCount}
           pathname={pathname}
           isMobile={isMobile}

@@ -9,4 +9,5 @@ export {
   INTEGRATED_PRODUCT_TYPES,
   isDiscountedPlanSlug,
   getDiscountedPrefixForSlug,
+  isCommercialPaperSlug,
 } from "./investment-product-type";
