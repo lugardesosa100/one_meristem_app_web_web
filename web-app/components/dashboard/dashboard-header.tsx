@@ -1,14 +1,16 @@
 "use client";
 
-import { Bell, Menu, Clock, ChevronDown, LogOut, CircleHelp, ClipboardList, UsersRound, Landmark } from "lucide-react";
+import { Bell, Menu, Clock, ChevronDown, LogOut, CircleHelp, ClipboardList, UsersRound, Landmark, Search } from "lucide-react";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
+import { Input } from "@/components/ui/input";
 import { motion } from "motion/react";
 import { headerSlideDown, marketStatusPulse } from "./animation-variants";
 import { useUser } from "@/hooks/use-user";
 import { useSubsidiary } from "@/components/providers/subsidiary-provider";
 import { useSidebar } from "@/components/ui/sidebar";
-import { useSyncExternalStore, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSyncExternalStore, useEffect, useMemo, useState } from "react";
+import { useMarketStatus } from "@/hooks/use-market-status";
 import { NotificationsSheet } from "./notifications-sheet";
 import { RiskAssessmentDialog, toInvestorProfile } from "./risk-assessment-dialog";
 import { useLogout } from "@/hooks/use-auth";
@@ -45,54 +47,6 @@ function useGreeting() {
   }
 
   return getGreetingForHour(new Date().getHours());
-}
-
-function calculateMarketStatus() {
-  const now = new Date();
-  const day = now.getDay();
-  const hours = now.getHours();
-  const minutes = now.getMinutes();
-  const currentTime = hours * 60 + minutes;
-
-  const marketOpen = 10 * 60;
-  const marketClose = 14 * 60 + 30;
-
-  const isWeekday = day >= 1 && day <= 5;
-  const isDuringTradingHours =
-    currentTime >= marketOpen && currentTime <= marketClose;
-
-  return isWeekday && isDuringTradingHours;
-}
-
-function useMarketStatus() {
-  const listeners = useRef(new Set<() => void>());
-  const cachedStatus = useRef(false);
-
-  const subscribe = useCallback((callback: () => void) => {
-    listeners.current.add(callback);
-
-    const interval = setInterval(() => {
-      const newStatus = calculateMarketStatus();
-      if (newStatus !== cachedStatus.current) {
-        cachedStatus.current = newStatus;
-        listeners.current.forEach((listener) => listener());
-      }
-    }, 60000);
-
-    return () => {
-      listeners.current.delete(callback);
-      clearInterval(interval);
-    };
-  }, []);
-
-  const getSnapshot = useCallback(() => {
-    cachedStatus.current = calculateMarketStatus();
-    return cachedStatus.current;
-  }, []);
-
-  const getServerSnapshot = useCallback(() => false, []);
-
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 
 function MeristemLogo() {
@@ -433,6 +387,34 @@ function isMsblDashboardPath(pathname: string | null) {
   return pathname === "/msbl" || pathname.startsWith("/msbl/");
 }
 
+function MsblStockSearch() {
+  const router = useRouter();
+  const [value, setValue] = useState("");
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== "Enter") return;
+    const trimmed = value.trim();
+    router.push(
+      trimmed
+        ? `/msbl/buy-stocks?q=${encodeURIComponent(trimmed)}`
+        : "/msbl/buy-stocks"
+    );
+  };
+
+  return (
+    <div className="relative">
+      <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-meristem-grey-300 dark:text-dark-200" />
+      <Input
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        onKeyDown={handleKeyDown}
+        placeholder="Search for stocks"
+        className="h-10 w-72 rounded-lg border-meristem-grey-150 bg-[#F7F7F7] pl-9 text-sm dark:border-dark-500 dark:bg-dark-700"
+      />
+    </div>
+  );
+}
+
 export function DashboardHeader() {
   const pathname = usePathname();
   const { user, isLoading } = useUser();
@@ -490,6 +472,12 @@ export function DashboardHeader() {
           </div>
         )}
       </div>
+
+      {showMarketStatus && !isMobile && (
+        <div className="hidden flex-1 justify-center px-4 lg:flex">
+          <MsblStockSearch />
+        </div>
+      )}
 
       <div className="flex items-center gap-1.5 sm:gap-2.5 lg:gap-6">
         {isDependentFlow && <DependentProfileBadge />}

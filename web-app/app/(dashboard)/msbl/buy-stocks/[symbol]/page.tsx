@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { StockDetailContent } from "@/components/dashboard/pages/stock-detail-content";
 import {
   getStockDetails,
@@ -27,5 +28,9 @@ export default async function StockDetailPage({
   notFound();
   }
 
-  return <StockDetailContent symbol={upperSymbol} />;
+  return (
+    <Suspense>
+      <StockDetailContent symbol={upperSymbol} />
+    </Suspense>
+  );
 }

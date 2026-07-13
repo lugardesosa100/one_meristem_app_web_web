@@ -96,7 +96,7 @@ function SideDialogHeader({
           <DialogPrimitive.Close asChild>
             <button
               onClick={onClose}
-              className="rounded-full p-1 text-meristem-grey-400 transition-colors hover:bg-meristem-grey-75 dark:text-dark-200 dark:hover:bg-dark-500"
+              className="ml-auto rounded-full p-1 text-meristem-grey-400 transition-colors bg-meristem-grey-75 hover:bg-meristem-grey-75 dark:text-dark-200 dark:hover:bg-dark-500"
             >
               <X className="h-5 w-5" />
             </button>

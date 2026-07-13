@@ -21,6 +21,12 @@ function getChangePasswordPath(pathname: string | null): string {
   return "/mwml/profile/change-password";
 }
 
+// Only available under mwml for now — the proof-of-address sub-flow this checklist
+// links to is likewise mwml-only.
+function getVerificationStatusPath(): string {
+  return "/mwml/profile/verification-status";
+}
+
 export function ProfilePageContent() {
   const { user, isLoading } = useUser();
   const pathname = usePathname();
@@ -40,6 +46,7 @@ export function ProfilePageContent() {
   const phoneNumber = user?.phoneNumber ?? "";
   const nextOfKinPath = getNextOfKinPath(pathname);
   const changePasswordPath = getChangePasswordPath(pathname);
+  const verificationStatusPath = getVerificationStatusPath();
 
   return (
     <div className="mx-0 max-w-6xl px-4 pb-10 pt-6 sm:px-6 lg:px-8">
@@ -104,9 +111,12 @@ export function ProfilePageContent() {
               <div className="px-4 py-3 text-center hover:border-meristem-green hover:bg-meristem-green/5 dark:border-dark-600 dark:bg-dark-700">
                 Change PIN
               </div>
-              <div className="px-4 py-3 text-center hover:border-meristem-green hover:bg-meristem-green/5 dark:border-dark-600 dark:bg-dark-700">
+              <Link
+                href={verificationStatusPath}
+                className="block w-full px-4 py-3 text-center transition hover:border-meristem-green hover:bg-meristem-green/5 dark:border-dark-600 dark:bg-dark-700 dark:hover:bg-dark-500"
+              >
                 Verification Status
-              </div>
+              </Link>
             </div>
           </div>
         </div>
