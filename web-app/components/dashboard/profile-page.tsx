@@ -1,11 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useUser } from "@/hooks/use-user";
 import { Field, FieldContent, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { AvatarSelectionModal } from "@/components/dashboard/avatar-selection-modal";
 
 function getNextOfKinPath(pathname: string | null): string {
   if (pathname?.startsWith("/msbl")) return "/msbl/profile/next-of-kin";
@@ -19,9 +21,16 @@ function getChangePasswordPath(pathname: string | null): string {
   return "/mwml/profile/change-password";
 }
 
+// Only available under mwml for now — the proof-of-address sub-flow this checklist
+// links to is likewise mwml-only.
+function getVerificationStatusPath(): string {
+  return "/mwml/profile/verification-status";
+}
+
 export function ProfilePageContent() {
   const { user, isLoading } = useUser();
   const pathname = usePathname();
+  const [avatarModalOpen, setAvatarModalOpen] = useState(false);
 
   if (isLoading) {
     return (
@@ -37,6 +46,7 @@ export function ProfilePageContent() {
   const phoneNumber = user?.phoneNumber ?? "";
   const nextOfKinPath = getNextOfKinPath(pathname);
   const changePasswordPath = getChangePasswordPath(pathname);
+  const verificationStatusPath = getVerificationStatusPath();
 
   return (
     <div className="mx-0 max-w-6xl px-4 pb-10 pt-6 sm:px-6 lg:px-8">
@@ -49,22 +59,34 @@ export function ProfilePageContent() {
         <div className="rounded-2xl bg-neutral-250 p-6 shadow-sm shadow-meristem-grey-100/50 dark:border-dark-500 dark:bg-dark-700 dark:shadow-none">
           <div className="flex flex-col items-center gap-4 rounded-3xl p-4 text-center">
             <div className="relative h-24 w-24 overflow-hidden rounded-full bg-meristem-grey-100 shadow-sm dark:border-dark-500 dark:bg-dark-500">
-              <Image
-                src="/images/default-avatar.png"
-                alt="User avatar"
-                fill
-                className="object-cover"
-              />
+              {user?.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={user.avatarUrl}
+                  alt="User avatar"
+                  className="size-full object-cover"
+                />
+              ) : (
+                <Image
+                  src="/images/default-avatar.png"
+                  alt="User avatar"
+                  fill
+                  className="object-cover"
+                />
+              )}
             </div>
             <div>
-              <Link
-                href="#"
+              <button
+                type="button"
+                onClick={() => setAvatarModalOpen(true)}
                 className="inline-block underline text-sm font-normal text-mwml-purple hover:text-mwml-purple-800"
               >
                 Change Avatar
-              </Link>
+              </button>
             </div>
           </div>
+
+          <AvatarSelectionModal open={avatarModalOpen} onOpenChange={setAvatarModalOpen} />
 
           <div className="rounded-3xl p-4 text-sm text-meristem-grey-600 dark:border-dark-500 dark:bg-dark-600 dark:text-meristem-grey-300">
             <div className="space-y-1">
@@ -89,9 +111,12 @@ export function ProfilePageContent() {
               <div className="px-4 py-3 text-center hover:border-meristem-green hover:bg-meristem-green/5 dark:border-dark-600 dark:bg-dark-700">
                 Change PIN
               </div>
-              <div className="px-4 py-3 text-center hover:border-meristem-green hover:bg-meristem-green/5 dark:border-dark-600 dark:bg-dark-700">
+              <Link
+                href={verificationStatusPath}
+                className="block w-full px-4 py-3 text-center transition hover:border-meristem-green hover:bg-meristem-green/5 dark:border-dark-600 dark:bg-dark-700 dark:hover:bg-dark-500"
+              >
                 Verification Status
-              </div>
+              </Link>
             </div>
           </div>
         </div>

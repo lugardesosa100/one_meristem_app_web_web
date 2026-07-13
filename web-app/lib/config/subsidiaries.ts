@@ -6,13 +6,13 @@ import { SubsidiaryConfig, SubsidiaryId } from "@/lib/types/subsidiary";
 import {
   DashboardIcon,
   WalletIcon,
-  SavingsIcon,
+  PortfolioIcon,
   SubsidiaryIcon,
   LearnIcon,
   SettingsIcon,
   HomeIconInactive,
   WalletIconInactive,
-  SavingsIconInactive,
+  PortfolioIconInactive,
   SubsidiaryIconInactive,
 } from "@/components/svgs";
 
@@ -66,7 +66,13 @@ export const SUBSIDIARY_CONFIGS: Record<SubsidiaryId, SubsidiaryConfig> = {
     navigationItems: [
       { id: "home", label: "Dashboard", href: "/msbl", icon: DashboardIcon, inactiveIcon: HomeIconInactive },
       { id: "wallet", label: "Wallet", href: "/msbl/wallet", icon: WalletIcon, inactiveIcon: WalletIconInactive },
-      { id: "savings", label: "Savings", href: "/msbl/savings", icon: SavingsIcon, inactiveIcon: SavingsIconInactive },
+      { id: "portfolio", label: "Portfolio", href: "/msbl/portfolio", icon: PortfolioIcon, inactiveIcon: PortfolioIconInactive },
+      {
+        id: "contract-statements",
+        label: "Contract Statements",
+        href: "/msbl/contract-statements",
+        icon: FileText,
+      },
       {
         id: "subsidiaries",
         label: "Subsidiaries",
@@ -187,7 +193,8 @@ export const SUBSIDIARY_CONFIGS: Record<SubsidiaryId, SubsidiaryConfig> = {
       backgroundDark: "#0F0E13",
     },
     navigationItems: [
-      { id: "home", label: "Dashboard", href: "/trustees", icon: DashboardIcon, inactiveIcon: HomeIconInactive },
+      { id: "home", label: "Home", href: "/trustees", icon: DashboardIcon, inactiveIcon: HomeIconInactive },
+      { id: "wallet", label: "Wallet", href: "/trustees/wallet", icon: WalletIcon, inactiveIcon: WalletIconInactive },
       {
         id: "estate-tools",
         label: "Estate Tools",

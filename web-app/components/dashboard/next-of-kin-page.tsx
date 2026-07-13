@@ -18,7 +18,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useNextOfKin, useCreateNextOfKin } from "@/hooks/use-user";
+import { useNextOfKin, useCreateNextOfKin, useUser } from "@/hooks/use-user";
+import { AvatarSelectionModal } from "@/components/dashboard/avatar-selection-modal";
 
 const RELATIONSHIP_OPTIONS: FormSelectOption[] = [
   { id: "WIFE", name: "Wife" },
@@ -49,8 +50,10 @@ interface NextOfKinForm {
 
 export function NextOfKinPageContent() {
   const pathname = usePathname();
+  const { user } = useUser();
   const { data, isLoading } = useNextOfKin();
   const { mutateAsync: createNextOfKin, isPending } = useCreateNextOfKin();
+  const [avatarModalOpen, setAvatarModalOpen] = useState(false);
 
   const changePasswordPath = pathname?.replace(/\/next-of-kin$/, "/change-password") ?? "#";
 
@@ -123,21 +126,33 @@ export function NextOfKinPageContent() {
         <div className="rounded-2xl bg-neutral-250 p-6 shadow-sm shadow-meristem-grey-100/50 dark:border-dark-500 dark:bg-dark-700 dark:shadow-none">
           <div className="flex flex-col items-center gap-4 rounded-3xl p-4 text-center">
             <div className="relative h-24 w-24 overflow-hidden rounded-full bg-meristem-grey-100 shadow-sm dark:border-dark-500 dark:bg-dark-500">
-              <Image
-                src="/images/default-avatar.png"
-                alt="User avatar"
-                fill
-                className="object-cover"
-              />
+              {user?.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={user.avatarUrl}
+                  alt="User avatar"
+                  className="size-full object-cover"
+                />
+              ) : (
+                <Image
+                  src="/images/default-avatar.png"
+                  alt="User avatar"
+                  fill
+                  className="object-cover"
+                />
+              )}
             </div>
             <div>
-              <Link
-                href="#"
+              <button
+                type="button"
+                onClick={() => setAvatarModalOpen(true)}
                 className="inline-block underline text-sm font-normal text-mwml-purple hover:text-mwml-purple-800"
               >
                 Change Avatar
-              </Link>
+              </button>
             </div>
+
+            <AvatarSelectionModal open={avatarModalOpen} onOpenChange={setAvatarModalOpen} />
           </div>
 
           <div className="rounded-3xl p-4 text-sm text-meristem-grey-600 dark:border-dark-500 dark:bg-dark-600 dark:text-meristem-grey-300">

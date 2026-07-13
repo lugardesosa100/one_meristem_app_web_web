@@ -86,3 +86,14 @@ export function isDiscountedPlanSlug(slug: string): boolean {
 export function getDiscountedPrefixForSlug(slug: string): "mtlip" | "direct-bid" | undefined {
   return DISCOUNTED_PLAN_SLUG_TO_PREFIX[slug];
 }
+
+/**
+ * Plan slugs that use the commercial-paper issuer→series picker flow
+ * instead of the normal invest dialog flow.
+ */
+const COMMERCIAL_PAPER_SLUGS = new Set<string>(["commercial-paper", "meristem-commercial-paper"]);
+
+/** Check if a plan slug is commercial paper, which uses the issuer→series sub-product flow */
+export function isCommercialPaperSlug(slug: string): boolean {
+  return COMMERCIAL_PAPER_SLUGS.has(slug);
+}
