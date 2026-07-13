@@ -54,6 +54,12 @@ import type {
   SavingsSummaryResponse,
   TodaysRatesResponse,
   FundTransactionsResponse,
+  CommercialPaperPreviewPayload,
+  CommercialPaperPreviewResponse,
+  CommercialPaperPurchasePayload,
+  CommercialPaperPurchaseResponse,
+  CommercialPaperActiveResponse,
+  CommercialPaperSalesResponse,
 } from "../types/wealth";
 
 const WEALTH_BASE_URL = process.env.NEXT_PUBLIC_WEALTH_API_BASE_URL;
@@ -116,6 +122,48 @@ export const wealthApi = {
     const response = await axiosInstance.get<InvestmentPlanDetailsResponse>(
       "investment-plans/details",
       { baseURL: WEALTH_BASE_URL, params: { uuid }, headers: resolveCustomerHeaders(options) },
+    );
+    return response.data;
+  },
+
+  /* ── Commercial Paper ── */
+
+  async previewCommercialPaper(
+    payload: CommercialPaperPreviewPayload,
+    options?: CustomerHeaderOptions,
+  ): Promise<CommercialPaperPreviewResponse> {
+    const response = await axiosInstance.post<CommercialPaperPreviewResponse>(
+      "commercial-paper/preview",
+      payload,
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
+    );
+    return response.data;
+  },
+
+  async purchaseCommercialPaper(
+    payload: CommercialPaperPurchasePayload,
+    options?: CustomerHeaderOptions,
+  ): Promise<CommercialPaperPurchaseResponse> {
+    const response = await axiosInstance.post<CommercialPaperPurchaseResponse>(
+      "commercial-paper/purchase",
+      payload,
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
+    );
+    return response.data;
+  },
+
+  async getCommercialPaperActive(options?: CustomerHeaderOptions): Promise<CommercialPaperActiveResponse> {
+    const response = await axiosInstance.get<CommercialPaperActiveResponse>(
+      "commercial-paper/active",
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
+    );
+    return response.data;
+  },
+
+  async getCommercialPaperSales(options?: CustomerHeaderOptions): Promise<CommercialPaperSalesResponse> {
+    const response = await axiosInstance.get<CommercialPaperSalesResponse>(
+      "commercial-paper/sales",
+      { baseURL: WEALTH_BASE_URL, headers: resolveCustomerHeaders(options) },
     );
     return response.data;
   },

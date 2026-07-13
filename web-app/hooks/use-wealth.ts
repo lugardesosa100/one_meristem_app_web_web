@@ -8,6 +8,12 @@ import { useAuthStore } from "@/store";
 import type {
   InvestmentPlansResponse,
   InvestmentPlanDetailsResponse,
+  CommercialPaperPreviewPayload,
+  CommercialPaperPreviewResponse,
+  CommercialPaperPurchasePayload,
+  CommercialPaperPurchaseResponse,
+  CommercialPaperActiveResponse,
+  CommercialPaperSalesResponse,
   FixedDepositPreviewPayload,
   FixedDepositPreviewResponse,
   FixedDepositCreatePayload,
@@ -171,6 +177,47 @@ export const usePlanDetails = (uuid: string | null, customerId?: string | null) 
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
     retry: 2,
+  });
+};
+
+export const COMMERCIAL_PAPER_ACTIVE_KEY = ["wealth", "commercial-paper", "active"] as const;
+export const COMMERCIAL_PAPER_SALES_KEY = ["wealth", "commercial-paper", "sales"] as const;
+
+export const useCommercialPaperActive = (customerId?: string | null) => {
+  const { isAuthenticated } = useAuthStore();
+
+  return useQuery<CommercialPaperActiveResponse, ApiError>({
+    queryKey: [...COMMERCIAL_PAPER_ACTIVE_KEY, customerId],
+    queryFn: () => wealthApi.getCommercialPaperActive(customerId ? { customerId } : undefined),
+    enabled: isAuthenticated,
+    staleTime: 60 * 1000,
+    gcTime: 5 * 60 * 1000,
+    retry: 2,
+  });
+};
+
+export const useCommercialPaperSales = (customerId?: string | null) => {
+  const { isAuthenticated } = useAuthStore();
+
+  return useQuery<CommercialPaperSalesResponse, ApiError>({
+    queryKey: [...COMMERCIAL_PAPER_SALES_KEY, customerId],
+    queryFn: () => wealthApi.getCommercialPaperSales(customerId ? { customerId } : undefined),
+    enabled: isAuthenticated,
+    staleTime: 60 * 1000,
+    gcTime: 5 * 60 * 1000,
+    retry: 2,
+  });
+};
+
+export const useCommercialPaperPreview = () => {
+  return useMutation<CommercialPaperPreviewResponse, ApiError, CommercialPaperPreviewPayload>({
+    mutationFn: (payload) => wealthApi.previewCommercialPaper(payload),
+  });
+};
+
+export const useCommercialPaperPurchase = () => {
+  return useMutation<CommercialPaperPurchaseResponse, ApiError, CommercialPaperPurchasePayload>({
+    mutationFn: (payload) => wealthApi.purchaseCommercialPaper(payload),
   });
 };
 

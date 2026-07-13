@@ -113,6 +113,8 @@ export interface InvestmentPlan {
   coreProductId?: string;
   /** Backend core fund ID used for fixed deposit preview/create */
   coreFundId?: string;
+  /** Only populated for the commercial-paper plan */
+  issuers?: IssuerResponse[];
 }
 
 export interface InvestmentProduct {
@@ -139,6 +141,138 @@ export interface InvestmentPlanDetailsResponse {
   status: string;
   message: string;
   data: InvestmentPlan;
+}
+
+/* ── Commercial Paper ── */
+
+/** One tenor/maturity offering under an issuer — the actual purchasable unit */
+export interface SeriesResponse {
+  id?: number;
+  seriesName?: string;
+  /** Becomes the productId used in preview/purchase calls */
+  coreProductId?: string;
+  tenorDays?: number;
+  discountRate?: number;
+  yieldRate?: number;
+  maturityDate?: string;
+  offerOpenDate?: string;
+  offerCloseDate?: string;
+  allotmentDate?: string;
+  settlementDate?: string;
+  minimumSubscription?: number;
+  minimumSubscriptionMultiples?: number;
+  currencyId?: string;
+}
+
+/** A corporate issuer of commercial paper, with its available series */
+export interface IssuerResponse {
+  id?: number;
+  issuer?: string;
+  dealer?: string;
+  targetSize?: string;
+  offerOpenDate?: string;
+  offerCloseDate?: string;
+  allotmentDate?: string;
+  issueDate?: string;
+  useOfProceeds?: string;
+  projectDocumentUrl?: string;
+  issuerRating?: string;
+  collateralSecurityDescription?: string;
+  collateralSecurityEvidence?: string;
+  series?: SeriesResponse[];
+}
+
+export interface CommercialPaperPreviewPayload {
+  productId: string;
+  amount: number;
+}
+
+export interface CommercialPaperPreviewData {
+  productId?: string;
+  seriesName?: string;
+  amount?: number;
+  maturityDate?: string;
+  tenorDays?: number;
+  discountRate?: number;
+  yieldRate?: number;
+  purchaseCostAmount?: number;
+  interestAmountAtMaturity?: number;
+  netInterestAmount?: number;
+  maturityValue?: number;
+  managementFee?: number;
+  commission?: number;
+  totalAcquisitionCost?: number;
+}
+
+export interface CommercialPaperPreviewResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: CommercialPaperPreviewData;
+  metadata: string;
+}
+
+export interface CommercialPaperPurchasePayload {
+  productId: string;
+  amount: number;
+}
+
+/** Note: the purchase response mirrors preview's fields but as strings, per backend contract */
+export interface CommercialPaperPurchaseData {
+  orderNumber?: string;
+  operationNumber?: string;
+  maturityDate?: string;
+  tenorDays?: string;
+  discountRate?: string;
+  yieldRate?: string;
+  purchaseCostAmount?: string;
+  netInterestAmount?: string;
+  maturityValue?: string;
+  totalAcquisitionCost?: string;
+}
+
+export interface CommercialPaperPurchaseResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: CommercialPaperPurchaseData;
+  metadata: string;
+}
+
+export interface CommercialPaperActiveItem {
+  productId?: string;
+  seriesName?: string;
+  /** Legacy alias when the API returns productName instead of seriesName */
+  productName?: string;
+  unitsHeld?: number;
+  currentValue?: number;
+}
+
+export interface CommercialPaperActiveResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: CommercialPaperActiveItem[];
+  metadata: string;
+}
+
+export interface CommercialPaperSaleItem {
+  productId?: string;
+  unitsSold?: number;
+  saleProceeds?: number;
+  saleDate?: string;
+}
+
+export interface CommercialPaperSalesResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: CommercialPaperSaleItem[];
+  metadata: string;
+}
+
+export function commercialPaperActiveLabel(row: CommercialPaperActiveItem): string {
+  return row.seriesName || row.productName || row.productId || "Commercial Paper";
 }
 
 /* ── Fixed Deposit Preview ── */

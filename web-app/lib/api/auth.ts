@@ -1,5 +1,5 @@
 import { axiosInstance } from "../axios";
-import { MessageMedium, OtpType, PasswordSetType, VerificationType } from "../enums";
+import { MessageMedium, OtpType, PasswordSetType, VerificationType, VerificationStatus } from "../enums";
 import { TokenManager } from "../token-manager";
 import { getDeviceName } from "../utils";
 
@@ -31,6 +31,40 @@ export interface OnboardingTokenResponse {
   access_token: string;
   token_type: string;
   expires_in: number;
+}
+
+export interface OnboardingRequirement {
+  requirementName: string;
+  completed: boolean;
+  requirementStage?: number;
+  mandatory: boolean;
+  displayName: string;
+  type?: number;
+  status?: VerificationStatus;
+}
+
+export interface GetOnboardingDetailsResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: OnboardingRequirement[];
+}
+
+export interface ValidateNinPayload {
+  idNumber: string;
+  idType: "NIN_V2";
+  country: "NG";
+  subId: string;
+}
+
+export interface ValidateNinResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    message?: string;
+    success?: boolean;
+  };
 }
 
 export interface SignInTokenResponse {
@@ -98,6 +132,21 @@ export interface SetPasswordPayload {
 }
 
 export interface SetPasswordResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    message: string;
+    success: boolean;
+  };
+}
+
+export interface UpdatePasswordPayload {
+  oldPassword: string;
+  newPassword: string;
+}
+
+export interface UpdatePasswordResponse {
   timestamp: string;
   status: string;
   message: string;
@@ -477,6 +526,22 @@ export interface OnboardProductResponse {
 }
 
 export const authApi = {
+  async getOnboardingDetails(subsidiaryId: string): Promise<GetOnboardingDetailsResponse> {
+    const response = await axiosInstance.get<GetOnboardingDetailsResponse>("users/onboard", {
+      headers: { "X-MERISTEM-SUBSIDIARY-ID": subsidiaryId },
+    });
+    return response.data;
+  },
+
+  async validateNin(payload: ValidateNinPayload, subsidiaryId: string): Promise<ValidateNinResponse> {
+    const response = await axiosInstance.post<ValidateNinResponse>(
+      "users/onboard/validate-nin",
+      payload,
+      { headers: { "X-MERISTEM-SUBSIDIARY-ID": subsidiaryId } }
+    );
+    return response.data;
+  },
+
   async queryBvn(payload: BvnQueryPayload): Promise<BvnQueryResponse> {
     const hasToken = TokenManager.getOnboardingToken();
     if (!hasToken || TokenManager.isTokenExpired()) {
@@ -596,6 +661,15 @@ export const authApi = {
             },
           }
         : undefined
+    );
+
+    return response.data;
+  },
+
+  async updatePassword(payload: UpdatePasswordPayload): Promise<UpdatePasswordResponse> {
+    const response = await axiosInstance.put<UpdatePasswordResponse>(
+      "users/base/password-update",
+      payload
     );
 
     return response.data;

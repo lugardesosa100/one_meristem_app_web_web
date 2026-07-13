@@ -31,6 +31,8 @@ import {
   UpdateEmailResponse,
   UpdatePhonePayload,
   UpdatePhoneResponse,
+  UpdatePasswordPayload,
+  UpdatePasswordResponse,
   UnlockVerificationPayload,
   UnlockVerificationResponse,
   VerifyOtpPayload,
@@ -175,6 +177,20 @@ export const useResetPassword = (): UseMutationResult<
       toast.success(data.data.message);
       // Note: clearPasswordFlow() is called by the component after navigation
     },
+    onError: (error) => {
+      const apiError = handleApiError(error);
+      toast.error(apiError.message);
+    },
+  });
+};
+
+export const useUpdatePassword = (): UseMutationResult<
+  UpdatePasswordResponse,
+  ApiError,
+  UpdatePasswordPayload
+> => {
+  return useMutation<UpdatePasswordResponse, ApiError, UpdatePasswordPayload>({
+    mutationFn: authApi.updatePassword,
     onError: (error) => {
       const apiError = handleApiError(error);
       toast.error(apiError.message);

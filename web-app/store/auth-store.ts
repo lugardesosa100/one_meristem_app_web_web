@@ -31,6 +31,7 @@ export interface User {
   pinSet?: boolean;
   interestFreeInvestmentSet?: boolean;
   allDataShared?: boolean;
+  avatarUrl?: string;
   userInstruments?: UserInstrument[];
   userOptions?: Record<string, UserOption[]>;
 }

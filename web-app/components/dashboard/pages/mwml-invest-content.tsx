@@ -10,6 +10,8 @@ import { MwmlProductInfoDialog } from "@/components/dashboard/mwml-product-info-
 import { MwmlProductInvestDialog } from "@/components/dashboard/mwml-product-invest-dialog";
 import { DiscountedProductsSheet } from "@/components/dashboard/discounted-products-sheet";
 import { DiscountedInvestDialog } from "@/components/dashboard/discounted-invest-dialog";
+import { CommercialPaperProductsSheet } from "@/components/dashboard/commercial-paper-products-sheet";
+import { CommercialPaperInvestDialog } from "@/components/dashboard/commercial-paper-invest-dialog";
 import { MwmlSubscribedPlanSheet } from "@/components/dashboard/mwml-subscribed-plan-sheet";
 import type {
   MwmlInvestOption,
@@ -20,7 +22,8 @@ import { useInvestmentPlans, usePlanDetails, useMyInvestments, useInvestmentDeta
 import { wealthApi } from "@/lib/api/wealth";
 import type { InvestmentPlan } from "@/lib/types/wealth";
 import type { DiscountedProduct } from "@/lib/types/wealth";
-import { resolveProductType, resolvePlanProductType, getDiscountedPrefixForSlug, type InvestmentProductType } from "@/lib/enums";
+import type { IssuerResponse, SeriesResponse } from "@/lib/types/wealth";
+import { resolveProductType, resolvePlanProductType, getDiscountedPrefixForSlug, isCommercialPaperSlug, type InvestmentProductType } from "@/lib/enums";
 import type { DiscountedPrefix } from "@/lib/api/discounted-instrument";
 import { toast } from "sonner";
 import {
@@ -179,6 +182,15 @@ export function MWMLInvestContent({
   const [discountedInvestPrefix, setDiscountedInvestPrefix] = useState<DiscountedPrefix>("mtlip");
   const discountedCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Commercial Paper (issuer → series) state
+  const [commercialPaperSheetOpen, setCommercialPaperSheetOpen] = useState(false);
+  const [commercialPaperPlanUuid, setCommercialPaperPlanUuid] = useState<string | null>(null);
+  const [commercialPaperSheetTitle, setCommercialPaperSheetTitle] = useState("");
+  const [commercialPaperInvestOpen, setCommercialPaperInvestOpen] = useState(false);
+  const [commercialPaperIssuer, setCommercialPaperIssuer] = useState<IssuerResponse | null>(null);
+  const [commercialPaperSeries, setCommercialPaperSeries] = useState<SeriesResponse | null>(null);
+  const commercialPaperCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   // Fetch my-investments to resolve placementId for subscribed plans
   const { data: myInvestmentsResponse } = useMyInvestments(resolvedDependentCustomerId);
   const myInvestments = useMemo(() => myInvestmentsResponse?.data ?? [], [myInvestmentsResponse]);
@@ -279,6 +291,18 @@ export function MWMLInvestContent({
       return;
     }
 
+    // Commercial Paper → open issuer/series picker sheet
+    if (isCommercialPaperSlug(product.id)) {
+      if (commercialPaperCloseTimerRef.current) {
+        clearTimeout(commercialPaperCloseTimerRef.current);
+        commercialPaperCloseTimerRef.current = null;
+      }
+      setCommercialPaperPlanUuid(plan.uuid);
+      setCommercialPaperSheetTitle(plan.name || product.label);
+      setCommercialPaperSheetOpen(true);
+      return;
+    }
+
     const detail = planToInfoDetail(plan);
 
     // Explicitly prefetch plan details so it fires immediately
@@ -371,6 +395,41 @@ export function MWMLInvestContent({
     }
   }, []);
 
+  // Commercial Paper handlers
+  const handleCommercialPaperSheetOpenChange = useCallback((open: boolean) => {
+    if (commercialPaperCloseTimerRef.current) {
+      clearTimeout(commercialPaperCloseTimerRef.current);
+      commercialPaperCloseTimerRef.current = null;
+    }
+    setCommercialPaperSheetOpen(open);
+    if (!open) {
+      commercialPaperCloseTimerRef.current = setTimeout(() => {
+        setCommercialPaperPlanUuid(null);
+        setCommercialPaperSheetTitle("");
+        commercialPaperCloseTimerRef.current = null;
+      }, 350);
+    }
+  }, []);
+
+  const handleCommercialPaperSeriesReady = useCallback(
+    (issuer: IssuerResponse, series: SeriesResponse) => {
+      setCommercialPaperIssuer(issuer);
+      setCommercialPaperSeries(series);
+      setCommercialPaperInvestOpen(true);
+    },
+    [],
+  );
+
+  const handleCommercialPaperInvestOpenChange = useCallback((open: boolean) => {
+    setCommercialPaperInvestOpen(open);
+    if (!open) {
+      setTimeout(() => {
+        setCommercialPaperIssuer(null);
+        setCommercialPaperSeries(null);
+      }, 350);
+    }
+  }, []);
+
   return (
     <div
       className={cn(
@@ -432,6 +491,25 @@ export function MWMLInvestContent({
           onOpenChange={handleDiscountedInvestOpenChange}
           product={discountedProduct}
           prefix={discountedInvestPrefix}
+        />
+      ) : null}
+
+      {commercialPaperPlanUuid ? (
+        <CommercialPaperProductsSheet
+          open={commercialPaperSheetOpen}
+          onOpenChange={handleCommercialPaperSheetOpenChange}
+          planUuid={commercialPaperPlanUuid}
+          title={commercialPaperSheetTitle}
+          onSeriesReady={handleCommercialPaperSeriesReady}
+        />
+      ) : null}
+
+      {commercialPaperIssuer && commercialPaperSeries ? (
+        <CommercialPaperInvestDialog
+          open={commercialPaperInvestOpen}
+          onOpenChange={handleCommercialPaperInvestOpenChange}
+          issuer={commercialPaperIssuer}
+          series={commercialPaperSeries}
         />
       ) : null}
 
