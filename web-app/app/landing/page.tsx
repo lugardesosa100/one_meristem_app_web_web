@@ -8,11 +8,12 @@ import {
   WealthIcon,
   TrusteeIcon,
   RegistrarIcon,
-  FinanceIcon,
+  LifestyleIcon,
 } from "@/components/svgs";
 import { SubsidiaryCard } from "@/components/dashboard/subsidiary-card";
 import { SecurityPinModal } from "@/components/dashboard/security-pin-modal";
 import { SubsidiaryInfoModal } from "@/components/dashboard/subsidiary-info-modal";
+import { LifestyleSolutionsDialog } from "@/components/dashboard/lifestyle/lifestyle-solutions-dialog";
 import { ChatButton } from "@/components/chat-button";
 import { useUserProfile, useAllInstruments, USER_QUERY_KEY } from "@/hooks/use-user";
 import { useOnboardProduct } from "@/hooks/use-auth";
@@ -28,6 +29,7 @@ const SUBSIDIARY_CODE_MAP: Record<string, string> = {
 
 const subsidiaries = [
   {
+    id: "msbl",
     title: "Stockbroking",
     description:
       "Buy and sell stocks with real-time market prices, reliable trade execution, and clear visibility of your portfolio",
@@ -36,6 +38,7 @@ const subsidiaries = [
     bgColor: "#28b67a",
   },
   {
+    id: "mwml",
     title: "Wealth Management",
     description:
       "Invest in mutual funds and other financial instruments and access wealth management services designed to grow.",
@@ -44,6 +47,7 @@ const subsidiaries = [
     bgColor: "#A875B4",
   },
   {
+    id: "trustees",
     title: "Trustee Services",
     description:
       "Manage and protect assets through formal trust arrangements designed to safeguard and transfer wealth.",
@@ -52,6 +56,7 @@ const subsidiaries = [
     bgColor: "#5091cd",
   },
   {
+    id: "mrpsl",
     title: "Registrars & Probate",
     description:
       "Professional management of share records, probate processes, and estate administration to ensure compliance.",
@@ -60,11 +65,12 @@ const subsidiaries = [
     bgColor: "#FBB255",
   },
   {
+    id: "lifestyle",
     title: "Lifestyle Solutions",
     description:
       "Get more done with solutions built to cater to your daily living",
     href: "#",
-    icon: <FinanceIcon size={28} color="#003DA5" />,
+    icon: <LifestyleIcon size={28} color="#003DA5" />,
     bgColor: "#003DA5",
   },
 ];
@@ -79,6 +85,7 @@ export default function LandingPage() {
   const [pinModalOpen, setPinModalOpen] = useState(false);
   const [infoModalOpen, setInfoModalOpen] = useState(false);
   const [targetHref, setTargetHref] = useState("");
+  const [lifestyleDialogOpen, setLifestyleDialogOpen] = useState(false);
 
   function isAccessed(href: string): boolean {
     const code = SUBSIDIARY_CODE_MAP[href];
@@ -86,9 +93,15 @@ export default function LandingPage() {
     return user?.userInstruments?.some((i) => i.code === code) ?? false;
   }
 
-  function handleNavigate(href: string) {
-    if (href === "#") return;
-    setTargetHref(href);
+  function handleNavigate(sub: (typeof subsidiaries)[number]) {
+    // Lifestyle Solutions isn't a subsidiary product that requires PIN-gated
+    // switching/onboarding — it's a standalone feature, opened as a popup.
+    if (sub.id === "lifestyle") {
+      setLifestyleDialogOpen(true);
+      return;
+    }
+    if (sub.href === "#") return;
+    setTargetHref(sub.href);
     setPinModalOpen(true);
   }
 
@@ -162,7 +175,7 @@ export default function LandingPage() {
                     href={sub.href}
                     icon={sub.icon}
                     bgColor={sub.bgColor}
-                    onNavigate={sub.href !== "#" ? handleNavigate : undefined}
+                    onNavigate={sub.id === "lifestyle" || sub.href !== "#" ? () => handleNavigate(sub) : undefined}
                   />
                 ))}
               </div>
@@ -176,7 +189,7 @@ export default function LandingPage() {
                       href={sub.href}
                       icon={sub.icon}
                       bgColor={sub.bgColor}
-                      onNavigate={sub.href !== "#" ? handleNavigate : undefined}
+                      onNavigate={sub.id === "lifestyle" || sub.href !== "#" ? () => handleNavigate(sub) : undefined}
                     />
                   </div>
                 ))}
@@ -199,6 +212,8 @@ export default function LandingPage() {
         onOpenChange={setInfoModalOpen}
         subsidiaryHref={targetHref}
       />
+
+      <LifestyleSolutionsDialog open={lifestyleDialogOpen} onOpenChange={setLifestyleDialogOpen} />
     </>
   );
 }

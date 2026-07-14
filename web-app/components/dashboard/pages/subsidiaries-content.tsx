@@ -6,6 +6,7 @@ import { StarLightIcon, PlayIcon } from "@/components/svgs";
 import { SubsidiaryCard } from "@/components/dashboard/subsidiary-card";
 import { SecurityPinModal } from "@/components/dashboard/security-pin-modal";
 import { SubsidiaryInfoModal } from "@/components/dashboard/subsidiary-info-modal";
+import { LifestyleSolutionsDialog } from "@/components/dashboard/lifestyle/lifestyle-solutions-dialog";
 import { useSubsidiarySwitcher } from "@/hooks/use-subsidiary-switcher";
 import { SUBSIDIARY_PICKER_ITEMS } from "@/lib/config/subsidiary-picker";
 import {
@@ -15,6 +16,7 @@ import {
 } from "@/components/dashboard/animation-variants";
 
 const subsidiaries = SUBSIDIARY_PICKER_ITEMS.map((item) => ({
+  id: item.id,
   title: item.title,
   description: item.description,
   href: item.href,
@@ -26,6 +28,7 @@ type Tab = "all" | "my";
 
 export function SubsidiariesContent() {
   const [activeTab, setActiveTab] = useState<Tab>("all");
+  const [lifestyleDialogOpen, setLifestyleDialogOpen] = useState(false);
   const {
     pinModalOpen,
     setPinModalOpen,
@@ -35,6 +38,17 @@ export function SubsidiariesContent() {
     requestSwitch,
     handlePinSuccess,
   } = useSubsidiarySwitcher();
+
+  // Lifestyle Solutions isn't a subsidiary product that requires PIN-gated
+  // switching/onboarding — it's a standalone feature available under every
+  // subsidiary, opened as a popup rather than switched into like a product.
+  function handleNavigate(sub: (typeof subsidiaries)[number]) {
+    if (sub.id === "lifestyle") {
+      setLifestyleDialogOpen(true);
+      return;
+    }
+    if (sub.href !== "#") requestSwitch(sub.href);
+  }
 
   return (
     <>
@@ -129,7 +143,7 @@ export function SubsidiariesContent() {
                   href={sub.href}
                   icon={sub.icon}
                   bgColor={sub.bgColor}
-                  onNavigate={sub.href !== "#" ? requestSwitch : undefined}
+                  onNavigate={sub.id === "lifestyle" || sub.href !== "#" ? () => handleNavigate(sub) : undefined}
                 />
               </motion.div>
             ))}
@@ -151,7 +165,7 @@ export function SubsidiariesContent() {
                   href={sub.href}
                   icon={sub.icon}
                   bgColor={sub.bgColor}
-                  onNavigate={sub.href !== "#" ? requestSwitch : undefined}
+                  onNavigate={sub.id === "lifestyle" || sub.href !== "#" ? () => handleNavigate(sub) : undefined}
                 />
               </motion.div>
             ))}
@@ -183,6 +197,8 @@ export function SubsidiariesContent() {
       subsidiaryHref={targetHref}
       destinationHref={targetHref}
     />
+
+    <LifestyleSolutionsDialog open={lifestyleDialogOpen} onOpenChange={setLifestyleDialogOpen} />
     </>
   );
 }

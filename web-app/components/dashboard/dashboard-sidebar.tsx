@@ -18,9 +18,10 @@ import {
 } from "@/components/ui/sidebar";
 import { useSubsidiary } from "@/components/providers/subsidiary-provider";
 import { useSubsidiarySwitcher } from "@/hooks/use-subsidiary-switcher";
-import { SUBSIDIARY_PICKER_ITEMS } from "@/lib/config/subsidiary-picker";
+import { SUBSIDIARY_PICKER_ITEMS, type SubsidiaryPickerItem } from "@/lib/config/subsidiary-picker";
 import { SecurityPinModal } from "./security-pin-modal";
 import { SubsidiaryInfoModal } from "./subsidiary-info-modal";
+import { LifestyleSolutionsDialog } from "./lifestyle/lifestyle-solutions-dialog";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -38,6 +39,7 @@ export function DashboardSidebar() {
   const pathname = usePathname();
   const { isMobile, setOpenMobile } = useSidebar();
   const [subsidiaryPickerOpen, setSubsidiaryPickerOpen] = useState(false);
+  const [lifestyleDialogOpen, setLifestyleDialogOpen] = useState(false);
   const {
     pinModalOpen,
     setPinModalOpen,
@@ -61,9 +63,17 @@ export function DashboardSidebar() {
     }
   };
 
-  const handlePickerNavigate = (href: string) => {
-    if (href === "#") return;
-    requestSwitch(href);
+  const handlePickerNavigate = (pickerItem: SubsidiaryPickerItem) => {
+    // Lifestyle Solutions isn't a subsidiary product that requires PIN-gated
+    // switching/onboarding — it's a standalone feature available under every
+    // subsidiary, opened as a popup rather than switched into like a product.
+    if (pickerItem.id === "lifestyle") {
+      setLifestyleDialogOpen(true);
+      if (isMobile) setOpenMobile(false);
+      return;
+    }
+    if (pickerItem.href === "#") return;
+    requestSwitch(pickerItem.href);
     if (isMobile) {
       setOpenMobile(false);
     }
@@ -171,7 +181,7 @@ export function DashboardSidebar() {
                             {SUBSIDIARY_PICKER_ITEMS.map((pickerItem) => {
                               const PickerIcon = pickerItem.icon;
                               const isCurrent = pickerItem.id === subsidiary.id;
-                              const isDisabled = pickerItem.href === "#";
+                              const isDisabled = pickerItem.href === "#" && pickerItem.id !== "lifestyle";
 
                               return (
                                 <SidebarMenuSubItem key={pickerItem.id}>
@@ -185,7 +195,7 @@ export function DashboardSidebar() {
                                     <button
                                       type="button"
                                       disabled={isDisabled}
-                                      onClick={() => handlePickerNavigate(pickerItem.href)}
+                                      onClick={() => handlePickerNavigate(pickerItem)}
                                       className="w-full"
                                     >
                                       <PickerIcon size={16} color={pickerItem.iconColor} />
@@ -223,6 +233,8 @@ export function DashboardSidebar() {
         subsidiaryHref={targetHref}
         destinationHref={targetHref}
       />
+
+      <LifestyleSolutionsDialog open={lifestyleDialogOpen} onOpenChange={setLifestyleDialogOpen} />
     </Sidebar>
   );
 }

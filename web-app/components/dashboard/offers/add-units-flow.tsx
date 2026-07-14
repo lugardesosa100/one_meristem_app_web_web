@@ -143,7 +143,7 @@ export function AddUnitsFlow({ offer, open, onOpenChange }: AddUnitsFlowProps) {
 
                 <Button
                   onClick={() => setStep("success")}
-                  className="h-12 w-full rounded-lg bg-meristem-grey-700 text-sm font-medium text-white hover:bg-meristem-grey-800 dark:bg-dark-500 dark:hover:bg-dark-400"
+                  className="h-12 w-full rounded-lg bg-dark-750 text-sm font-medium text-white hover:bg-meristem-grey-800 dark:bg-dark-500 dark:hover:bg-dark-400"
                 >
                   Confirm &amp; Apply
                 </Button>
