@@ -10,7 +10,7 @@ export function CreatePinPageContent() {
   return (
     <div className="relative flex min-h-screen flex-col">
       <Image
-        src="/images/sky-background.jpg"
+        src="/images/flower-background.png"
         alt=""
         fill
         priority

@@ -189,7 +189,7 @@ function AddBankAccountForm({ hasExistingAccount }: { hasExistingAccount: boolea
   );
 }
 
-function WithdrawalBankTab() {
+export function WithdrawalBankTab() {
   const { data: accountsResponse, isLoading } = useWithdrawalAccounts();
   const { mutate: deleteBankAccount, isPending: isDeleting } = useDeleteBankAccount();
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
@@ -268,7 +268,7 @@ interface LinkedCardsTabProps {
   onAddCard: () => void;
 }
 
-function LinkedCardsTab({ linkedCards, onRemoveCard, onAddCard }: LinkedCardsTabProps) {
+export function LinkedCardsTab({ linkedCards, onRemoveCard, onAddCard }: LinkedCardsTabProps) {
   return (
     <div className="space-y-4">
       {linkedCards.map((card) => (

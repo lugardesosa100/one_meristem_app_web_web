@@ -123,7 +123,8 @@ export function CollapsibleCard({ title, options, onOptionClick }: CollapsibleCa
                       }
                     : undefined
                 }
-                className="flex flex-1 items-center justify-center gap-2 rounded-lg border-neutral-800/30 bg-neutral-800/30 px-6 py-3 text-sm font-light text-white backdrop-blur-[4px] transition-colors hover:bg-neutral-800/40"
+                // bg-neutral-800/30
+                className="flex flex-1 items-center justify-center gap-2 rounded-lg border-neutral-800/30 px-6 py-3 text-sm font-light text-white backdrop-blur-[4px] transition-colors hover:bg-neutral-800/40 bg-dark-750"
               >
                 <span className="flex size-8 border rounded-full p-1 border-neutral-800 items-center justify-center">
                   {option.icon}
@@ -241,7 +242,8 @@ export function ExistingCustomerCard({ title, subtitle, options, onOptionClick }
                       }
                     : undefined
                 }
-                className="flex flex-1 items-center justify-center gap-2 rounded-lg border-neutral-800/30 bg-neutral-800/30 px-6 py-3 text-sm font-light text-white backdrop-blur-[4px] transition-colors hover:bg-neutral-800/40"
+                // bg-neutral-800/30
+                className="flex flex-1 items-center justify-center gap-2 rounded-lg border-neutral-800/30  px-6 py-3 text-sm font-light text-white backdrop-blur-[4px] transition-colors hover:bg-neutral-800/40 bg-dark-750"
               >
                 {option.label}
               </Link>
