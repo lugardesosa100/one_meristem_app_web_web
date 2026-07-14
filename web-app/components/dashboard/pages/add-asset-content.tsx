@@ -33,6 +33,7 @@ import {
 import { getSchemaForCategory } from "@/components/dashboard/trustees/asset-form-schemas";
 import { CurrencyInput } from "@/components/dashboard/trustees/currency-input";
 import { contentFadeIn, staggerChildren } from "@/components/dashboard/animation-variants";
+import { usePfaList } from "@/hooks/use-will";
 
 interface AddAssetContentProps {
   category: AssetCategory;
@@ -47,6 +48,9 @@ export function AddAssetContent({ category }: AddAssetContentProps) {
 
   const categoryLabel = assetCategories.find((c) => c.id === category)?.label ?? "Asset";
   const schema = getSchemaForCategory(category, alternateAssetType);
+
+  const { data: pfaListResponse } = usePfaList();
+  const pfaOptions = pfaListResponse?.data.map((pfa) => pfa.name);
 
   type FormData = Record<string, unknown>;
 
@@ -65,10 +69,16 @@ export function AddAssetContent({ category }: AddAssetContentProps) {
   const updateFormFields = useCallback(() => {
     if (category === "alternate_assets" && alternateAssetType) {
       setFormFields(getAlternateAssetFields(alternateAssetType));
+    } else if (category === "pension" && pfaOptions) {
+      setFormFields(
+        getFormFieldsForCategory(category).map((field) =>
+          field.name === "pfa" ? { ...field, options: pfaOptions } : field
+        )
+      );
     } else {
       setFormFields(getFormFieldsForCategory(category));
     }
-  }, [category, alternateAssetType]);
+  }, [category, alternateAssetType, pfaOptions]);
 
   useEffect(() => {
     updateFormFields();

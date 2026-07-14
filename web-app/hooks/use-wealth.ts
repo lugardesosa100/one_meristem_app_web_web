@@ -476,6 +476,20 @@ export const useFundTransactions = (
   });
 };
 
+interface FundStatementVariables {
+  fundAccountId: string;
+  startDate: string;
+  endDate: string;
+  customerId?: string | null;
+}
+
+export const useFundStatement = () => {
+  return useMutation<Blob, ApiError, FundStatementVariables>({
+    mutationFn: ({ fundAccountId, startDate, endDate, customerId }) =>
+      wealthApi.getFundStatement(fundAccountId, startDate, endDate, customerId ? { customerId } : undefined),
+  });
+};
+
 /* ── Discounted Instruments (MTLIP / Direct Bid) ── */
 
 export const DISCOUNTED_PRODUCTS_KEY = ["wealth", "discounted-products"] as const;

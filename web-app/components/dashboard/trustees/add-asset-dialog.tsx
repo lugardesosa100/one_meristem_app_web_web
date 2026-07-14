@@ -39,6 +39,7 @@ import {
 } from "./asset-form-data";
 import { getSchemaForCategory } from "./asset-form-schemas";
 import { CurrencyInput } from "./currency-input";
+import { usePfaList } from "@/hooks/use-will";
 
 interface AddAssetDialogProps {
   open: boolean;
@@ -54,6 +55,9 @@ export function AddAssetDialog({ open, onOpenChange }: AddAssetDialogProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const schema = getSchemaForCategory(selectedCategory, alternateAssetType);
+
+  const { data: pfaListResponse } = usePfaList();
+  const pfaOptions = pfaListResponse?.data.map((pfa) => pfa.name);
 
   type FormData = Record<string, unknown>;
 
@@ -72,10 +76,16 @@ export function AddAssetDialog({ open, onOpenChange }: AddAssetDialogProps) {
   const updateFormFields = useCallback(() => {
     if (selectedCategory === "alternate_assets" && alternateAssetType) {
       setFormFields(getAlternateAssetFields(alternateAssetType));
+    } else if (selectedCategory === "pension" && pfaOptions) {
+      setFormFields(
+        getFormFieldsForCategory(selectedCategory).map((field) =>
+          field.name === "pfa" ? { ...field, options: pfaOptions } : field
+        )
+      );
     } else {
       setFormFields(getFormFieldsForCategory(selectedCategory));
     }
-  }, [selectedCategory, alternateAssetType]);
+  }, [selectedCategory, alternateAssetType, pfaOptions]);
 
   useEffect(() => {
     updateFormFields();

@@ -118,7 +118,7 @@ export function MWMLHomeContent() {
   // };
 
   const handleFundHistory = () => {
-    console.log("Fund history clicked");
+    setBreakdownDialogOpen(true);
   };
 
   const handleViewAllInvestments = () => {
@@ -223,7 +223,7 @@ export function MWMLHomeContent() {
           />
           <WealthActionButton
             icon={<History className="h-5 w-5" />}
-            label="Fund History"
+            label="Breakdown"
             onClick={handleFundHistory}
             variant="secondary"
             color="#15803D"
@@ -267,7 +267,7 @@ export function MWMLHomeContent() {
         />
         <WealthActionButton
           icon={<History className="h-5 w-5" />}
-          label="Fund History"
+          label="Breakdown"
           onClick={handleFundHistory}
           variant="secondary"
           color="#15803D"
