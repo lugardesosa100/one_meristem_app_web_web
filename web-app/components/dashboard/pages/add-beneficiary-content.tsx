@@ -1,12 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { format } from "date-fns";
-import { CalendarIcon } from "lucide-react";
-import { toast } from "sonner";
 import { motion } from "motion/react";
 import * as z from "zod";
 
@@ -20,79 +16,62 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { PhoneNumberInput } from "@/components/ui/phone-number-input";
 import { PageBackHeader } from "@/components/dashboard/offers/page-back-header";
 import { cn } from "@/lib/utils";
 import { contentFadeIn, staggerChildren } from "@/components/dashboard/animation-variants";
+import { useAddBeneficiary } from "@/hooks/use-will";
 
-const RELATIONSHIP_OPTIONS = ["Spouse", "Child", "Parent", "Sibling", "Guardian", "Other"];
-const GENDER_OPTIONS = ["Male", "Female"];
-const MARITAL_STATUS_OPTIONS = ["Single", "Married", "Divorced", "Widowed"];
-const BANK_OPTIONS = [
-  "Access Bank",
-  "First Bank",
-  "GTBank",
-  "Sterling Bank",
-  "UBA",
-  "Zenith Bank",
-  "Others",
-];
+const RELATIONSHIP_OPTIONS = ["Spouse", "Child", "Parent", "Sibling", "Guardian", "Friend", "Other"];
 
 const beneficiarySchema = z.object({
-  firstName: z.string().min(1, "First name is required"),
-  lastName: z.string().min(1, "Last name is required"),
+  fullName: z.string().min(1, "Full name is required"),
   relationship: z.string().min(1, "Please select a relationship"),
-  gender: z.string().min(1, "Please select a gender"),
   email: z.string().email("Enter a valid email address"),
-  phoneNumber: z.string().min(1, "Phone number is required"),
-  dateOfBirth: z.string().min(1, "Date of birth is required"),
-  homeAddress: z.string().min(1, "Home address is required"),
-  maritalStatus: z.string().min(1, "Please select a marital status"),
-  bank: z.string().optional(),
-  accountNumber: z.string().min(1, "Account number is required"),
+  phone: z.string().min(1, "Phone number is required"),
+  address: z.string().min(1, "Address is required"),
+  valuesPercentage: z.string().optional(),
+  gift: z.string().optional(),
 });
 
 type BeneficiaryFormData = z.infer<typeof beneficiarySchema>;
 
 export function AddBeneficiaryContent() {
   const router = useRouter();
-  const [dobOpen, setDobOpen] = useState(false);
+  const { mutate: addBeneficiary, isPending: isSubmitting } = useAddBeneficiary();
 
   const {
     control,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<BeneficiaryFormData>({
     resolver: zodResolver(beneficiarySchema),
     defaultValues: {
-      firstName: "",
-      lastName: "",
+      fullName: "",
       relationship: "",
-      gender: "",
       email: "",
-      phoneNumber: "",
-      dateOfBirth: "",
-      homeAddress: "",
-      maritalStatus: "",
-      bank: "",
-      accountNumber: "",
+      phone: "",
+      address: "",
+      valuesPercentage: "",
+      gift: "",
     },
   });
 
-  const onSubmit = async (data: BeneficiaryFormData) => {
-    try {
-      console.log("Beneficiary submitted:", data);
-      toast.success("Beneficiary added successfully!", {
-        description: `${data.firstName} ${data.lastName} has been added as a beneficiary.`,
-      });
-      router.push("/trustees/beneficiaries");
-    } catch {
-      toast.error("Failed to add beneficiary", {
-        description: "Please try again later.",
-      });
-    }
+  const onSubmit = (data: BeneficiaryFormData) => {
+    addBeneficiary(
+      {
+        fullName: data.fullName,
+        relationship: data.relationship,
+        email: data.email,
+        phone: data.phone,
+        address: data.address,
+        valuesPercentage: data.valuesPercentage ?? "",
+        gift: data.gift ?? "",
+      },
+      {
+        onSuccess: () => router.push("/trustees/beneficiaries"),
+      }
+    );
   };
 
   return (
@@ -110,71 +89,36 @@ export function AddBeneficiaryContent() {
       </motion.div>
 
       <motion.form variants={contentFadeIn} onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        <div className="grid gap-5 sm:grid-cols-2">
-          <FormField label="First Name" required error={errors.firstName?.message}>
-            <Controller
-              name="firstName"
-              control={control}
-              render={({ field }) => (
-                <Input {...field} placeholder="Enter firstname" className={fieldClassName(!!errors.firstName)} />
-              )}
-            />
-          </FormField>
+        <FormField label="Full Name" required error={errors.fullName?.message}>
+          <Controller
+            name="fullName"
+            control={control}
+            render={({ field }) => (
+              <Input {...field} placeholder="Enter Full Name" className={fieldClassName(!!errors.fullName)} />
+            )}
+          />
+        </FormField>
 
-          <FormField label="Last Name" required error={errors.lastName?.message}>
-            <Controller
-              name="lastName"
-              control={control}
-              render={({ field }) => (
-                <Input {...field} placeholder="Enter lastname" className={fieldClassName(!!errors.lastName)} />
-              )}
-            />
-          </FormField>
-        </div>
-
-        <div className="grid gap-5 sm:grid-cols-2">
-          <FormField label="Relationship" required error={errors.relationship?.message}>
-            <Controller
-              name="relationship"
-              control={control}
-              render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger className={fieldClassName(!!errors.relationship)}>
-                    <SelectValue placeholder="Select Your Relationship" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {RELATIONSHIP_OPTIONS.map((option) => (
-                      <SelectItem key={option} value={option}>
-                        {option}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </FormField>
-
-          <FormField label="Gender" required error={errors.gender?.message}>
-            <Controller
-              name="gender"
-              control={control}
-              render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger className={fieldClassName(!!errors.gender)}>
-                    <SelectValue placeholder="Select Your Option" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {GENDER_OPTIONS.map((option) => (
-                      <SelectItem key={option} value={option}>
-                        {option}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </FormField>
-        </div>
+        <FormField label="Relationship" required error={errors.relationship?.message}>
+          <Controller
+            name="relationship"
+            control={control}
+            render={({ field }) => (
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger className={fieldClassName(!!errors.relationship)}>
+                  <SelectValue placeholder="Select Your Relationship" />
+                </SelectTrigger>
+                <SelectContent>
+                  {RELATIONSHIP_OPTIONS.map((option) => (
+                    <SelectItem key={option} value={option}>
+                      {option}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
+        </FormField>
 
         <FormField label="Email Address" required error={errors.email?.message}>
           <Controller
@@ -186,110 +130,42 @@ export function AddBeneficiaryContent() {
           />
         </FormField>
 
-        <FormField label="Phone Number" required error={errors.phoneNumber?.message}>
+        <FormField label="Phone Number" required error={errors.phone?.message}>
           <Controller
-            name="phoneNumber"
+            name="phone"
             control={control}
             render={({ field }) => (
-              <PhoneNumberInput value={field.value} onChange={field.onChange} aria-invalid={!!errors.phoneNumber} />
+              <PhoneNumberInput value={field.value} onChange={field.onChange} aria-invalid={!!errors.phone} />
             )}
           />
         </FormField>
 
-        <FormField label="Date of Birth" required error={errors.dateOfBirth?.message}>
+        <FormField label="Address" required error={errors.address?.message}>
           <Controller
-            name="dateOfBirth"
+            name="address"
             control={control}
             render={({ field }) => (
-              <Popover open={dobOpen} onOpenChange={setDobOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className={cn(
-                      "h-12 w-full justify-between rounded-lg border-meristem-grey-150 bg-white text-left font-normal dark:border-dark-500 dark:bg-dark-700",
-                      !field.value && "text-muted-foreground",
-                      errors.dateOfBirth && "border-destructive"
-                    )}
-                  >
-                    {field.value ? format(new Date(field.value), "dd/MM/yyyy") : <span>DD/MM/YYYY</span>}
-                    <CalendarIcon className="size-4" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar
-                    mode="single"
-                    selected={field.value ? new Date(field.value) : undefined}
-                    onSelect={(date) => {
-                      field.onChange(date?.toISOString());
-                      setDobOpen(false);
-                    }}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
+              <Input {...field} placeholder="Enter Home Address" className={fieldClassName(!!errors.address)} />
             )}
           />
         </FormField>
 
-        <FormField label="Home Address" required error={errors.homeAddress?.message}>
+        <FormField label="Value / Percentage (Optional)" error={errors.valuesPercentage?.message}>
           <Controller
-            name="homeAddress"
+            name="valuesPercentage"
             control={control}
             render={({ field }) => (
-              <Input {...field} placeholder="Enter Home Address" className={fieldClassName(!!errors.homeAddress)} />
+              <Input {...field} placeholder="e.g. 25%" className={fieldClassName(!!errors.valuesPercentage)} />
             )}
           />
         </FormField>
 
-        <FormField label="Marital Status" required error={errors.maritalStatus?.message}>
+        <FormField label="Specific Gift (Optional)" error={errors.gift?.message}>
           <Controller
-            name="maritalStatus"
+            name="gift"
             control={control}
             render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger className={fieldClassName(!!errors.maritalStatus)}>
-                  <SelectValue placeholder="Select Marital Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  {MARITAL_STATUS_OPTIONS.map((option) => (
-                    <SelectItem key={option} value={option}>
-                      {option}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          />
-        </FormField>
-
-        <FormField label="Bank" error={errors.bank?.message}>
-          <Controller
-            name="bank"
-            control={control}
-            render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger className={fieldClassName(!!errors.bank)}>
-                  <SelectValue placeholder="Select Bank" />
-                </SelectTrigger>
-                <SelectContent>
-                  {BANK_OPTIONS.map((option) => (
-                    <SelectItem key={option} value={option}>
-                      {option}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          />
-        </FormField>
-
-        <FormField label="Account Number" required error={errors.accountNumber?.message}>
-          <Controller
-            name="accountNumber"
-            control={control}
-            render={({ field }) => (
-              <Input {...field} placeholder="Enter Account Number" className={fieldClassName(!!errors.accountNumber)} />
+              <Input {...field} placeholder="e.g. Family car" className={fieldClassName(!!errors.gift)} />
             )}
           />
         </FormField>
