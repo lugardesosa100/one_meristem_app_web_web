@@ -23,7 +23,7 @@ export function OnboardingVideoBackground() {
   return (
     <>
       <Image
-        src="/images/sky-background.jpg"
+        src="/images/flower-background.png"
         alt=""
         fill
         priority
@@ -39,7 +39,7 @@ export function OnboardingVideoBackground() {
         loop
         playsInline
         preload="metadata"
-        poster="/images/sky-background.jpg"
+        poster="/images/flower-background.png"
         onLoadedData={() => setIsReady(true)}
         onError={() => {
           setHasError(true);
