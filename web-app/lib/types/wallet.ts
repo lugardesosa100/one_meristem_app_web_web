@@ -53,6 +53,7 @@ export interface WalletTransactionsResponse {
 export interface Bank {
   bankCode: string;
   bankName: string;
+  coreBankCode: string;
 }
 
 export interface BanksResponse {
@@ -111,6 +112,7 @@ export interface WithdrawalAccountsResponse {
 }
 
 export interface AddAccountNumberRequest {
+  coreBankCode: string;
   bankCode: string;
   accountNumber: string;
   isDefault: boolean;

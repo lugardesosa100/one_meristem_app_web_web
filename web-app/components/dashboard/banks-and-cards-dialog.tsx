@@ -1,15 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Landmark, Plus } from "lucide-react";
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { AlertTriangle, Landmark, Pencil, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,13 +15,7 @@ import { Input } from "@/components/ui/input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Spinner } from "@/components/ui/spinner";
 import { AddNewCardDialog } from "@/components/dashboard/add-new-card-dialog";
-import {
-  useAddBankAccount,
-  useBanks,
-  useDeleteBankAccount,
-  useResolveAccount,
-  useWithdrawalAccounts,
-} from "@/hooks/use-wallet";
+import { useAddBankAccount, useBanks, useResolveAccount, useWithdrawalAccounts } from "@/hooks/use-wallet";
 import { resolveAccountDisplayName } from "@/lib/types/wallet";
 
 const TABS = ["Withdrawal Bank", "Linked Cards"] as const;
@@ -40,14 +26,20 @@ export interface LinkedCard {
   holderName: string;
 }
 
+interface LinkedBankAccount {
+  bankName: string;
+  bankCode: string;
+  accountNumber: string;
+  isDefault: boolean;
+}
+
 interface BankAccountRowProps {
   bankName: string;
   accountNumber: string;
-  onDelete: () => void;
-  isDeleting: boolean;
+  onEdit: () => void;
 }
 
-function BankAccountRow({ bankName, accountNumber, onDelete, isDeleting }: BankAccountRowProps) {
+function BankAccountRow({ bankName, accountNumber, onEdit }: BankAccountRowProps) {
   return (
     <div className="flex items-center justify-between rounded-xl border border-meristem-grey-150 p-4 dark:border-dark-300">
       <div className="flex items-center gap-3">
@@ -65,31 +57,47 @@ function BankAccountRow({ bankName, accountNumber, onDelete, isDeleting }: BankA
       </div>
       <button
         type="button"
-        onClick={onDelete}
-        disabled={isDeleting}
-        className="text-sm font-medium text-error hover:underline disabled:opacity-50"
+        onClick={onEdit}
+        className="flex items-center gap-1 text-sm font-medium text-mtl-blue hover:underline"
       >
-        {isDeleting ? "Deleting..." : "Delete"}
+        <Pencil className="size-3.5" />
+        Edit
       </button>
     </div>
   );
 }
 
-function AddBankAccountForm({ hasExistingAccount }: { hasExistingAccount: boolean }) {
+interface BankAccountFormProps {
+  initialBankCode?: string;
+  initialAccountNumber?: string;
+  isDefault: boolean;
+  submitLabel: string;
+  submittingLabel: string;
+  onSuccess: () => void;
+}
+
+function BankAccountForm({
+  initialBankCode = "",
+  initialAccountNumber = "",
+  isDefault,
+  submitLabel,
+  submittingLabel,
+  onSuccess,
+}: BankAccountFormProps) {
   const { data: banksResponse, isLoading: isLoadingBanks } = useBanks();
   const { mutate: resolveAccount, isPending: isResolving, data: resolvedData, reset: resetResolve } =
     useResolveAccount();
   const { mutate: addBankAccount, isPending: isAdding } = useAddBankAccount();
 
-  const [bankCode, setBankCode] = useState("");
-  const [accountNumber, setAccountNumber] = useState("");
+  const [bankCode, setBankCode] = useState(initialBankCode);
+  const [accountNumber, setAccountNumber] = useState(initialAccountNumber);
 
   const banks = useMemo(() => banksResponse?.data ?? [], [banksResponse]);
   const bankOptions = useMemo(
     () => banks.map((bank) => ({ id: bank.bankCode, name: bank.bankName })),
     [banks]
   );
-  const selectedBankName = banks.find((b) => b.bankCode === bankCode)?.bankName ?? "";
+  const selectedBank = banks.find((b) => b.bankCode === bankCode);
 
   const resolvedName = resolvedData?.data ? resolveAccountDisplayName(resolvedData.data) : null;
 
@@ -106,15 +114,16 @@ function AddBankAccountForm({ hasExistingAccount }: { hasExistingAccount: boolea
     setAccountNumber(value);
   };
 
-  const handleAdd = () => {
-    if (!bankCode || accountNumber.length !== 10 || !resolvedName) return;
+  const handleSubmit = () => {
+    if (!bankCode || accountNumber.length !== 10 || !resolvedName || !selectedBank) return;
 
     addBankAccount(
-      { bankCode, accountNumber, isDefault: !hasExistingAccount },
+      { bankCode, accountNumber, isDefault, coreBankCode: selectedBank.coreBankCode },
       {
         onSuccess: () => {
           setBankCode("");
           setAccountNumber("");
+          onSuccess();
         },
       }
     );
@@ -123,11 +132,8 @@ function AddBankAccountForm({ hasExistingAccount }: { hasExistingAccount: boolea
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
-        <p className="text-sm font-light text-meristem-grey-500 dark:text-meristem-grey-300">
-          Add Another Bank
-        </p>
         <SearchableSelect
-          value={selectedBankName}
+          value={selectedBank?.bankName ?? ""}
           onValueChange={(name) => {
             const bank = banks.find((b) => b.bankName === name);
             setBankCode(bank?.bankCode ?? "");
@@ -172,37 +178,96 @@ function AddBankAccountForm({ hasExistingAccount }: { hasExistingAccount: boolea
 
       <Button
         type="button"
-        onClick={handleAdd}
+        onClick={handleSubmit}
         disabled={!resolvedName || isAdding}
         className="w-full rounded-xl bg-dark-750 py-6 text-sm font-medium text-white hover:bg-meristem-grey-900 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-msbl-green-850 dark:hover:bg-msbl-green-700"
       >
         {isAdding ? (
           <>
             <Spinner className="size-4" />
-            Adding...
+            {submittingLabel}
           </>
         ) : (
-          "Add Bank"
+          submitLabel
         )}
       </Button>
     </div>
   );
 }
 
+function AddBankAccountForm({ hasExistingAccount }: { hasExistingAccount: boolean }) {
+  return (
+    <div className="space-y-1.5">
+      <p className="text-sm font-light text-meristem-grey-500 dark:text-meristem-grey-300">
+        Add Another Bank
+      </p>
+      <BankAccountForm
+        isDefault={!hasExistingAccount}
+        submitLabel="Add Bank"
+        submittingLabel="Adding..."
+        onSuccess={() => {}}
+      />
+    </div>
+  );
+}
+
+interface EditBankAccountDialogProps {
+  account: LinkedBankAccount | null;
+  onOpenChange: (open: boolean) => void;
+}
+
+function EditBankAccountDialog({ account, onOpenChange }: EditBankAccountDialogProps) {
+  return (
+    <Dialog open={!!account} onOpenChange={onOpenChange}>
+      <DialogContent className="gap-5 rounded-2xl border-none p-6 shadow-xl sm:max-w-[460px]">
+        <DialogHeader className="text-left">
+          <DialogTitle className="text-lg font-medium text-meristem-grey-650 dark:text-white">
+            Edit Withdrawal Bank
+          </DialogTitle>
+          <DialogDescription className="sr-only">
+            Update the bank and account number for this withdrawal destination
+          </DialogDescription>
+        </DialogHeader>
+
+        {account && (
+          <BankAccountForm
+            key={`${account.bankCode}-${account.accountNumber}`}
+            initialBankCode={account.bankCode}
+            initialAccountNumber={account.accountNumber}
+            isDefault={account.isDefault}
+            submitLabel="Save Changes"
+            submittingLabel="Saving..."
+            onSuccess={() => onOpenChange(false)}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function WithdrawalBankTab() {
   const { data: accountsResponse, isLoading } = useWithdrawalAccounts();
-  const { mutate: deleteBankAccount, isPending: isDeleting } = useDeleteBankAccount();
-  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const [editingAccount, setEditingAccount] = useState<LinkedBankAccount | null>(null);
 
   const accounts = accountsResponse?.data;
-  const linkedAccounts = useMemo(() => {
+  const linkedAccounts = useMemo<LinkedBankAccount[]>(() => {
     if (!accounts) return [];
-    const list: { bankName: string; accountNumber: string }[] = [];
+    const list: LinkedBankAccount[] = [];
     if (accounts.bankAccountNo) {
-      list.push({ bankName: accounts.bankName ?? "Bank", accountNumber: accounts.bankAccountNo });
+      list.push({
+        bankName: accounts.bankName ?? "Bank",
+        bankCode: accounts.bankCode ?? "",
+        accountNumber: accounts.bankAccountNo,
+        isDefault: true,
+      });
     }
     if (accounts.altBankAccountNo) {
-      list.push({ bankName: accounts.altBankName ?? "Bank", accountNumber: accounts.altBankAccountNo });
+      list.push({
+        bankName: accounts.altBankName ?? "Bank",
+        bankCode: accounts.altBankCode ?? "",
+        accountNumber: accounts.altBankAccountNo,
+        isDefault: false,
+      });
     }
     return list;
   }, [accounts]);
@@ -224,40 +289,16 @@ export function WithdrawalBankTab() {
           key={account.accountNumber}
           bankName={account.bankName}
           accountNumber={account.accountNumber}
-          onDelete={() => setPendingDelete(account.accountNumber)}
-          isDeleting={isDeleting && pendingDelete === account.accountNumber}
+          onEdit={() => setEditingAccount(account)}
         />
       ))}
 
       {!hasReachedLimit && <AddBankAccountForm hasExistingAccount={linkedAccounts.length > 0} />}
 
-      <AlertDialog open={!!pendingDelete} onOpenChange={(open) => !open && setPendingDelete(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove bank account?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This bank account will no longer be available as a withdrawal destination.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <Button variant="outline" onClick={() => setPendingDelete(null)}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={isDeleting}
-              onClick={() => {
-                if (!pendingDelete) return;
-                deleteBankAccount(pendingDelete, {
-                  onSuccess: () => setPendingDelete(null),
-                });
-              }}
-            >
-              {isDeleting ? "Removing..." : "Remove"}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <EditBankAccountDialog
+        account={editingAccount}
+        onOpenChange={(open) => !open && setEditingAccount(null)}
+      />
     </div>
   );
 }

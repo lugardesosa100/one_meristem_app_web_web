@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -50,7 +50,10 @@ export function AddAssetContent({ category }: AddAssetContentProps) {
   const schema = getSchemaForCategory(category, alternateAssetType);
 
   const { data: pfaListResponse } = usePfaList();
-  const pfaOptions = pfaListResponse?.data.map((pfa) => pfa.name);
+  const pfaOptions = useMemo(
+    () => pfaListResponse?.data.map((pfa) => pfa.name),
+    [pfaListResponse]
+  );
 
   type FormData = Record<string, unknown>;
 

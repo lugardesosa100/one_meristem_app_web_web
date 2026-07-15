@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
@@ -57,7 +57,10 @@ export function AddAssetDialog({ open, onOpenChange }: AddAssetDialogProps) {
   const schema = getSchemaForCategory(selectedCategory, alternateAssetType);
 
   const { data: pfaListResponse } = usePfaList();
-  const pfaOptions = pfaListResponse?.data.map((pfa) => pfa.name);
+  const pfaOptions = useMemo(
+    () => pfaListResponse?.data.map((pfa) => pfa.name),
+    [pfaListResponse]
+  );
 
   type FormData = Record<string, unknown>;
 
