@@ -30,7 +30,7 @@ export function OnboardingVideoBackground() {
         className="absolute inset-0 z-0 object-cover"
       />
 
-      <video
+      {/* <video
         className={`absolute inset-0 z-0 h-full w-full object-cover transition-opacity duration-500 ${
           isReady && !hasError ? "opacity-100" : "opacity-0"
         }`}
@@ -48,7 +48,7 @@ export function OnboardingVideoBackground() {
         aria-hidden="true"
       >
         <source src="/videos/landing-page-video-new.mp4" type="video/mp4" />
-      </video>
+      </video> */}
     </>
   );
 }
