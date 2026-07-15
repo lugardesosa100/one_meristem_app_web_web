@@ -31,7 +31,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { useSubsidiary } from "@/components/providers/subsidiary-provider";
 import { useUser } from "@/hooks/use-user";
-import { usePortfolioPositionByModule } from "@/hooks/use-wealth";
+import { usePortfolioPositionByModule, useMyInvestments, useFundStatement } from "@/hooks/use-wealth";
 import { formatNumber } from "@/lib/utils";
 
 type BreakdownStep = "breakdown" | "statement";
@@ -95,10 +95,24 @@ export function PortfolioBreakdownDialog({
   const { subsidiary } = useSubsidiary();
   const { user } = useUser();
   const [step, setStep] = useState<BreakdownStep>("breakdown");
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { data: response, isLoading } = usePortfolioPositionByModule(open);
   const groups = useMemo(() => response?.data?.groups ?? [], [response]);
+
+  const { data: investmentsResponse } = useMyInvestments();
+  const fundOptions = useMemo(
+    () =>
+      (investmentsResponse?.data ?? [])
+        .filter((item) => !!item.placementId)
+        .map((item) => ({
+          placementId: item.placementId,
+          label: item.name ?? item.productDescription ?? "Fund",
+        })),
+    [investmentsResponse]
+  );
+
+  const fundStatementMutation = useFundStatement();
+  const isSubmitting = fundStatementMutation.isPending;
 
   const maskedEmail = user?.email ? maskEmail(user.email) : "";
 
@@ -148,17 +162,36 @@ export function PortfolioBreakdownDialog({
   };
 
   const onSubmitStatement = async (data: StatementFormData) => {
-    setIsSubmitting(true);
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-    setIsSubmitting(false);
-    handleDialogOpenChange(false);
+    const fundLabel = fundOptions.find((option) => option.placementId === data.fund)?.label ?? "your fund";
 
-    toast.success("Statement Requested", {
-      description: `Your portfolio statement for ${data.fund} from ${format(
-        data.startDate,
-        "MMM d, yyyy"
-      )} to ${format(data.endDate, "MMM d, yyyy")} will be sent to ${user?.email ?? "your email"}.`,
-    });
+    try {
+      const blob = await fundStatementMutation.mutateAsync({
+        fundAccountId: data.fund,
+        startDate: data.startDate.toISOString().split("T")[0],
+        endDate: data.endDate.toISOString().split("T")[0],
+      });
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${fundLabel}-statement.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+
+      handleDialogOpenChange(false);
+      toast.success("Statement Downloaded", {
+        description: `Your portfolio statement for ${fundLabel} from ${format(
+          data.startDate,
+          "MMM d, yyyy"
+        )} to ${format(data.endDate, "MMM d, yyyy")} has been downloaded.`,
+      });
+    } catch {
+      toast.error("Failed to download statement", {
+        description: "Please try again later.",
+      });
+    }
   };
 
   return (
@@ -302,13 +335,13 @@ export function PortfolioBreakdownDialog({
                           <SelectValue placeholder="Select Fund" />
                         </SelectTrigger>
                         <SelectContent className="rounded-xl border-meristem-grey-150 p-1 dark:border-dark-300 dark:bg-dark-500">
-                          {groups.map((group) => (
+                          {fundOptions.map((option) => (
                             <SelectItem
-                              key={group.productId}
-                              value={group.productName}
+                              key={option.placementId}
+                              value={option.placementId}
                               className="rounded-lg px-3 py-2.5 focus:bg-(--subsidiary-accent) dark:focus:bg-dark-400"
                             >
-                              {group.productName}
+                              {option.label}
                             </SelectItem>
                           ))}
                         </SelectContent>

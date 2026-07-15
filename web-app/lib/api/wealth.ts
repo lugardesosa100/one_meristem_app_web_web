@@ -388,6 +388,24 @@ export const wealthApi = {
     return response.data;
   },
 
+  async getFundStatement(
+    fundAccountId: string,
+    startDate: string,
+    endDate: string,
+    options?: CustomerHeaderOptions,
+  ): Promise<Blob> {
+    const response = await axiosInstance.get<Blob>(
+      `investments/fund-statement/${encodeURIComponent(fundAccountId)}`,
+      {
+        baseURL: WEALTH_BASE_URL,
+        params: { startDate, endDate },
+        headers: resolveCustomerHeaders(options),
+        responseType: "blob",
+      },
+    );
+    return response.data;
+  },
+
   async getMyInvestments(options?: CustomerHeaderOptions): Promise<MyInvestmentsResponse> {
     const response = await axiosInstance.get<MyInvestmentsResponse>(
       "investments",
