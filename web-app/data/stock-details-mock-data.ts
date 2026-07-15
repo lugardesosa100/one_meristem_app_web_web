@@ -46,6 +46,33 @@ export interface StockChartDataPoint {
 
 export type StockTimePeriod = "1D" | "1W" | "1M" | "6M" | "1Y" | "5Y" | "All";
 
+export interface CompanyFinancials {
+  revenue: number;
+  netIncome: number;
+  epsTTM: number;
+  peTrailing: number;
+  forwardPE: number;
+  bookValuePerShare: number;
+}
+
+export interface DividendRecord {
+  year: string;
+  amountPerShare: number;
+  paymentDate: string;
+}
+
+export interface NewsItem {
+  title: string;
+  source: string;
+  date: string;
+}
+
+export interface PerformanceMetrics {
+  week52Low: number;
+  week52High: number;
+  marketCap: number;
+}
+
 export interface StockDetailData {
   symbol: string;
   about: string;
@@ -55,6 +82,10 @@ export interface StockDetailData {
   minShares: number;
   processingFee: number;
   financials: StockFinancials;
+  companyFinancials: CompanyFinancials;
+  dividendHistory: DividendRecord[];
+  news: NewsItem[];
+  performanceMetrics: PerformanceMetrics;
 }
 
 const seededRandom = (seed: number): number => {
@@ -295,6 +326,76 @@ const generateFinancials = (basePrice: number): StockFinancials => ({
   offers: generateFinancialSection(basePrice, 2000),
 });
 
+const generateCompanyFinancials = (basePrice: number): CompanyFinancials => {
+  let seed = Math.round(basePrice * 7919);
+  const nextRand = () => {
+    seed++;
+    return seededRandom(seed);
+  };
+  const revenue = (basePrice * (800 + nextRand() * 400)) / 1000;
+  const netIncome = revenue * (0.15 + nextRand() * 0.15);
+  const epsTTM = +(basePrice / (8 + nextRand() * 10)).toFixed(2);
+  const peTrailing = +(basePrice / epsTTM).toFixed(1);
+  const forwardPE = +(peTrailing * (0.85 + nextRand() * 0.2)).toFixed(1);
+  const bookValuePerShare = +(basePrice * (0.6 + nextRand() * 0.5)).toFixed(2);
+  return {
+    revenue: +revenue.toFixed(2),
+    netIncome: +netIncome.toFixed(2),
+    epsTTM,
+    peTrailing,
+    forwardPE,
+    bookValuePerShare,
+  };
+};
+
+const generateDividendHistory = (basePrice: number): DividendRecord[] => {
+  let seed = Math.round(basePrice * 3571);
+  const nextRand = () => {
+    seed++;
+    return seededRandom(seed);
+  };
+  const months = ["Mar", "Apr", "May", "Jun"];
+  return ["2025", "2024", "2023", "2022"].map((year) => ({
+    year,
+    amountPerShare: +(basePrice * (0.02 + nextRand() * 0.04)).toFixed(2),
+    paymentDate: `${months[Math.floor(nextRand() * months.length)]} ${year}`,
+  }));
+};
+
+const generateNews = (symbol: string, about: string): NewsItem[] => {
+  const companyName = about.split(".")[0];
+  return [
+    {
+      title: `${companyName} announces Q3 earnings results`,
+      source: "NGX Market News",
+      date: "2 days ago",
+    },
+    {
+      title: `${symbol} shares react to sector-wide trading activity`,
+      source: "Business Day",
+      date: "5 days ago",
+    },
+    {
+      title: `Analysts weigh in on ${companyName}'s growth outlook`,
+      source: "Nairametrics",
+      date: "1 week ago",
+    },
+  ];
+};
+
+const generatePerformanceMetrics = (basePrice: number): PerformanceMetrics => {
+  let seed = Math.round(basePrice * 5237);
+  const nextRand = () => {
+    seed++;
+    return seededRandom(seed);
+  };
+  const week52Low = +(basePrice * (0.6 + nextRand() * 0.15)).toFixed(2);
+  const week52High = +(basePrice * (1.1 + nextRand() * 0.35)).toFixed(2);
+  const sharesOutstanding = Math.floor(1_000_000_000 + nextRand() * 20_000_000_000);
+  const marketCap = +(basePrice * sharesOutstanding).toFixed(2);
+  return { week52Low, week52High, marketCap };
+};
+
 const generateStockData = (
   symbol: string,
   about: string,
@@ -309,6 +410,10 @@ const generateStockData = (
   minShares,
   processingFee: 150,
   financials: generateFinancials(basePrice),
+  companyFinancials: generateCompanyFinancials(basePrice),
+  dividendHistory: generateDividendHistory(basePrice),
+  news: generateNews(symbol, about),
+  performanceMetrics: generatePerformanceMetrics(basePrice),
 });
 
 const stanbicStats: StockStats = {
@@ -343,6 +448,13 @@ export const stockDetailsData: Record<string, StockDetailData> = {
       bids: { ...stanbicStats },
       offers: { ...stanbicStats },
     },
+    companyFinancials: generateCompanyFinancials(100.4),
+    dividendHistory: generateDividendHistory(100.4),
+    news: generateNews(
+      "STANBIC",
+      "Stanbic IBTC Holdings PLC is a Nigerian financial services group and a member of the Standard Bank Group."
+    ),
+    performanceMetrics: generatePerformanceMetrics(100.4),
   },
   SEPLAT: generateStockData(
     "SEPLAT",

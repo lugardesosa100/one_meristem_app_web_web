@@ -22,6 +22,7 @@ export const axiosInstance: AxiosInstance = axios.create({
   baseURL: BASE_URL,
   headers: {
     "Content-Type": "application/json",
+    "X-MERISTEM-PLATFORM": "WEB",
   },
 });
 
@@ -143,11 +144,18 @@ axiosInstance.interceptors.response.use(
           return Promise.reject(refreshError);
         }
       } else {
-        TokenManager.clearAllTokens();
-        useAuthStore.getState().logout();
+        // Only redirect when the user was actually authenticated.
+        // Requests made with just an onboarding token (e.g. account-unlock flow)
+        // have no refresh token — a 401 there should surface as a normal error,
+        // not silently send the user back to the sign-in page.
+        const wasAuthenticated = !!TokenManager.getRefreshToken();
+        if (wasAuthenticated) {
+          TokenManager.clearAllTokens();
+          useAuthStore.getState().logout();
 
-        if (typeof window !== "undefined") {
-          window.location.href = "/sign-in";
+          if (typeof window !== "undefined") {
+            window.location.href = "/sign-in";
+          }
         }
       }
     }

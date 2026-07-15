@@ -1,15 +1,20 @@
 import {
-  Home,
-  Wallet,
-  GraduationCap,
-  Layers,
-  CircleHelp,
-  Building2,
-  Headphones,
-  Users,
   ShieldCheck,
+  FileText,
 } from "lucide-react";
 import { SubsidiaryConfig, SubsidiaryId } from "@/lib/types/subsidiary";
+import {
+  DashboardIcon,
+  WalletIcon,
+  PortfolioIcon,
+  SubsidiaryIcon,
+  LearnIcon,
+  SettingsIcon,
+  HomeIconInactive,
+  WalletIconInactive,
+  PortfolioIconInactive,
+  SubsidiaryIconInactive,
+} from "@/components/svgs";
 
 export const SUBSIDIARY_CONFIGS: Record<SubsidiaryId, SubsidiaryConfig> = {
   msbl: {
@@ -20,6 +25,30 @@ export const SUBSIDIARY_CONFIGS: Record<SubsidiaryId, SubsidiaryConfig> = {
     colors: {
       primary: "#28b67a",
       primaryDark: "#24a46e",
+      generalColor: {
+        green: {
+          50: "#eaf8f2",
+          100: "#dff4eb",
+          200: "#bce8d6",
+          300: "#24a46e",
+          400: "#15803D",
+          500: "#1e895c",
+          600: "#186d49",
+          700: "#125237",
+          800: "#00643C",
+        },
+        grey: {
+          50: "#f9f9f9",
+          100: "#f0f0f0",
+          200: "#d9d9d9",
+          300: "#b3b3b3",
+          400: "#8c8c8c",
+          500: "#666666",
+          600: "#19191B",
+          700: "#1a1a1a",
+          800: "#0d0d0d",
+        }
+      },
       accent: "#eaf8f2",
       accentDark: "#1e895c",
       50: "#eaf8f2",
@@ -35,29 +64,24 @@ export const SUBSIDIARY_CONFIGS: Record<SubsidiaryId, SubsidiaryConfig> = {
       backgroundDark: "#0F0E13",
     },
     navigationItems: [
-      { id: "home", label: "Home", href: "/msbl", icon: Home },
-      { id: "wallet", label: "Wallet", href: "/msbl/wallet", icon: Wallet },
-      { id: "learn", label: "Learn", href: "/msbl/learn", icon: GraduationCap },
+      { id: "home", label: "Dashboard", href: "/msbl", icon: DashboardIcon, inactiveIcon: HomeIconInactive },
+      { id: "wallet", label: "Wallet", href: "/msbl/wallet", icon: WalletIcon, inactiveIcon: WalletIconInactive },
+      { id: "portfolio", label: "Portfolio", href: "/msbl/portfolio", icon: PortfolioIcon, inactiveIcon: PortfolioIconInactive },
+      {
+        id: "contract-statements",
+        label: "Contract Statements",
+        href: "/msbl/contract-statements",
+        icon: FileText,
+      },
       {
         id: "subsidiaries",
         label: "Subsidiaries",
         href: "/msbl/subsidiaries",
-        icon: Layers,
+        icon: SubsidiaryIcon,
+        inactiveIcon: SubsidiaryIconInactive,
       },
-      { id: "faqs", label: "FAQS", href: "/msbl/faqs", icon: CircleHelp },
-      {
-        id: "about",
-        label: "About Meristem",
-        href: "/msbl/about",
-        icon: Building2,
-      },
-      {
-        id: "contact",
-        label: "Contact Us",
-        href: "/msbl/contact",
-        icon: Headphones,
-      },
-      { id: "refer", label: "Refer friends", href: "/msbl/refer", icon: Users },
+      { id: "learn", label: "Learn", href: "/msbl/learn", icon: LearnIcon },
+      { id: "settings", label: "Settings", href: "/msbl/settings", icon: SettingsIcon },
     ],
   },
   mwml: {
@@ -68,6 +92,30 @@ export const SUBSIDIARY_CONFIGS: Record<SubsidiaryId, SubsidiaryConfig> = {
     colors: {
       primary: "#9253a1",
       primaryDark: "#834b91",
+      generalColor: {
+        green: {
+          50: "#eaf8f2",
+          100: "#dff4eb",
+          200: "#bce8d6",
+          300: "#24a46e",
+          400: "#15803D",
+          500: "#1e895c",
+          600: "#186d49",
+          700: "#125237",
+          800: "#00643C",
+        },
+        grey: {
+          50: "#f9f9f9",
+          100: "#f0f0f0",
+          200: "#d9d9d9",
+          300: "#b3b3b3",
+          400: "#8c8c8c",
+          500: "#666666",
+          600: "#19191B",
+          700: "#1a1a1a",
+          800: "#0d0d0d",
+        }
+      },
       accent: "#f4eef6",
       accentDark: "#6e3e79",
       50: "#f4eef6",
@@ -83,29 +131,19 @@ export const SUBSIDIARY_CONFIGS: Record<SubsidiaryId, SubsidiaryConfig> = {
       backgroundDark: "#0F0E13",
     },
     navigationItems: [
-      { id: "home", label: "Home", href: "/mwml", icon: Home },
-      { id: "wallet", label: "Wallet", href: "/mwml/wallet", icon: Wallet },
-      { id: "learn", label: "Learn", href: "/mwml/learn", icon: GraduationCap },
+      { id: "home", label: "Dashboard", href: "/mwml", icon: DashboardIcon, inactiveIcon: HomeIconInactive },
+      { id: "wallet", label: "Wallet", href: "/mwml/wallet", icon: WalletIcon, inactiveIcon: WalletIconInactive },
+      // Savings is temporarily hidden from the sidebar for now.
+      // { id: "savings", label: "Savings", href: "/mwml/savings", icon: SavingsIcon, inactiveIcon: SavingsIconInactive },
       {
         id: "subsidiaries",
         label: "Subsidiaries",
         href: "/mwml/subsidiaries",
-        icon: Layers,
+        icon: SubsidiaryIcon,
+        inactiveIcon: SubsidiaryIconInactive,
       },
-      { id: "faqs", label: "FAQS", href: "/mwml/faqs", icon: CircleHelp },
-      {
-        id: "about",
-        label: "About Meristem",
-        href: "/mwml/about",
-        icon: Building2,
-      },
-      {
-        id: "contact",
-        label: "Contact Us",
-        href: "/mwml/contact",
-        icon: Headphones,
-      },
-      { id: "refer", label: "Refer friends", href: "/mwml/refer", icon: Users },
+      { id: "learn", label: "Learn", href: "/mwml/learn", icon: LearnIcon },
+      { id: "settings", label: "Settings", href: "/mwml/settings", icon: SettingsIcon },
     ],
   },
   trustees: {
@@ -116,6 +154,30 @@ export const SUBSIDIARY_CONFIGS: Record<SubsidiaryId, SubsidiaryConfig> = {
     colors: {
       primary: "#5091cd",
       primaryDark: "#4883b9",
+      generalColor: {
+        green: {
+          50: "#eaf8f2",
+          100: "#dff4eb",
+          200: "#bce8d6",
+          300: "#24a46e",
+          400: "#15803D",
+          500: "#1e895c",
+          600: "#186d49",
+          700: "#125237",
+          800: "#00643C",
+        },
+        grey: {
+          50: "#f9f9f9",
+          100: "#f0f0f0",
+          200: "#d9d9d9",
+          300: "#b3b3b3",
+          400: "#8c8c8c",
+          500: "#666666",
+          600: "#19191B",
+          700: "#1a1a1a",
+          800: "#0d0d0d",
+        }
+      },
       accent: "#eef4fa",
       accentDark: "#3c6d9a",
       50: "#eef4fa",
@@ -131,7 +193,8 @@ export const SUBSIDIARY_CONFIGS: Record<SubsidiaryId, SubsidiaryConfig> = {
       backgroundDark: "#0F0E13",
     },
     navigationItems: [
-      { id: "home", label: "Home", href: "/trustees", icon: Home },
+      { id: "home", label: "Home", href: "/trustees", icon: DashboardIcon, inactiveIcon: HomeIconInactive },
+      { id: "wallet", label: "Wallet", href: "/trustees/wallet", icon: WalletIcon, inactiveIcon: WalletIconInactive },
       {
         id: "estate-tools",
         label: "Estate Tools",
@@ -142,27 +205,72 @@ export const SUBSIDIARY_CONFIGS: Record<SubsidiaryId, SubsidiaryConfig> = {
         id: "subsidiaries",
         label: "Subsidiaries",
         href: "/trustees/subsidiaries",
-        icon: Layers,
+        icon: SubsidiaryIcon,
+        inactiveIcon: SubsidiaryIconInactive,
       },
-      { id: "faqs", label: "FAQS", href: "/trustees/faqs", icon: CircleHelp },
+      { id: "learn", label: "Learn", href: "/trustees/learn", icon: LearnIcon },
+      { id: "settings", label: "Settings", href: "/trustees/settings", icon: SettingsIcon },
+    ],
+  },
+  mrpsl: {
+    id: "mrpsl",
+    name: "Meristem Registrars & Probate",
+    shortName: "MRPSL",
+    description: "Registrars, probate, and share transmission services",
+    colors: {
+      primary: "#FBB255",
+      primaryDark: "#e89f3f",
+      generalColor: {
+        green: {
+          50: "#eaf8f2",
+          100: "#dff4eb",
+          200: "#bce8d6",
+          300: "#24a46e",
+          400: "#15803D",
+          500: "#1e895c",
+          600: "#186d49",
+          700: "#125237",
+          800: "#00643C",
+        },
+        grey: {
+          50: "#f9f9f9",
+          100: "#f0f0f0",
+          200: "#d9d9d9",
+          300: "#b3b3b3",
+          400: "#8c8c8c",
+          500: "#666666",
+          600: "#19191B",
+          700: "#1a1a1a",
+          800: "#0d0d0d",
+        },
+      },
+      accent: "#FFF6E6",
+      accentDark: "#7a5420",
+      50: "#FFF6E6",
+      100: "#FEE9C4",
+      200: "#FDD89A",
+      300: "#FCC26A",
+      400: "#FBB255",
+      500: "#e89f3f",
+      600: "#c47c18",
+      700: "#9a5f0e",
+      800: "#724308",
+      background: "#ffffff",
+      backgroundDark: "#0F0E13",
+    },
+    navigationItems: [
+      { id: "home", label: "Dashboard", href: "/mrpsl/dashboard", icon: DashboardIcon, inactiveIcon: HomeIconInactive },
+      { id: "wallet", label: "Wallet", href: "/mrpsl/wallet", icon: WalletIcon, inactiveIcon: WalletIconInactive },
+      { id: "invoices", label: "Invoices", href: "/mrpsl/invoices", icon: FileText },
       {
-        id: "about",
-        label: "About Meristem",
-        href: "/trustees/about",
-        icon: Building2,
+        id: "subsidiaries",
+        label: "Subsidiaries",
+        href: "/mrpsl/subsidiaries",
+        icon: SubsidiaryIcon,
+        inactiveIcon: SubsidiaryIconInactive,
       },
-      {
-        id: "contact",
-        label: "Contact Us",
-        href: "/trustees/contact",
-        icon: Headphones,
-      },
-      {
-        id: "refer",
-        label: "Refer friends",
-        href: "/trustees/refer",
-        icon: Users,
-      },
+      { id: "learn", label: "Learn", href: "/mrpsl/learn", icon: LearnIcon },
+      { id: "settings", label: "Settings", href: "/mrpsl/settings", icon: SettingsIcon },
     ],
   },
 };
@@ -175,5 +283,6 @@ export function getSubsidiaryFromPath(pathname: string): SubsidiaryId | null {
   if (pathname.startsWith("/msbl")) return "msbl";
   if (pathname.startsWith("/mwml")) return "mwml";
   if (pathname.startsWith("/trustees")) return "trustees";
+  if (pathname.startsWith("/mrpsl")) return "mrpsl";
   return null;
 }

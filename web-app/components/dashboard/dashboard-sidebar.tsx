@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   Sidebar,
   SidebarContent,
@@ -10,37 +11,44 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useSubsidiary } from "@/components/providers/subsidiary-provider";
-import { LogOut, Moon, Sun } from "lucide-react";
+import { useSubsidiarySwitcher } from "@/hooks/use-subsidiary-switcher";
+import { SUBSIDIARY_PICKER_ITEMS, type SubsidiaryPickerItem } from "@/lib/config/subsidiary-picker";
+import { SecurityPinModal } from "./security-pin-modal";
+import { SubsidiaryInfoModal } from "./subsidiary-info-modal";
+import { LifestyleSolutionsDialog } from "./lifestyle/lifestyle-solutions-dialog";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useTheme } from "next-themes";
 import { motion } from "motion/react";
+import { ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 import {
   navItemVariant,
   staggerChildren,
-  themeToggleIndicator,
 } from "./animation-variants";
-import { useLogout } from "@/hooks/use-auth";
-import { useSyncExternalStore } from "react";
-
-const emptySubscribe = () => () => {};
+import { SidebarChatButton } from "./sidebar-chat-button";
 
 export function DashboardSidebar() {
   const { subsidiary } = useSubsidiary();
   const pathname = usePathname();
-  const { theme, setTheme, resolvedTheme } = useTheme();
-  const logout = useLogout();
   const { isMobile, setOpenMobile } = useSidebar();
-
-  const mounted = useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false
-  );
+  const [subsidiaryPickerOpen, setSubsidiaryPickerOpen] = useState(false);
+  const [lifestyleDialogOpen, setLifestyleDialogOpen] = useState(false);
+  const {
+    pinModalOpen,
+    setPinModalOpen,
+    infoModalOpen,
+    setInfoModalOpen,
+    targetHref,
+    requestSwitch,
+    handlePinSuccess,
+  } = useSubsidiarySwitcher();
 
   const isActive = (href: string) => {
     if (href === `/${subsidiary.id}`) {
@@ -49,13 +57,31 @@ export function DashboardSidebar() {
     return pathname.startsWith(href);
   };
 
-  const currentTheme = mounted ? resolvedTheme || theme : "light";
-
   const handleNavClick = () => {
     if (isMobile) {
       setOpenMobile(false);
     }
   };
+
+  const handlePickerNavigate = (pickerItem: SubsidiaryPickerItem) => {
+    // Lifestyle Solutions isn't a subsidiary product that requires PIN-gated
+    // switching/onboarding — it's a standalone feature available under every
+    // subsidiary, opened as a popup rather than switched into like a product.
+    if (pickerItem.id === "lifestyle") {
+      setLifestyleDialogOpen(true);
+      if (isMobile) setOpenMobile(false);
+      return;
+    }
+    if (pickerItem.href === "#") return;
+    requestSwitch(pickerItem.href);
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  };
+
+  const visibleNavItems = subsidiary.navigationItems.filter(
+    (item) => item.id !== "subsidiaries"
+  );
 
   return (
     <Sidebar className="border-r border-meristem-grey-150 dark:border-dark-300">
@@ -66,7 +92,7 @@ export function DashboardSidebar() {
           onClick={handleNavClick}
         >
           <Image
-            src="/images/meristem-logo-light.svg"
+            src="/svgs/one-meristem-logo.svg"
             alt={subsidiary.name}
             width={150}
             height={50}
@@ -74,7 +100,7 @@ export function DashboardSidebar() {
             priority
           />
           <Image
-            src="/images/meristem-logo-dark.svg"
+            src="/svgs/one-meristem-logo.svg"
             alt={subsidiary.name}
             width={150}
             height={50}
@@ -93,9 +119,12 @@ export function DashboardSidebar() {
               animate="animate"
             >
               <SidebarMenu className="space-y-1">
-                {subsidiary.navigationItems.map((item, index) => {
+                {visibleNavItems.map((item, index) => {
                   const Icon = item.icon;
-                  const active = isActive(item.href);
+                  const InactiveIcon = item.inactiveIcon;
+                  const isHome = item.id === "home";
+                  const linkHref = isHome ? `/${subsidiary.id}/subsidiaries` : item.href;
+                  const active = isActive(linkHref);
 
                   return (
                     <motion.div
@@ -104,24 +133,80 @@ export function DashboardSidebar() {
                       custom={index}
                     >
                       <SidebarMenuItem>
-                        <SidebarMenuButton
-                          asChild
-                          isActive={active}
-                          className={`h-12 rounded-lg transition-all duration-200 hover:bg-[var(--subsidiary-accent)] hover:text-[var(--subsidiary-primary)] dark:hover:bg-[var(--subsidiary-accent-dark)]/20 dark:hover:text-[var(--subsidiary-primary)] ${
-                            active
-                              ? "bg-[var(--subsidiary-accent)] text-[var(--subsidiary-primary)] dark:bg-[var(--subsidiary-accent-dark)]/20 dark:text-[var(--subsidiary-primary)]"
-                              : "text-meristem-grey-500 dark:text-meristem-grey-300"
-                          }`}
-                        >
-                          <Link href={item.href} onClick={handleNavClick}>
-                            <Icon
-                              className={`size-5 ${
-                                active ? "text-[var(--subsidiary-primary)]" : ""
-                              }`}
-                            />
-                            <span className="font-medium">{item.label}</span>
-                          </Link>
-                        </SidebarMenuButton>
+                        <div className="flex items-center gap-1">
+                          <SidebarMenuButton
+                            asChild
+                            isActive={active}
+                            className={`h-12 min-w-0 flex-1 rounded-lg transition-all duration-200 hover:bg-[var(--subsidiary-accent)] hover:text-[var(--subsidiary-primary)] dark:hover:bg-[var(--subsidiary-accent-dark)]/20 dark:hover:text-[var(--subsidiary-primary)] ${
+                              active
+                                ? "bg-[var(--subsidiary-accent)] text-[var(--subsidiary-primary)] dark:bg-[var(--subsidiary-accent-dark)]/20 dark:text-[var(--subsidiary-primary)]"
+                                : "text-meristem-grey-500 dark:text-meristem-grey-300"
+                            }`}
+                          >
+                            <Link href={linkHref} onClick={handleNavClick}>
+                              {!active && InactiveIcon ? (
+                                <InactiveIcon className="size-5" />
+                              ) : (
+                                <Icon
+                                  className={`size-5 ${
+                                    active ? "text-[var(--subsidiary-general-grey-600)]" : ""
+                                  }`}
+                                />
+                              )}
+                              <span className="font-medium">{item.label}</span>
+                            </Link>
+                          </SidebarMenuButton>
+
+                          {isHome && (
+                            <button
+                              type="button"
+                              onClick={() => setSubsidiaryPickerOpen((prev) => !prev)}
+                              aria-label={
+                                subsidiaryPickerOpen ? "Collapse subsidiaries" : "Expand subsidiaries"
+                              }
+                              className="flex size-8 shrink-0 items-center justify-center rounded-full text-meristem-grey-500 transition-colors hover:bg-meristem-grey-100 dark:text-meristem-grey-300 dark:hover:bg-dark-500"
+                            >
+                              <ChevronDown
+                                className={cn(
+                                  "size-4 transition-transform duration-200",
+                                  subsidiaryPickerOpen && "rotate-180"
+                                )}
+                              />
+                            </button>
+                          )}
+                        </div>
+
+                        {isHome && subsidiaryPickerOpen && (
+                          <SidebarMenuSub className="gap-2.5">
+                            {SUBSIDIARY_PICKER_ITEMS.map((pickerItem) => {
+                              const PickerIcon = pickerItem.icon;
+                              const isCurrent = pickerItem.id === subsidiary.id;
+                              const isDisabled = pickerItem.href === "#" && pickerItem.id !== "lifestyle";
+
+                              return (
+                                <SidebarMenuSubItem key={pickerItem.id}>
+                                  <SidebarMenuSubButton
+                                    asChild
+                                    isActive={isCurrent}
+                                    className={cn(
+                                      isDisabled && "pointer-events-none opacity-50"
+                                    )}
+                                  >
+                                    <button
+                                      type="button"
+                                      disabled={isDisabled}
+                                      onClick={() => handlePickerNavigate(pickerItem)}
+                                      className="w-full"
+                                    >
+                                      <PickerIcon size={16} color={pickerItem.iconColor} />
+                                      <span>{pickerItem.title}</span>
+                                    </button>
+                                  </SidebarMenuSubButton>
+                                </SidebarMenuSubItem>
+                              );
+                            })}
+                          </SidebarMenuSub>
+                        )}
                       </SidebarMenuItem>
                     </motion.div>
                   );
@@ -132,48 +217,24 @@ export function DashboardSidebar() {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="p-4 space-y-4">
-        <button
-          onClick={logout}
-          className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-3 text-error hover:bg-error/10 transition-colors"
-        >
-          <LogOut className="size-5" />
-          <span className="font-medium">Sign Out</span>
-        </button>
-
-        <div className="relative flex items-center overflow-hidden rounded-lg bg-meristem-grey-150 p-1 dark:bg-meristem-grey-800">
-          <motion.div
-            className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-md shadow-md"
-            style={{ backgroundColor: subsidiary.colors.primary }}
-            variants={themeToggleIndicator}
-            initial={false}
-            animate={currentTheme === "dark" ? "dark" : "light"}
-          />
-
-          <button
-            onClick={() => setTheme("light")}
-            className={`relative z-10 flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-medium transition-colors ${
-              mounted && currentTheme === "light"
-                ? "text-white"
-                : "text-meristem-grey-500 dark:text-meristem-grey-400"
-            }`}
-          >
-            <Sun className="size-4" />
-            Light
-          </button>
-          <button
-            onClick={() => setTheme("dark")}
-            className={`relative z-10 flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-medium transition-colors ${
-              mounted && currentTheme === "dark"
-                ? "text-white"
-                : "text-meristem-grey-500 dark:text-meristem-grey-400"
-            }`}
-          >
-            <Moon className="size-4" />
-            Dark
-          </button>
-        </div>
+      <SidebarFooter className="p-4">
+        <SidebarChatButton />
       </SidebarFooter>
+
+      <SecurityPinModal
+        open={pinModalOpen}
+        onOpenChange={setPinModalOpen}
+        onSuccess={handlePinSuccess}
+      />
+
+      <SubsidiaryInfoModal
+        open={infoModalOpen}
+        onOpenChange={setInfoModalOpen}
+        subsidiaryHref={targetHref}
+        destinationHref={targetHref}
+      />
+
+      <LifestyleSolutionsDialog open={lifestyleDialogOpen} onOpenChange={setLifestyleDialogOpen} />
     </Sidebar>
   );
 }
