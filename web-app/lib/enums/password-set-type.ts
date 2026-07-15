@@ -1,0 +1,6 @@
+export enum PasswordSetType {
+  INDIVIDUAL = "INDIVIDUAL",
+  PRIMARY = "PRIMARY",
+  SECONDARY = "SECONDARY",
+  EXISTING = "EXISTING",
+}

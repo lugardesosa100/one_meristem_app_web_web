@@ -16,8 +16,9 @@ import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { AnimatedForm, AnimatedFormField } from "./animated-form";
+import { AnimatedFormField } from "./animated-form";
 import { staggerItem } from "./animation-variants";
+import { FormPanel } from "./form-panel";
 
 const forgotPasswordSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -51,22 +52,31 @@ export function ForgotPasswordForm() {
   };
 
   return (
-    <AnimatedForm>
+    <FormPanel>
+      <div className="mb-6 space-y-2">
+        <h1 className="text-2xl font-medium text-meristem-grey-650 dark:text-dark-50">
+          Forgot Password
+        </h1>
+        <p className="text-sm font-light text-meristem-grey-425 dark:text-meristem-grey-300">
+          Enter your email address to receive a password reset link
+        </p>
+      </div>
+
       <form onSubmit={handleSubmit(onSubmit)}>
         <FieldGroup>
           <AnimatedFormField>
             <Field>
               <FieldLabel
                 htmlFor="email"
-                className="text-meristem-grey-400 dark:text-dark-200"
+                className="text-meristem-grey-400 dark:text-dark-200 font-light"
               >
-                Email Address<span className="text-error">*</span>
+                Email Address
               </FieldLabel>
               <FieldContent>
                 <Input
                   id="email"
                   type="email"
-                  placeholder="e.g imehusoro@yopmail.com"
+                  placeholder="Enter your email address"
                   aria-invalid={!!errors.email}
                   {...register("email")}
                 />
@@ -78,7 +88,7 @@ export function ForgotPasswordForm() {
           <motion.div variants={staggerItem}>
             <Button
               type="submit"
-              className="mt-2 w-full rounded-md bg-meristem-green text-sm font-medium text-white hover:bg-meristem-green/90 disabled:bg-meristem-grey-200 dark:bg-dark-green-200 dark:text-white dark:hover:bg-dark-green-200/90 dark:disabled:bg-dark-350 disabled:opacity-100 h-12"
+              className="mt-2 w-full rounded-md bg-dark-750 text-sm font-medium text-white hover:bg-dark-750/90 disabled:bg-meristem-grey-200 dark:bg-dark-50 dark:text-dark-900 dark:hover:bg-dark-50/90 dark:disabled:bg-dark-350 disabled:opacity-100 h-12"
               disabled={isPending}
             >
               {isPending ? (
@@ -93,6 +103,6 @@ export function ForgotPasswordForm() {
           </motion.div>
         </FieldGroup>
       </form>
-    </AnimatedForm>
+    </FormPanel>
   );
 }

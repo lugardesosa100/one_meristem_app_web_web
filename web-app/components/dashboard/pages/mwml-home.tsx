@@ -1,182 +1,326 @@
 "use client";
 
+import { useState, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { useSubsidiary } from "@/components/providers/subsidiary-provider";
-import { PiggyBank, TrendingUp, Target, Calendar } from "lucide-react";
+import { History, PiggyBank, CirclePlus } from "lucide-react";
+import { WealthPortfolioCard } from "@/components/dashboard/wealth/wealth-portfolio-card";
+import { TodaysRatesSlider } from "@/components/dashboard/wealth/todays-rates-slider";
+import { MyInvestments } from "@/components/dashboard/wealth/my-investments";
+import { WealthActionButton } from "@/components/dashboard/wealth/wealth-action-button";
+import { TransactionHistory } from "@/components/dashboard/wealth/transaction-history";
+import { InvestmentsSideDialog } from "@/components/dashboard/wealth/investments-side-dialog";
+import { PortfolioBreakdownDialog } from "@/components/dashboard/wealth/portfolio-breakdown-dialog";
+import { MwmlSubscribedPlanSheet } from "@/components/dashboard/mwml-subscribed-plan-sheet";
+import { MwmlAutoInvestDialog } from "@/components/dashboard/mwml-auto-invest-dialog";
+import { OnboardingBanner } from "@/components/dashboard/onboarding-banner";
+import { InvestmentStyleBanner } from "@/components/dashboard/investment-style-banner";
+import { BannersLayout, BannerItem } from "@/components/dashboard/banners-layout";
+import { useMyInvestments, useInvestmentDetail, usePortfolioPosition, useRecentPortfolioActivity, useRiskAppetite, useTodaysRates } from "@/hooks/use-wealth";
+import { formatNumber } from "@/lib/utils";
 
-const investmentData = {
-  totalInvestment: "₦45,000,000.00",
-  returns: "+₦3,250,000.00",
-  returnPercentage: "+7.8%",
-};
+type RiskLevel = "Low" | "Medium" | "High";
+enum FundType {
+  MoneyMarket = "Money Market Fund",
+  FixedIncome = "Fixed Income Fund",
+  EquityMarket = "Equity Market Fund",
+  DollarMutual = "Meristem Dollar Mutual Fund",
 
-const fundsOverview = [
-  {
-    name: "Meristem Money Market Fund",
-    value: "₦15,000,000.00",
-    return: "+8.5%",
-    icon: PiggyBank,
-  },
-  {
-    name: "Meristem Equity Market Fund",
-    value: "₦20,000,000.00",
-    return: "+12.3%",
-    icon: TrendingUp,
-  },
-  {
-    name: "Meristem Value Fund",
-    value: "₦10,000,000.00",
-    return: "+5.2%",
-    icon: Target,
-  },
-];
+} 
+
+function normalizeRiskLevel(raw: string): RiskLevel {
+  const lower = raw?.toLowerCase();
+  if (lower === "low") return "Low";
+  if (lower === "high") return "High";
+  return "Medium";
+}
+
+function formatYield(value: number): string {
+  const pct = value > 1 ? value : value * 100;
+  return `${pct.toFixed(2)}%`;
+}
 
 export function MWMLHomeContent() {
-  const { subsidiary } = useSubsidiary();
+  const router = useRouter();
+  const [investmentsOpen, setInvestmentsOpen] = useState(false);
+  const [selectedPlacementId, setSelectedPlacementId] = useState<string | null>(null);
+  const [detailSheetOpen, setDetailSheetOpen] = useState(false);
+  const [autoInvestOpen, setAutoInvestOpen] = useState(false);
+  const [selectedCurrency, setSelectedCurrency] = useState("NGN");
+  const [breakdownDialogOpen, setBreakdownDialogOpen] = useState(false);
+  const { data: investmentsResponse, isLoading: investmentsLoading } = useMyInvestments();
+  const { data: detailResponse, isLoading: detailLoading } = useInvestmentDetail(
+    detailSheetOpen ? selectedPlacementId : null,
+  );
+  const { data: portfolioResponse } = usePortfolioPosition();
+  const { data: activityResponse } = useRecentPortfolioActivity();
+  const { data: riskAppetiteResponse } = useRiskAppetite();
+  const { data: todaysRatesResponse } = useTodaysRates();
+  const myInvestments = investmentsResponse?.data ?? [];
+  const hasRiskProfile = !!riskAppetiteResponse?.data;
+
+  const portfolioData = useMemo(() => {
+    const positions = portfolioResponse?.data?.positions ?? [];
+    const totalValue = positions
+      .filter((position) => position.currencyId === selectedCurrency)
+      .reduce((sum, position) => sum + position.netWorthAmount, 0);
+
+    return {
+      balance: formatNumber(totalValue),
+      profit: 0,
+      profitPercentage: 0,
+    };
+  }, [portfolioResponse, selectedCurrency]);
+
+  const todaysRates = useMemo(() => {
+    const items = todaysRatesResponse?.data ?? [];
+    return items.map((item, index) => ({
+      id: String(index + 1),
+      fundId: item.fundId,
+      isSubscribed: item.isSubscribed,
+      fundName: item.name,
+      price: item.offer > 0 ? item.offer.toFixed(2) : "-",
+      currency: "₦",
+      tenor: "-",
+      rate: formatYield(item.name === FundType.MoneyMarket ? item.effectiveYield : item.offer),
+      riskLevel: normalizeRiskLevel(item.riskLevel),
+    }));
+  }, [todaysRatesResponse]);
+
+  const transactionHistory = useMemo(() => {
+    const items = activityResponse?.data ?? [];
+    return items.map((item, index) => {
+      const date = new Date(item.timestamp);
+      return {
+        id: String(index + 1),
+        date: date.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }),
+        time: date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true }),
+        description: item.description,
+        amount: formatNumber(Math.abs(item.amount)),
+        currency: "₦",
+        status: "Successful" as const,
+        type: item.type?.toLowerCase() === "debit" ? ("debit" as const) : ("credit" as const),
+      };
+    });
+  }, [activityResponse]);
+
+  const handleInvest = () => {
+    router.push("/mwml/invest");
+  };
+
+  const handleSavings = () => {
+    router.push("/mwml/savings");
+  };
+
+  // Auto-invest is temporarily disabled until its backend APIs are ready.
+  // const handleAutoInvest = () => {
+  //   setAutoInvestOpen(true);
+  // };
+
+  const handleFundHistory = () => {
+    setBreakdownDialogOpen(true);
+  };
+
+  const handleViewAllInvestments = () => {
+    setInvestmentsOpen(true);
+  };
+
+  const handleInvestmentClick = (placementId: string) => {
+    setSelectedPlacementId(placementId);
+    setDetailSheetOpen(true);
+  };
+
+  const handleRateClick = (rate: { fundId?: string; fundName: string }) => {
+    const rateName = rate.fundName.toLowerCase();
+    const activeInvestment = myInvestments.find((inv) => {
+      if (rate.fundId && inv.fundId && inv.fundId === rate.fundId) return true;
+      const invName = (inv.productDescription ?? inv.name ?? "").toLowerCase();
+      return invName.includes(rateName) || rateName.includes(invName);
+    });
+    if (activeInvestment) {
+      handleInvestmentClick(activeInvestment.placementId);
+    } else {
+      router.push("/mwml/invest");
+    }
+  };
 
   return (
     <div className="space-y-6">
-      <motion.div
-        className="rounded-2xl bg-gradient-to-r from-[var(--subsidiary-primary)] to-[var(--subsidiary-primary-dark)] p-6 text-white shadow-lg lg:p-8"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-      >
-        <p className="text-sm font-medium opacity-90">Total Investment Value</p>
-        <h2 className="mt-2 text-3xl font-bold lg:text-4xl">
-          {investmentData.totalInvestment}
-        </h2>
-        <div className="mt-3 flex flex-wrap items-center gap-4">
-          <div>
-            <p className="text-xs opacity-75">Total Returns</p>
-            <p className="text-lg font-semibold">{investmentData.returns}</p>
-          </div>
-          <div className="h-8 w-px bg-white/30" />
-          <div>
-            <p className="text-xs opacity-75">Return Rate</p>
-            <p className="text-lg font-semibold">
-              {investmentData.returnPercentage}
-            </p>
-          </div>
-        </div>
-      </motion.div>
+      {/* Banners */}
+      <BannersLayout>
+        <BannerItem>
+          <OnboardingBanner />
+        </BannerItem>
+        {!hasRiskProfile && (
+          <BannerItem>
+            <InvestmentStyleBanner />
+          </BannerItem>
+        )}
+      </BannersLayout>
 
-      <motion.div
-        className="rounded-xl bg-white p-6 shadow-sm dark:bg-meristem-grey-900"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.1 }}
-      >
-        <h3 className="font-semibold text-meristem-grey-800 dark:text-white">
-          Your Funds
-        </h3>
-        <div className="mt-4 space-y-4">
-          {fundsOverview.map((fund, index) => {
-            const Icon = fund.icon;
-            return (
-              <motion.div
-                key={fund.name}
-                className="flex items-center justify-between rounded-lg border border-meristem-grey-100 p-4 transition-all hover:border-[var(--subsidiary-primary)] dark:border-meristem-grey-800 dark:hover:border-[var(--subsidiary-primary)]"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.3, delay: 0.1 * (index + 1) }}
-              >
-                <div className="flex items-center gap-4">
-                  <div
-                    className="rounded-lg p-2.5"
-                    style={{ backgroundColor: "var(--subsidiary-accent)" }}
-                  >
-                    <Icon
-                      className="size-5"
-                      style={{ color: "var(--subsidiary-primary)" }}
-                    />
-                  </div>
-                  <div>
-                    <p className="font-medium text-meristem-grey-800 dark:text-white">
-                      {fund.name}
-                    </p>
-                    <p className="text-sm text-meristem-grey-500 dark:text-meristem-grey-400">
-                      {fund.value}
-                    </p>
-                  </div>
-                </div>
-                <span
-                  className="text-sm font-semibold"
-                  style={{ color: "var(--subsidiary-primary)" }}
-                >
-                  {fund.return}
-                </span>
-              </motion.div>
-            );
-          })}
-        </div>
-      </motion.div>
-
-      <motion.div
-        className="rounded-xl bg-white p-6 shadow-sm dark:bg-meristem-grey-900"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.3 }}
-      >
-        <h3 className="font-semibold text-meristem-grey-800 dark:text-white">
-          Quick Actions
-        </h3>
-        <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {["Subscribe", "Redeem", "Switch Funds", "View Statement"].map(
-            (action) => (
-              <button
-                key={action}
-                className="rounded-lg border border-meristem-grey-200 px-4 py-3 text-sm font-medium text-meristem-grey-700 transition-all hover:border-[var(--subsidiary-primary)] hover:text-[var(--subsidiary-primary)] dark:border-meristem-grey-700 dark:text-meristem-grey-300 dark:hover:border-[var(--subsidiary-primary)]"
-              >
-                {action}
-              </button>
-            )
-          )}
-        </div>
-      </motion.div>
-
-      <motion.div
-        className="rounded-xl bg-white p-6 shadow-sm dark:bg-meristem-grey-900"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.4 }}
-      >
-        <div className="flex items-center justify-between">
-          <h3 className="font-semibold text-meristem-grey-800 dark:text-white">
-            Upcoming Distributions
-          </h3>
-          <Calendar
-            className="size-5"
-            style={{ color: "var(--subsidiary-primary)" }}
+      {/* Top Section: Portfolio + Today's Rates + My Investments */}
+      <div className="flex flex-col gap-6 lg:flex-row">
+        {/* Left Column - Portfolio Card with Chart */}
+        <div className="lg:w-[58%]">
+          <WealthPortfolioCard
+            portfolioBalance={portfolioData.balance}
+            profit={portfolioData.profit}
+            profitPercentage={portfolioData.profitPercentage}
+            currency={selectedCurrency}
+            onCurrencyChange={setSelectedCurrency}
+            onBalanceClick={() => setBreakdownDialogOpen(true)}
           />
         </div>
-        <div className="mt-4 space-y-3">
-          {[
-            { fund: "Money Market Fund", date: "Dec 15, 2024", amount: "₦125,000" },
-            { fund: "Equity Market Fund", date: "Dec 20, 2024", amount: "₦85,000" },
-          ].map((dist) => (
-            <div
-              key={dist.fund}
-              className="flex items-center justify-between rounded-lg border border-meristem-grey-100 p-3 dark:border-meristem-grey-800"
-            >
-              <div>
-                <p className="font-medium text-meristem-grey-800 dark:text-white">
-                  {dist.fund}
-                </p>
-                <p className="text-sm text-meristem-grey-500 dark:text-meristem-grey-400">
-                  {dist.date}
-                </p>
-              </div>
-              <span
-                className="font-semibold"
-                style={{ color: "var(--subsidiary-primary)" }}
-              >
-                {dist.amount}
-              </span>
-            </div>
-          ))}
+
+        {/* Right Column - Today's Rates + My Investments */}
+        <div className="w-full space-y-6 lg:w-[42%]">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.15 }}
+          >
+            <TodaysRatesSlider rates={todaysRates} onRateClick={handleRateClick} />
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.2 }}
+          >
+            <MyInvestments
+              investments={myInvestments}
+              isLoading={investmentsLoading}
+              onViewAll={handleViewAllInvestments}
+              onInvestmentClick={handleInvestmentClick}
+            />
+          </motion.div>
+        </div>
+      </div>
+
+      {/* Action Buttons - Mobile: Invest full-width, then 2 side-by-side */}
+      <motion.div
+        className="space-y-3 lg:hidden"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.1 }}
+      >
+        <WealthActionButton
+          icon={<CirclePlus className="h-5 w-5" />}
+          label="Invest"
+          onClick={handleInvest}
+          variant="primary"
+          color="#15803D"
+          className="w-full text-white"
+        />
+        <div className="grid grid-cols-2 gap-3">
+          <WealthActionButton
+            icon={<PiggyBank className="h-5 w-5" />}
+            label="Savings"
+            onClick={handleSavings}
+            variant="secondary"
+            color="#15803D"
+            className="w-full text-white"
+          />
+          <WealthActionButton
+            icon={<History className="h-5 w-5" />}
+            label="Breakdown"
+            onClick={handleFundHistory}
+            variant="secondary"
+            color="#15803D"
+            className="w-full text-white"
+          />
+          {/* Auto-invest is temporarily disabled until its backend APIs are ready.
+          <WealthActionButton
+            icon={<RefreshCw className="h-5 w-5" />}
+            label="Auto-invest"
+            onClick={handleAutoInvest}
+            variant="secondary"
+            color="#15803D"
+            className="w-full text-white"
+          />
+          */}
         </div>
       </motion.div>
+
+      {/* Action Buttons - Desktop: side-by-side, full width */}
+      <motion.div
+        className="hidden grid-cols-3 gap-3 lg:grid"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.1 }}
+      >
+        <WealthActionButton
+          icon={<CirclePlus className="h-5 w-5" />}
+          label="Invest"
+          onClick={handleInvest}
+          variant="primary"
+          color="#15803D"
+          className="w-full text-white"
+        />
+        <WealthActionButton
+          icon={<PiggyBank className="h-5 w-5" />}
+          label="Savings"
+          onClick={handleSavings}
+          variant="secondary"
+          color="#15803D"
+          className="w-full text-white"
+        />
+        <WealthActionButton
+          icon={<History className="h-5 w-5" />}
+          label="Breakdown"
+          onClick={handleFundHistory}
+          variant="secondary"
+          color="#15803D"
+          className="w-full text-white"
+        />
+        {/* Auto-invest is temporarily disabled until its backend APIs are ready.
+        <WealthActionButton
+          icon={<RefreshCw className="h-5 w-5" />}
+          label="Auto-invest"
+          onClick={handleAutoInvest}
+          variant="secondary"
+          color="#15803D"
+          className="w-full text-white"
+        />
+        */}
+      </motion.div>
+
+      {/* Transaction History - Full width */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.2 }}
+      >
+        <TransactionHistory transactions={transactionHistory} />
+      </motion.div>
+
+      {/* View All Investments Side Dialog */}
+      <InvestmentsSideDialog
+        open={investmentsOpen}
+        onOpenChange={setInvestmentsOpen}
+        investments={myInvestments}
+        onInvestmentClick={handleInvestmentClick}
+      />
+
+      {/* Investment Detail Sheet */}
+      <MwmlSubscribedPlanSheet
+        open={detailSheetOpen}
+        onOpenChange={setDetailSheetOpen}
+        detail={detailResponse?.data ?? null}
+        isLoading={detailLoading}
+      />
+
+      {/* AutoInvest Dialog */}
+      <MwmlAutoInvestDialog
+        open={autoInvestOpen}
+        onOpenChange={setAutoInvestOpen}
+      />
+
+      {/* Portfolio Breakdown Side Dialog */}
+      <PortfolioBreakdownDialog
+        open={breakdownDialogOpen}
+        onOpenChange={setBreakdownDialogOpen}
+      />
     </div>
   );
 }
