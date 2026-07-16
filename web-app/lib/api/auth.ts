@@ -418,7 +418,8 @@ export interface AddressVerificationResponse {
 }
 
 export interface SmileIdWebTokenPayload {
-  bvn: string;
+  idNumber: string;
+  idType: "BVN" | "NIN";
   verificationType: string;
   existingUser?: boolean;
   secondary?: boolean;
@@ -941,7 +942,10 @@ export const authApi = {
     return response.data;
   },
 
-  async getSmileIdWebToken(payload: SmileIdWebTokenPayload): Promise<SmileIdWebTokenResponse> {
+  async getSmileIdWebToken(
+    payload: SmileIdWebTokenPayload,
+    subsidiaryId: string = "1",
+  ): Promise<SmileIdWebTokenResponse> {
     const hasToken = TokenManager.getOnboardingToken();
     if (!hasToken || TokenManager.isTokenExpired()) {
       await authApi.getOnboardingToken();
@@ -952,7 +956,7 @@ export const authApi = {
       payload,
       {
         headers: {
-          "X-MERISTEM-SUBSIDIARY-ID": "1",
+          "X-MERISTEM-SUBSIDIARY-ID": subsidiaryId,
         },
       }
     );

@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { ReactNode, createContext, useContext, useState } from "react";
-import { slideInLeft, slideInRight } from "./animation-variants";
+import { fadeInUp, slideInLeft, slideInRight } from "./animation-variants";
 
 type FormSide = "right" | "left";
 
@@ -177,6 +177,20 @@ export function OnboardingLayoutClient({ children, footer }: { children: ReactNo
                   priority
                 />
               </div>
+
+              <motion.div
+                className="flex flex-1 flex-col items-end justify-center text-right"
+                {...fadeInUp}
+                transition={{ ...fadeInUp.transition, delay: 0.2 }}
+              >
+                <h2 className="text-6xl font-semibold leading-[1.1] text-white lg:text-8xl xl:text-8xl">
+                  Invest.
+                  <br />
+                  Advance.
+                  <br />
+                  Thrive.
+                </h2>
+              </motion.div>
 
               {footer && <div className="w-full">{footer}</div>}
             </motion.div>

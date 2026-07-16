@@ -53,6 +53,8 @@ export function OnboardingBanner({
       router.push("/mwml/proof-of-address");
     } else if (stepId === "phone") {
       setPhoneModalOpen(true);
+    } else if (stepId === "nin") {
+      router.push("/mwml/profile/verification-status/nin");
     }
   };
 

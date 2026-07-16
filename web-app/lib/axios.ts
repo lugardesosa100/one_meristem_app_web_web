@@ -172,14 +172,38 @@ export interface ApiError {
   errors?: unknown[];
 }
 
+/**
+ * Backend validation failures (e.g. Spring's MethodArgumentNotValidException) put the
+ * generic "Method Argument Not Valid..." text in `message` and the actual field-level
+ * complaints in `errors` (as strings like "phoneNumber: cannot be less than 1..." or,
+ * on some endpoints, `{ field, message }` objects). Prefer those over the generic message
+ * so users see what's actually wrong instead of a useless catch-all string.
+ */
+function formatValidationErrors(errors: unknown[]): string | null {
+  const messages = errors
+    .map((entry) => {
+      if (typeof entry === "string") return entry;
+      if (entry && typeof entry === "object" && "message" in entry) {
+        const message = (entry as { message?: unknown }).message;
+        return typeof message === "string" ? message : null;
+      }
+      return null;
+    })
+    .filter((message): message is string => !!message);
+
+  return messages.length > 0 ? messages.join(" ") : null;
+}
+
 export const handleApiError = (error: unknown): ApiError => {
   if (axios.isAxiosError(error)) {
     const axiosError = error as AxiosError<ApiError>;
 
     if (axiosError.response) {
       const data = axiosError.response.data;
+      const validationMessage = data?.errors ? formatValidationErrors(data.errors) : null;
       return {
         message:
+          validationMessage ||
           data?.message ||
           data?.error_description ||
           data?.error ||

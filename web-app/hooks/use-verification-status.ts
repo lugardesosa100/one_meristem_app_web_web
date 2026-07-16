@@ -16,7 +16,7 @@ import { toast } from "sonner";
 export const ONBOARDING_DETAILS_KEY = ["user", "onboarding-details"] as const;
 
 /** `users/onboard/*` endpoints require the numeric subsidiary id, resolved from the instrument list by code. */
-function useCurrentSubsidiaryNumericId(): string | undefined {
+export function useCurrentSubsidiaryNumericId(): string | undefined {
   const { subsidiary } = useSubsidiary();
   const { data: allInstrumentsData } = useAllInstruments();
 
