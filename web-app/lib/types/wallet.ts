@@ -50,6 +50,19 @@ export interface WalletTransactionsResponse {
   metadata: unknown | null;
 }
 
+export interface WalletStatementData {
+  message: string;
+  success: boolean;
+}
+
+export interface WalletStatementResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: WalletStatementData;
+  metadata: unknown | null;
+}
+
 export interface Bank {
   bankCode: string;
   bankName: string;

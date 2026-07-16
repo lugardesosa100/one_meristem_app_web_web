@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { useNextOfKin, useCreateNextOfKin, useUser } from "@/hooks/use-user";
 import { AvatarSelectionModal } from "@/components/dashboard/avatar-selection-modal";
+import { handleApiError } from "@/lib/axios";
 
 const RELATIONSHIP_OPTIONS: FormSelectOption[] = [
   { id: "WIFE", name: "Wife" },
@@ -109,8 +110,9 @@ export function NextOfKinPageContent() {
       });
       toast.success("Next of kin saved successfully.");
       // dialog closes automatically once hasDetails becomes true after query re-fetch
-    } catch {
-      toast.error("Failed to save next of kin. Please try again.");
+    } catch (error) {
+      const apiError = handleApiError(error);
+      toast.error(apiError.message);
     }
   };
 

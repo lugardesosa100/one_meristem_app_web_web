@@ -3,6 +3,7 @@ import { useAuthStore, useWalletStore } from "@/store";
 import type {
   WalletBalanceResponse,
   WalletTransactionsResponse,
+  WalletStatementResponse,
   BanksResponse,
   ResolveAccountRequest,
   ResolveAccountResponse,
@@ -49,6 +50,26 @@ export const walletApi = {
       `wallets/transactions/recent`,
       {
         baseURL: WALLET_BASE_URL,
+        headers: {
+          ...resolveCustomerHeaders(options),
+          "X-MERISTEM-WALLET-ID": walletId,
+        },
+      }
+    );
+    return response.data;
+  },
+
+  async getStatement(
+    walletId: string,
+    startDate: string,
+    endDate: string,
+    options?: CustomerHeaderOptions,
+  ): Promise<WalletStatementResponse> {
+    const response = await axiosInstance.get<WalletStatementResponse>(
+      "wallets/transactions/statement",
+      {
+        baseURL: WALLET_BASE_URL,
+        params: { startDate, endDate },
         headers: {
           ...resolveCustomerHeaders(options),
           "X-MERISTEM-WALLET-ID": walletId,
