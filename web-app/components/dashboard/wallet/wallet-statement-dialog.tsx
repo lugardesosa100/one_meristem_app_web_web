@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -34,6 +33,8 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { useSubsidiary } from "@/components/providers/subsidiary-provider";
 import { useUser } from "@/hooks/use-user";
+import { useWalletStatement } from "@/hooks/use-wallet";
+import { handleApiError } from "@/lib/axios";
 import { cn } from "@/lib/utils";
 
 function maskEmail(email: string): string {
@@ -78,7 +79,7 @@ export function WalletStatementDialog({
 }: WalletStatementDialogProps) {
   const { subsidiary } = useSubsidiary();
   const { user } = useUser();
-  const [isLoading, setIsLoading] = useState(false);
+  const { mutateAsync: getStatement, isPending: isLoading } = useWalletStatement();
 
   const userEmail = user?.email || "";
   const maskedEmail = userEmail ? maskEmail(userEmail) : "";
@@ -111,23 +112,37 @@ export function WalletStatementDialog({
   };
 
   const onSubmit = async (data: WalletStatementFormData) => {
-    setIsLoading(true);
+    try {
+      const response = await getStatement({
+        startDate: data.startDate.toISOString().split("T")[0],
+        endDate: data.endDate.toISOString().split("T")[0],
+      });
 
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+      if (!response.data.success) {
+        toast.error(response.data.message || "Failed to generate statement");
+        return;
+      }
 
-    setIsLoading(false);
-    onOpenChange(false);
-    reset();
+      onOpenChange(false);
+      reset();
 
-    toast.success("Statement Generated", {
-      description: `Your ${data.wallet} wallet statement from ${format(
-        data.startDate,
-        "MMM d, yyyy"
-      )} to ${format(
-        data.endDate,
-        "MMM d, yyyy"
-      )} has been sent to ${userEmail}.`,
-    });
+      toast.success("Statement Generated", {
+        description:
+          response.data.message ||
+          `Your ${data.wallet} wallet statement from ${format(
+            data.startDate,
+            "MMM d, yyyy"
+          )} to ${format(
+            data.endDate,
+            "MMM d, yyyy"
+          )} has been sent to ${userEmail}.`,
+      });
+    } catch (error) {
+      const apiError = handleApiError(error);
+      toast.error(apiError.message || "Failed to generate statement", {
+        description: "Please try again later.",
+      });
+    }
   };
 
   const handleClose = () => {
