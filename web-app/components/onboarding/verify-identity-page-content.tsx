@@ -195,8 +195,7 @@ export function VerifyIdentityPageContent() {
       </div>
 
       <SmileIDComponent
-        idNumber={tempBvn}
-        idType="BVN"
+        bvn={tempBvn}
         email={tempEmail ?? undefined}
         onJobCreated={handleJobCreated}
         onError={handleError}

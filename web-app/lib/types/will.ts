@@ -164,7 +164,9 @@ export interface WillPersonalInfo {
   maritalStatus: string;
   typeOfMarriage: string;
   meansOfIdentification: string;
-  idCardImageUrl?: string;
+  imageKey?: string;
+  imageType?: string;
+  contentType?: string;
 }
 
 export type SavePersonalInfoPayload = WillPersonalInfo;
@@ -212,5 +214,13 @@ export interface WillApplicationResponse {
   status: string;
   message: string;
   data: WillApplicationData;
+  metadata: unknown | null;
+}
+
+export interface WillApplicationsResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: WillApplicationData[];
   metadata: unknown | null;
 }

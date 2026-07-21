@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { motion } from "motion/react";
 import { Plus } from "lucide-react";
-import { OnboardingBanner } from "@/components/dashboard/onboarding-banner";
+import { OnboardingBanner, useOnboardingBannerVisible } from "@/components/dashboard/onboarding-banner";
 import { InvestmentStyleBanner } from "@/components/dashboard/investment-style-banner";
 import { BannersLayout, BannerItem } from "@/components/dashboard/banners-layout";
 import { MRPSLNewApplicationFlow } from "@/components/dashboard/mrpsl-new-application-flow";
@@ -41,6 +41,7 @@ function EmptyApplicationsIllustration() {
 
 export function MRPSLHomeContent() {
   const [flowOpen, setFlowOpen] = useState(false);
+  const showOnboardingBanner = useOnboardingBannerVisible();
 
   return (
     <>
@@ -54,9 +55,11 @@ export function MRPSLHomeContent() {
       {/* Banners */}
       <motion.div variants={contentFadeIn}>
         <BannersLayout>
-          <BannerItem>
-            <OnboardingBanner />
-          </BannerItem>
+          {showOnboardingBanner && (
+            <BannerItem>
+              <OnboardingBanner />
+            </BannerItem>
+          )}
           <BannerItem>
             <InvestmentStyleBanner />
           </BannerItem>

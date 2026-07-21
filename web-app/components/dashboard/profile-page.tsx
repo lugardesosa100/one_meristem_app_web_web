@@ -21,6 +21,12 @@ function getChangePasswordPath(pathname: string | null): string {
   return "/mwml/profile/change-password";
 }
 
+function getMaritalStatusPath(pathname: string | null): string {
+  if (pathname?.startsWith("/msbl")) return "/msbl/profile/marital-status";
+  if (pathname?.startsWith("/trustees")) return "/trustees/profile/marital-status";
+  return "/mwml/profile/marital-status";
+}
+
 // Only available under mwml for now — the proof-of-address sub-flow this checklist
 // links to is likewise mwml-only.
 function getVerificationStatusPath(): string {
@@ -46,6 +52,7 @@ export function ProfilePageContent() {
   const phoneNumber = user?.phoneNumber ?? "";
   const nextOfKinPath = getNextOfKinPath(pathname);
   const changePasswordPath = getChangePasswordPath(pathname);
+  const maritalStatusPath = getMaritalStatusPath(pathname);
   const verificationStatusPath = getVerificationStatusPath();
 
   return (
@@ -93,9 +100,12 @@ export function ProfilePageContent() {
               <div className="px-4 py-3 text-center hover:border-meristem-green hover:bg-meristem-green/5 dark:border-dark-600 dark:bg-dark-700">
                 State of Origin
               </div>
-              <div className="px-4 py-3 text-center hover:border-meristem-green hover:bg-meristem-green/5 dark:border-dark-600 dark:bg-dark-700">
+              <Link
+                href={maritalStatusPath}
+                className="block w-full px-4 py-3 text-center transition hover:border-meristem-green hover:bg-meristem-green/5 dark:border-dark-600 dark:bg-dark-700 dark:hover:bg-dark-500"
+              >
                 Marital Status
-              </div>
+              </Link>
               <Link
                 href={changePasswordPath}
                 className="block w-full px-4 py-3 text-center transition hover:border-meristem-green hover:bg-meristem-green/5 dark:border-dark-600 dark:bg-dark-700 dark:hover:bg-dark-500"

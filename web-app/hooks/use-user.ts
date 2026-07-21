@@ -50,6 +50,7 @@ export const useUserProfile = () => {
         pinSet: profile.pinSet,
         interestFreeInvestmentSet: profile.interestFreeInvestmentSet,
         allDataShared: profile.allDataShared,
+        maritalStatus: profile.maritalStatus,
         avatarUrl: profile.avatarUrl ?? profile.image ?? profile.avatar,
         userInstruments: profileData.userInstrumentResponses,
         userOptions: profileData.userOptionResponses,
