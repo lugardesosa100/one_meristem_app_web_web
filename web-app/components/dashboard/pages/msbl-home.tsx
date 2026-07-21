@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { LineChart, List, FileText, Megaphone } from "lucide-react";
-import { OnboardingBanner } from "@/components/dashboard/onboarding-banner";
+import { OnboardingBanner, useOnboardingBannerVisible } from "@/components/dashboard/onboarding-banner";
 import { InvestmentStyleBanner } from "@/components/dashboard/investment-style-banner";
 import { BannersLayout, BannerItem } from "@/components/dashboard/banners-layout";
 import { FormTabs } from "@/components/ui/form-tabs";
@@ -77,6 +77,7 @@ export function MSBLHomeContent() {
   const { availableBalance, bankAccountDetails } = useWallet();
   const { data: riskAppetiteResponse } = useRiskAppetite();
   const hasRiskProfile = !!riskAppetiteResponse?.data;
+  const showOnboardingBanner = useOnboardingBannerVisible();
 
   const opportunities: OpportunityCardData[] = useMemo(
     () => [
@@ -102,9 +103,11 @@ export function MSBLHomeContent() {
   return (
     <div className="space-y-6">
       <BannersLayout>
-        <BannerItem>
-          <OnboardingBanner />
-        </BannerItem>
+        {showOnboardingBanner && (
+          <BannerItem>
+            <OnboardingBanner />
+          </BannerItem>
+        )}
         {!hasRiskProfile && (
           <BannerItem>
             <InvestmentStyleBanner />

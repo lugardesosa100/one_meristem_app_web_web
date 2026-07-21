@@ -8,15 +8,58 @@ import {
   OnboardingStepsDialog,
   defaultSteps,
   phoneVerificationStep,
+  type OnboardingStep,
 } from "@/components/dashboard/onboarding-steps-dialog";
 import { PhoneVerificationModal } from "@/components/dashboard/phone-verification-modal";
 import { useAuth } from "@/hooks/use-auth";
+import { useSubsidiary } from "@/components/providers/subsidiary-provider";
+import { useVerificationStatus } from "@/hooks/use-verification-status";
 
 interface OnboardingBannerProps {
   title?: string;
   description?: string;
   buttonLabel?: string;
   onAction?: () => void;
+}
+
+/**
+ * GET /users/base's userInstrumentResponses (matched by subsidiary code) says whether KYC is
+ * done for the subsidiary the user is currently in — that's what gates the banner entirely.
+ * GET /users/onboard (via useVerificationStatus) then says which of the remaining processes
+ * (nin/address) are still outstanding, so the banner only lists what's actually left to do.
+ * Shared by the component and by `useOnboardingBannerVisible` so callers can skip rendering the
+ * <BannerItem> wrapper entirely instead of it collapsing to an empty slide.
+ */
+function useOnboardingBannerData() {
+  const { user } = useAuth();
+  const { subsidiary } = useSubsidiary();
+  const { verificationTasks } = useVerificationStatus();
+
+  const hasCompletedKycForSubsidiary = user?.userInstruments?.find(
+    (instrument) => instrument.code === subsidiary.shortName
+  )?.kycCompleted;
+
+  const ninTask = verificationTasks.find((task) => task.id === "nin");
+  const addressTask = verificationTasks.find((task) => task.id === "address");
+
+  const steps = useMemo(() => {
+    const result: OnboardingStep[] = [];
+    if (!user?.phoneNumberVerified) result.push(phoneVerificationStep);
+    const ninStep = defaultSteps.find((step) => step.id === "nin");
+    const addressStep = defaultSteps.find((step) => step.id === "address");
+    if (ninStep && ninTask && !ninTask.completed) result.push(ninStep);
+    if (addressStep && addressTask && !addressTask.completed) result.push(addressStep);
+    return result;
+  }, [user?.phoneNumberVerified, ninTask, addressTask]);
+
+  const isVisible = !!user && !hasCompletedKycForSubsidiary && steps.length > 0;
+
+  return { user, steps, isVisible };
+}
+
+/** Lets a page decide whether to render the <BannerItem> wrapper at all, avoiding an empty slide. */
+export function useOnboardingBannerVisible(): boolean {
+  return useOnboardingBannerData().isVisible;
 }
 
 export function OnboardingBanner({
@@ -26,13 +69,9 @@ export function OnboardingBanner({
   onAction,
 }: OnboardingBannerProps) {
   const router = useRouter();
-  const { user } = useAuth();
+  const { steps, isVisible } = useOnboardingBannerData();
   const [stepsDialogOpen, setStepsDialogOpen] = useState(false);
   const [phoneModalOpen, setPhoneModalOpen] = useState(false);
-
-  const steps = useMemo(() => {
-    return user?.phoneNumberVerified ? defaultSteps : [phoneVerificationStep, ...defaultSteps];
-  }, [user?.phoneNumberVerified]);
 
   const resolvedButtonLabel = useMemo(() => {
     if (buttonLabel) return buttonLabel;
@@ -57,6 +96,10 @@ export function OnboardingBanner({
       router.push("/mwml/profile/verification-status/nin");
     }
   };
+
+  if (!isVisible) {
+    return null;
+  }
 
   return (
     <>

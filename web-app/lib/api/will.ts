@@ -16,6 +16,7 @@ import type {
   AddSharePayload,
   WillDeleteResponse,
   WillApplicationResponse,
+  WillApplicationsResponse,
   SavePersonalInfoPayload,
   SaveAssetDetailsPayload,
   SaveBeneficiariesStagePayload,
@@ -159,6 +160,25 @@ export const willApi = {
   },
 
   /* ── Will Application (staged Simple Will flow) ── */
+
+  async getApplications(options?: CustomerHeaderOptions): Promise<WillApplicationsResponse> {
+    const response = await axiosInstance.get<WillApplicationsResponse>("will", {
+      baseURL: TRUSTEES_API_BASE_URL,
+      headers: resolveCustomerHeaders(options),
+    });
+    return response.data;
+  },
+
+  async getApplication(
+    uuid: string,
+    options?: CustomerHeaderOptions,
+  ): Promise<WillApplicationResponse> {
+    const response = await axiosInstance.get<WillApplicationResponse>(`will/${uuid}`, {
+      baseURL: TRUSTEES_API_BASE_URL,
+      headers: resolveCustomerHeaders(options),
+    });
+    return response.data;
+  },
 
   async initiateWill(options?: CustomerHeaderOptions): Promise<WillApplicationResponse> {
     const response = await axiosInstance.post<WillApplicationResponse>(

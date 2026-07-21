@@ -13,7 +13,7 @@ import { InvestmentsSideDialog } from "@/components/dashboard/wealth/investments
 import { PortfolioBreakdownDialog } from "@/components/dashboard/wealth/portfolio-breakdown-dialog";
 import { MwmlSubscribedPlanSheet } from "@/components/dashboard/mwml-subscribed-plan-sheet";
 import { MwmlAutoInvestDialog } from "@/components/dashboard/mwml-auto-invest-dialog";
-import { OnboardingBanner } from "@/components/dashboard/onboarding-banner";
+import { OnboardingBanner, useOnboardingBannerVisible } from "@/components/dashboard/onboarding-banner";
 import { InvestmentStyleBanner } from "@/components/dashboard/investment-style-banner";
 import { BannersLayout, BannerItem } from "@/components/dashboard/banners-layout";
 import { useMyInvestments, useInvestmentDetail, usePortfolioPosition, useRecentPortfolioActivity, useRiskAppetite, useTodaysRates } from "@/hooks/use-wealth";
@@ -58,6 +58,7 @@ export function MWMLHomeContent() {
   const { data: todaysRatesResponse } = useTodaysRates();
   const myInvestments = investmentsResponse?.data ?? [];
   const hasRiskProfile = !!riskAppetiteResponse?.data;
+  const showOnboardingBanner = useOnboardingBannerVisible();
 
   const portfolioData = useMemo(() => {
     const positions = portfolioResponse?.data?.positions ?? [];
@@ -148,9 +149,11 @@ export function MWMLHomeContent() {
     <div className="space-y-6">
       {/* Banners */}
       <BannersLayout>
-        <BannerItem>
-          <OnboardingBanner />
-        </BannerItem>
+        {showOnboardingBanner && (
+          <BannerItem>
+            <OnboardingBanner />
+          </BannerItem>
+        )}
         {!hasRiskProfile && (
           <BannerItem>
             <InvestmentStyleBanner />

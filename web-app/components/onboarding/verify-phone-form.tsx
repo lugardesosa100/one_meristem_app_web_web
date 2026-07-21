@@ -85,6 +85,10 @@ export function VerifyPhoneForm() {
     );
   };
 
+  const handleSkip = () => {
+    router.push("/set-password");
+  };
+
   const handleResend = (e: React.MouseEvent) => {
     e.preventDefault();
 
@@ -176,6 +180,16 @@ export function VerifyPhoneForm() {
                 Change here
               </button>
             </p>
+          </motion.div>
+
+          <motion.div className="text-center" variants={staggerItem}>
+            <button
+              type="button"
+              onClick={handleSkip}
+              className="text-sm font-medium text-meristem-grey-400 hover:underline dark:text-meristem-grey-300"
+            >
+              Skip for now
+            </button>
           </motion.div>
         </FieldGroup>
       </form>

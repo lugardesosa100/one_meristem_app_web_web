@@ -5,6 +5,8 @@ export interface UserInstrument {
   id: number;
   name: string;
   code: string;
+  /** Whether the user has completed KYC for this subsidiary — gates the onboarding banner. */
+  kycCompleted: boolean;
 }
 
 export interface UserOption {
@@ -31,6 +33,8 @@ export interface User {
   pinSet?: boolean;
   interestFreeInvestmentSet?: boolean;
   allDataShared?: boolean;
+  /** Numeric marital-status code: 1=Single, 2=Divorced, 3=Widowed, 4=Married. */
+  maritalStatus?: number;
   avatarUrl?: string;
   userInstruments?: UserInstrument[];
   userOptions?: Record<string, UserOption[]>;

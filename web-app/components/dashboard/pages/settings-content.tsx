@@ -26,6 +26,7 @@ import { Field, FieldContent, FieldGroup, FieldLabel } from "@/components/ui/fie
 import { Input } from "@/components/ui/input";
 import { AvatarSelectionModal } from "@/components/dashboard/avatar-selection-modal";
 import { InvestmentProfileDialog } from "@/components/dashboard/investment-profile-dialog";
+import { RiskAssessmentDialog } from "@/components/dashboard/risk-assessment-dialog";
 
 function getSubsidiaryPrefix(pathname: string | null): string {
   if (pathname?.startsWith("/msbl")) return "/msbl";
@@ -113,8 +114,15 @@ export function SettingsPageContent() {
 
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [investmentProfileOpen, setInvestmentProfileOpen] = useState(false);
+  const [riskAssessmentOpen, setRiskAssessmentOpen] = useState(false);
   const [biometricLogin, setBiometricLogin] = useState(false);
   const [interestFreeInvestment, setInterestFreeInvestment] = useState(!!user?.interestFreeInvestmentSet);
+
+  const handleTakeAssessment = () => {
+    setInvestmentProfileOpen(false);
+    // Small delay to let the profile dialog close before opening the assessment
+    setTimeout(() => setRiskAssessmentOpen(true), 200);
+  };
 
   if (isLoading) {
     return (
@@ -157,7 +165,12 @@ export function SettingsPageContent() {
           </div>
 
           <AvatarSelectionModal open={avatarModalOpen} onOpenChange={setAvatarModalOpen} />
-          <InvestmentProfileDialog open={investmentProfileOpen} onOpenChange={setInvestmentProfileOpen} />
+          <InvestmentProfileDialog
+            open={investmentProfileOpen}
+            onOpenChange={setInvestmentProfileOpen}
+            onTakeAssessment={handleTakeAssessment}
+          />
+          <RiskAssessmentDialog open={riskAssessmentOpen} onOpenChange={setRiskAssessmentOpen} />
 
           <div className="space-y-1">
             <NavRow icon={UserIcon} label="Profile" href={`${prefix}/settings`} active />

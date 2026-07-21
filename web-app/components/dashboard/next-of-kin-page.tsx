@@ -57,6 +57,7 @@ export function NextOfKinPageContent() {
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
 
   const changePasswordPath = pathname?.replace(/\/next-of-kin$/, "/change-password") ?? "#";
+  const maritalStatusPath = pathname?.replace(/\/next-of-kin$/, "/marital-status") ?? "#";
 
   const nextOfKin = data?.data ?? null;
   const hasDetails = !isLoading && Boolean(nextOfKin?.fullName);
@@ -162,9 +163,12 @@ export function NextOfKinPageContent() {
               <div className="px-4 py-3 text-center hover:border-meristem-green hover:bg-meristem-green/5 dark:border-dark-600 dark:bg-dark-700">
                 State of Origin
               </div>
-              <div className="px-4 py-3 text-center hover:border-meristem-green hover:bg-meristem-green/5 dark:border-dark-600 dark:bg-dark-700">
+              <Link
+                href={maritalStatusPath}
+                className="block w-full px-4 py-3 text-center transition hover:border-meristem-green hover:bg-meristem-green/5 dark:border-dark-600 dark:bg-dark-700 dark:hover:bg-dark-500"
+              >
                 Marital Status
-              </div>
+              </Link>
               <Link
                 href={changePasswordPath}
                 className="block w-full px-4 py-3 text-center transition hover:border-meristem-green hover:bg-meristem-green/5 dark:border-dark-600 dark:bg-dark-700 dark:hover:bg-dark-500"
