@@ -7,7 +7,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { TransactionHistory } from "@/components/dashboard/wealth/transaction-history";
-import { OnboardingBanner } from "@/components/dashboard/onboarding-banner";
+import { OnboardingBanner, useOnboardingBannerVisible } from "@/components/dashboard/onboarding-banner";
 import { InvestmentStyleBanner } from "@/components/dashboard/investment-style-banner";
 import { BannersLayout, BannerItem } from "@/components/dashboard/banners-layout";
 import { CreateTargetSavingsDialog } from "@/components/dashboard/savings/create-target-savings-dialog";
@@ -123,6 +123,7 @@ export function SavingsContent({ customerId }: SavingsContentProps = {}) {
   const [flexibleSavingsOpen, setFlexibleSavingsOpen] = useState(false);
   const [flexibleSavingsListOpen, setFlexibleSavingsListOpen] = useState(false);
   const router = useRouter();
+  const showOnboardingBanner = useOnboardingBannerVisible();
 
   const { data: savingsData } = usePersonalSavings(customerId);
   const { data: summaryData } = useSavingsSummary(customerId);
@@ -197,9 +198,11 @@ export function SavingsContent({ customerId }: SavingsContentProps = {}) {
     <div className="space-y-6">
       {/* Banners */}
       <BannersLayout>
-        <BannerItem>
-          <OnboardingBanner />
-        </BannerItem>
+        {showOnboardingBanner && (
+          <BannerItem>
+            <OnboardingBanner />
+          </BannerItem>
+        )}
         <BannerItem>
           <InvestmentStyleBanner />
         </BannerItem>

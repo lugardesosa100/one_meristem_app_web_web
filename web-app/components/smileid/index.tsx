@@ -36,8 +36,7 @@ declare global {
 }
 
 interface SmileIDComponentProps {
-  idNumber: string;
-  idType?: "BVN" | "NIN";
+  bvn: string;
   email?: string;
   onJobCreated: (jobId: string, processKey: string) => void;
   onError?: (error: unknown) => void;
@@ -52,8 +51,7 @@ interface SmileIDComponentProps {
 }
 
 function SmileIDComponentInner({
-  idNumber,
-  idType = "BVN",
+  bvn,
   email,
   onJobCreated,
   onError,
@@ -120,8 +118,7 @@ function SmileIDComponentInner({
 
       const response = await authApi.getSmileIdWebToken(
         {
-          idNumber,
-          idType,
+          bvn,
           verificationType,
           existingUser,
           secondary,
@@ -158,7 +155,7 @@ function SmileIDComponentInner({
           },
           id_info: {
             NG: {
-              [idType]: { id_number: idNumber },
+              BVN: { id_number: bvn },
             },
           },
           partner_params: {

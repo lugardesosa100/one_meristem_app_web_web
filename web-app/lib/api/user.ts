@@ -6,6 +6,8 @@ export interface UserInstrumentResponse {
   accessed: boolean;
   code: string;
   dataSharingAllowed: boolean;
+  /** Whether the user has completed KYC for this subsidiary — gates the onboarding banner. */
+  kycCompleted: boolean;
 }
 
 export interface UserOptionResponse {
@@ -33,6 +35,8 @@ export interface UserProfile {
   gender?: string;
   dateOfBirth?: string;
   middleName?: string;
+  /** Numeric marital-status code: 1=Single, 2=Divorced, 3=Widowed, 4=Married. */
+  maritalStatus?: number;
   accountType?: number;
   marketingDataSharing?: boolean;
   dataSharing?: boolean;
@@ -128,6 +132,47 @@ export interface NextOfKinResponse {
   data: NextOfKinData;
 }
 
+/* ── Marital Status / Spouse ── */
+
+export type ApiMaritalStatus = "SINGLE" | "DIVORCED" | "WIDOWED" | "MARRIED";
+export type ApiSpouseTitle = "MR" | "DR" | "MRS" | "CHIEF" | "MISS";
+
+export interface SpouseData {
+  /** Comes back as a numeric title code (see lib/marital-status-form.ts), not the ApiSpouseTitle string. */
+  title?: number;
+  fullName?: string;
+  email?: string;
+  nationalityId?: number;
+  phoneNumber?: string;
+}
+
+export interface GetSpouseResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: SpouseData | null;
+}
+
+export interface CreateSpousePayload {
+  maritalStatus: ApiMaritalStatus;
+  title?: ApiSpouseTitle;
+  fullName?: string;
+  email?: string;
+  nationalityId?: number;
+  phoneNumber?: string;
+}
+
+export interface CreateSpouseResponse {
+  timestamp: string;
+  status: string;
+  message: string;
+  data: {
+    message?: string;
+    success?: boolean;
+  };
+  metadata: unknown;
+}
+
 /* ── Profile Picture (Preset Avatars + Custom Photo) ── */
 
 export interface Avatar {
@@ -201,6 +246,16 @@ export const userApi = {
 
   async updateProfilePicture(payload: UpdateProfilePicturePayload): Promise<UpdateProfilePictureResponse> {
     const response = await axiosInstance.put<UpdateProfilePictureResponse>("users/base/image", payload);
+    return response.data;
+  },
+
+  async getSpouse(): Promise<GetSpouseResponse> {
+    const response = await axiosInstance.get<GetSpouseResponse>("users/base/spouse");
+    return response.data;
+  },
+
+  async createSpouse(payload: CreateSpousePayload): Promise<CreateSpouseResponse> {
+    const response = await axiosInstance.post<CreateSpouseResponse>("users/base/create-spouse", payload);
     return response.data;
   },
 };

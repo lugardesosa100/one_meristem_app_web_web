@@ -18,6 +18,7 @@ import type {
   AddSharePayload,
   WillDeleteResponse,
   WillApplicationResponse,
+  WillApplicationsResponse,
   SavePersonalInfoPayload,
   SaveAssetDetailsPayload,
   SaveBeneficiariesStagePayload,
@@ -30,6 +31,7 @@ export const WILL_BENEFICIARIES_KEY = ["will", "beneficiaries"] as const;
 export const WILL_BANK_DETAILS_KEY = ["will", "bank-details"] as const;
 export const WILL_EXECUTORS_KEY = ["will", "executors"] as const;
 export const WILL_SHARES_KEY = ["will", "shares"] as const;
+export const WILL_APPLICATIONS_KEY = ["will", "applications"] as const;
 
 export const usePfaList = () => {
   const { isAuthenticated } = useAuthStore();
@@ -226,6 +228,32 @@ export const useDeleteWillShare = () => {
 
 /* ── Will Application (staged Simple Will flow) ── */
 
+export const useWillApplications = () => {
+  const { isAuthenticated } = useAuthStore();
+
+  return useQuery<WillApplicationsResponse, ApiError>({
+    queryKey: WILL_APPLICATIONS_KEY,
+    queryFn: () => willApi.getApplications(),
+    enabled: isAuthenticated,
+    staleTime: 60 * 1000,
+    gcTime: 5 * 60 * 1000,
+    retry: 2,
+  });
+};
+
+export const useWillApplication = (uuid: string | null) => {
+  const { isAuthenticated } = useAuthStore();
+
+  return useQuery<WillApplicationResponse, ApiError>({
+    queryKey: [...WILL_APPLICATIONS_KEY, uuid],
+    queryFn: () => willApi.getApplication(uuid!),
+    enabled: isAuthenticated && !!uuid,
+    staleTime: 60 * 1000,
+    gcTime: 5 * 60 * 1000,
+    retry: 2,
+  });
+};
+
 export const useInitiateWill = () => {
   return useMutation<WillApplicationResponse, ApiError, void>({
     mutationFn: () => willApi.initiateWill(),
@@ -267,8 +295,13 @@ export const useSaveBeneficiariesStage = () => {
 };
 
 export const useCheckoutWill = () => {
+  const queryClient = useQueryClient();
+
   return useMutation<WillApplicationResponse, ApiError, { uuid: string; payload: CheckoutPayload }>({
     mutationFn: ({ uuid, payload }) => willApi.checkoutWill(uuid, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: WILL_APPLICATIONS_KEY });
+    },
     onError: (error) => {
       toast.error(handleApiError(error).message);
     },

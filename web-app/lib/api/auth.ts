@@ -52,9 +52,6 @@ export interface GetOnboardingDetailsResponse {
 
 export interface ValidateNinPayload {
   idNumber: string;
-  idType: "NIN_V2";
-  country: "NG";
-  subId: string;
 }
 
 export interface ValidateNinResponse {
@@ -418,8 +415,7 @@ export interface AddressVerificationResponse {
 }
 
 export interface SmileIdWebTokenPayload {
-  idNumber: string;
-  idType: "BVN" | "NIN";
+  bvn: string;
   verificationType: string;
   existingUser?: boolean;
   secondary?: boolean;
