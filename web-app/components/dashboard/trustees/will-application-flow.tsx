@@ -394,6 +394,11 @@ export function WillApplicationFlow({ variant, open, onOpenChange }: WillApplica
   );
 }
 
+function generateIdCardFileName(originalName: string): string {
+  const ext = originalName.includes(".") ? originalName.split(".").pop() : "jpg";
+  return `will-id-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+}
+
 function PersonalInfoStep({ uuid, onNext }: { uuid: string; onNext: () => void }) {
   const { user } = useUser();
   const { mutate: savePersonalInfo, isPending: isSaving } = useSavePersonalInfo();
@@ -413,7 +418,9 @@ function PersonalInfoStep({ uuid, onNext }: { uuid: string; onNext: () => void }
     maritalStatus: "",
     typeOfMarriage: "",
     meansOfIdentification: "",
-    idCardImageUrl: "",
+    imageKey: "",
+    imageType: "ID_DETAILS",
+    contentType: "",
   });
 
   const update = (patch: Partial<SavePersonalInfoPayload>) => setForm((prev) => ({ ...prev, ...patch }));
@@ -427,8 +434,8 @@ function PersonalInfoStep({ uuid, onNext }: { uuid: string; onNext: () => void }
     try {
       const signedUrlResponse = await getSignedUrl({
         method: "PUT",
-        fileName: `will-id-${Date.now()}-${file.name}`,
-        type: "IMAGE",
+        fileName: generateIdCardFileName(file.name),
+        type: file.type === "application/pdf" ? "DOCUMENT" : "IMAGE",
         contentType: file.type,
       });
       const { signedUrl, fileKey, imageKey } = signedUrlResponse.data;
@@ -445,7 +452,7 @@ function PersonalInfoStep({ uuid, onNext }: { uuid: string; onNext: () => void }
         body: file,
       });
 
-      update({ idCardImageUrl: finalKey });
+      update({ imageKey: finalKey, imageType: "ID_DETAILS", contentType: file.type });
       setSelectedFileName(file.name);
     } catch {
       toast.error("Failed to upload ID card image. Please try again.");
@@ -464,7 +471,7 @@ function PersonalInfoStep({ uuid, onNext }: { uuid: string; onNext: () => void }
     form.maritalStatus &&
     form.typeOfMarriage &&
     form.meansOfIdentification &&
-    form.idCardImageUrl
+    form.imageKey
   );
 
   const handleContinue = () => {
@@ -1369,6 +1376,12 @@ function SimpleCheckoutStep({
             <input type="radio" checked={!keepCopy} onChange={() => setKeepCopy(false)} />
             No
           </label>
+        </div>
+        <div className="space-y-1 text-xs text-meristem-grey-400 dark:text-dark-200">
+          <p>
+            Will drafting fee of <span className="line-through">₦100,000</span>
+          </p>
+          <p>Please note that these fees are exclusive of courier charges which varies depending on your location.</p>
         </div>
       </div>
 

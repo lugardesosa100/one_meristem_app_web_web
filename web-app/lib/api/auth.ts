@@ -52,9 +52,6 @@ export interface GetOnboardingDetailsResponse {
 
 export interface ValidateNinPayload {
   idNumber: string;
-  idType: "NIN_V2";
-  country: "NG";
-  subId: string;
 }
 
 export interface ValidateNinResponse {
@@ -941,7 +938,10 @@ export const authApi = {
     return response.data;
   },
 
-  async getSmileIdWebToken(payload: SmileIdWebTokenPayload): Promise<SmileIdWebTokenResponse> {
+  async getSmileIdWebToken(
+    payload: SmileIdWebTokenPayload,
+    subsidiaryId: string = "1",
+  ): Promise<SmileIdWebTokenResponse> {
     const hasToken = TokenManager.getOnboardingToken();
     if (!hasToken || TokenManager.isTokenExpired()) {
       await authApi.getOnboardingToken();
@@ -952,7 +952,7 @@ export const authApi = {
       payload,
       {
         headers: {
-          "X-MERISTEM-SUBSIDIARY-ID": "1",
+          "X-MERISTEM-SUBSIDIARY-ID": subsidiaryId,
         },
       }
     );

@@ -6,6 +6,7 @@ import { useAuthStore } from "@/store";
 import type {
   WalletBalanceResponse,
   WalletTransactionsResponse,
+  WalletStatementResponse,
   BanksResponse,
   ResolveAccountRequest,
   ResolveAccountResponse,
@@ -69,6 +70,15 @@ export const useWalletTransactions = (customerId?: string) => {
     staleTime: 30 * 1000,
     gcTime: 5 * 60 * 1000,
     retry: 2,
+  });
+};
+
+export const useWalletStatement = (customerId?: string) => {
+  const { walletId } = useWalletStore();
+
+  return useMutation<WalletStatementResponse, ApiError, { startDate: string; endDate: string }>({
+    mutationFn: ({ startDate, endDate }) =>
+      walletApi.getStatement(walletId!, startDate, endDate, { customerId }),
   });
 };
 

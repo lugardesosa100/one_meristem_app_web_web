@@ -12,6 +12,8 @@ import {
   transactionRowVariant,
 } from "@/components/dashboard/animation-variants";
 import { assetDataByCurrency, type CurrencyCode } from "@/components/dashboard/trustees";
+import { OnboardingBanner, useOnboardingBannerVisible } from "@/components/dashboard/onboarding-banner";
+import { BannersLayout, BannerItem } from "@/components/dashboard/banners-layout";
 
 const CURRENCY_PILLS: { code: CurrencyCode; label: string; flag: string; symbol: string }[] = [
   { code: "NGN", label: "NGN", flag: "🇳🇬", symbol: "₦" },
@@ -62,6 +64,7 @@ export function TrusteesHomeContent() {
   const router = useRouter();
   const [isBalanceVisible, setIsBalanceVisible] = useState(false);
   const [currency, setCurrency] = useState<CurrencyCode>("NGN");
+  const showOnboardingBanner = useOnboardingBannerVisible();
 
   const currentCurrencyData = assetDataByCurrency[currency];
   const currentPill = CURRENCY_PILLS.find((pill) => pill.code === currency)!;
@@ -81,6 +84,16 @@ export function TrusteesHomeContent() {
       animate="animate"
       variants={staggerChildren}
     >
+      {showOnboardingBanner && (
+        <motion.div variants={contentFadeIn}>
+          <BannersLayout>
+            <BannerItem>
+              <OnboardingBanner />
+            </BannerItem>
+          </BannersLayout>
+        </motion.div>
+      )}
+
       <motion.div variants={contentFadeIn} className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <span className="text-sm text-meristem-grey-500 dark:text-meristem-grey-300">Total Asset Value</span>

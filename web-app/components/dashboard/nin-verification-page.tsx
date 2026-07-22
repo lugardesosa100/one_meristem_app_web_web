@@ -2,7 +2,6 @@
 
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
-import OneSignal from "react-onesignal";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -47,14 +46,8 @@ export function NinVerificationPageContent() {
   };
 
   const onSubmit = (data: NinFormValues) => {
-    const subId = OneSignal.User?.PushSubscription?.id;
-    if (!subId) {
-      toast.error("Push subscription ID not available. Please enable notifications and try again.");
-      return;
-    }
-
     validateNin(
-      { idNumber: data.nin, idType: "NIN_V2", country: "NG", subId },
+      { idNumber: data.nin },
       {
         onSuccess: (response) => {
           toast.success(response.data.message || "NIN verified successfully");

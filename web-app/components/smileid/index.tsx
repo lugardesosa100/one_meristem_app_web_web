@@ -44,6 +44,10 @@ interface SmileIDComponentProps {
   secondary?: boolean;
   /** Query process key from query-existing; required when existingUser is true. */
   queryProcessKey?: string;
+  /** Defaults to "SIGN_UP" (the onboarding flow); pass a different value for post-login KYC re-verification. */
+  verificationType?: string;
+  /** Numeric subsidiary id required by `users/onboard/*` endpoints; defaults to "1" (used by the onboarding flow, which has no subsidiary context yet). */
+  subsidiaryId?: string;
 }
 
 function SmileIDComponentInner({
@@ -54,6 +58,8 @@ function SmileIDComponentInner({
   existingUser,
   secondary,
   queryProcessKey,
+  verificationType = "SIGN_UP",
+  subsidiaryId,
 }: SmileIDComponentProps) {
   const [isLoading, setIsLoading] = useState(false);
 
@@ -110,13 +116,16 @@ function SmileIDComponentInner({
         throw new Error("Verification service not loaded. Please refresh the page.");
       }
 
-      const response = await authApi.getSmileIdWebToken({
-        bvn,
-        verificationType: "SIGN_UP",
-        existingUser,
-        secondary,
-        key: existingUser ? queryProcessKey : undefined,
-      });
+      const response = await authApi.getSmileIdWebToken(
+        {
+          bvn,
+          verificationType,
+          existingUser,
+          secondary,
+          key: existingUser ? queryProcessKey : undefined,
+        },
+        subsidiaryId
+      );
 
       if (!response.data.status) {
         throw new Error("Failed to get verification token");

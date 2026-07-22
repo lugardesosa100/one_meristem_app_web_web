@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { useNextOfKin, useCreateNextOfKin, useUser } from "@/hooks/use-user";
 import { AvatarSelectionModal } from "@/components/dashboard/avatar-selection-modal";
+import { handleApiError } from "@/lib/axios";
 
 const RELATIONSHIP_OPTIONS: FormSelectOption[] = [
   { id: "WIFE", name: "Wife" },
@@ -56,6 +57,7 @@ export function NextOfKinPageContent() {
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
 
   const changePasswordPath = pathname?.replace(/\/next-of-kin$/, "/change-password") ?? "#";
+  const maritalStatusPath = pathname?.replace(/\/next-of-kin$/, "/marital-status") ?? "#";
 
   const nextOfKin = data?.data ?? null;
   const hasDetails = !isLoading && Boolean(nextOfKin?.fullName);
@@ -109,8 +111,9 @@ export function NextOfKinPageContent() {
       });
       toast.success("Next of kin saved successfully.");
       // dialog closes automatically once hasDetails becomes true after query re-fetch
-    } catch {
-      toast.error("Failed to save next of kin. Please try again.");
+    } catch (error) {
+      const apiError = handleApiError(error);
+      toast.error(apiError.message);
     }
   };
 
@@ -160,9 +163,12 @@ export function NextOfKinPageContent() {
               <div className="px-4 py-3 text-center hover:border-meristem-green hover:bg-meristem-green/5 dark:border-dark-600 dark:bg-dark-700">
                 State of Origin
               </div>
-              <div className="px-4 py-3 text-center hover:border-meristem-green hover:bg-meristem-green/5 dark:border-dark-600 dark:bg-dark-700">
+              <Link
+                href={maritalStatusPath}
+                className="block w-full px-4 py-3 text-center transition hover:border-meristem-green hover:bg-meristem-green/5 dark:border-dark-600 dark:bg-dark-700 dark:hover:bg-dark-500"
+              >
                 Marital Status
-              </div>
+              </Link>
               <Link
                 href={changePasswordPath}
                 className="block w-full px-4 py-3 text-center transition hover:border-meristem-green hover:bg-meristem-green/5 dark:border-dark-600 dark:bg-dark-700 dark:hover:bg-dark-500"

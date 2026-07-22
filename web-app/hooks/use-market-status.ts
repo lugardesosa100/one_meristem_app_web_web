@@ -48,6 +48,6 @@ export function useMarketStatus() {
 
   const getServerSnapshot = useCallback(() => false, []);
 
-  return true;
-  // return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
