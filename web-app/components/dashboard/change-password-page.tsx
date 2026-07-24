@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -11,15 +11,12 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Field, FieldContent, FieldGroup, FieldLabel, FieldError } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/password-input";
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Spinner } from "@/components/ui/spinner";
+import { SecurityStepVerifier } from "@/components/dashboard/security/security-step-verifier";
 import { useUser } from "@/hooks/use-user";
-import { useSendOtp, useVerifyOtp, useUpdatePassword } from "@/hooks/use-auth";
-import { MessageMedium, OtpType } from "@/lib/enums";
+import { useStartSecurityProcess } from "@/hooks/use-security";
+import type { SecurityStep, UpdatePasswordRequest } from "@/lib/types/security";
 import { handleApiError } from "@/lib/axios";
-
-const OTP_LENGTH = 4;
-const RESEND_COOLDOWN_SECONDS = 60;
 
 /** Mirrors the backend's SetPasswordRequest / password-reset special-char allowlist. */
 const PASSWORD_SPECIAL_CHARS = ["@", "#", "$", "%", "^", "&", "+", "=", "(", ")", "'"] as const;
@@ -66,12 +63,6 @@ function PasswordStrengthBar({ password }: { password: string }) {
   );
 }
 
-function maskEmail(email: string): string {
-  const [localPart, domain] = email.split("@");
-  if (!domain || localPart.length < 4) return email;
-  return `${localPart.slice(0, 4)}****@${domain}`;
-}
-
 const changePasswordSchema = z
   .object({
     currentPassword: z.string().min(1, "Current password is required"),
@@ -106,7 +97,7 @@ const PASSWORD_CRITERIA: { label: string; test: (v: string) => boolean }[] = [
   },
 ];
 
-type ChangePasswordStep = "otp" | "password";
+type ChangePasswordStep = "form" | "verify";
 
 export function ChangePasswordPageContent() {
   const router = useRouter();
@@ -114,65 +105,14 @@ export function ChangePasswordPageContent() {
   const { user } = useUser();
   const email = user?.email ?? "";
 
-  const [step, setStep] = useState<ChangePasswordStep>("otp");
-  const [otp, setOtp] = useState("");
-  const [otpError, setOtpError] = useState<string | null>(null);
-  const [cooldown, setCooldown] = useState(RESEND_COOLDOWN_SECONDS);
-  const [isResending, setIsResending] = useState(false);
-  const otpRequestedRef = useRef(false);
+  const [step, setStep] = useState<ChangePasswordStep>("form");
+  const [securityChangeId, setSecurityChangeId] = useState<number | null>(null);
+  const [requiredSteps, setRequiredSteps] = useState<SecurityStep[]>([]);
+  const [updatePasswordRequest, setUpdatePasswordRequest] = useState<UpdatePasswordRequest | null>(null);
 
-  const { mutate: sendOtp } = useSendOtp(OtpType.PASSWORD_RESET, MessageMedium.EMAIL);
-  const { mutate: verifyOtp, isPending: isVerifyingOtp } = useVerifyOtp(OtpType.PASSWORD_RESET);
-  const { mutate: updatePassword, isPending: isUpdatingPassword } = useUpdatePassword();
+  const { mutate: startSecurityProcess, isPending: isStartingProcess } = useStartSecurityProcess();
 
   const backLink = pathname?.replace(/\/change-password$/, "") ?? "#";
-
-  useEffect(() => {
-    if (otpRequestedRef.current || !email) return;
-    otpRequestedRef.current = true;
-    sendOtp({ recipient: email });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [email]);
-
-  useEffect(() => {
-    if (step !== "otp" || cooldown <= 0) return;
-    const timer = setInterval(() => {
-      setCooldown((prev) => Math.max(prev - 1, 0));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [step, cooldown]);
-
-  const handleResend = () => {
-    if (cooldown > 0 || !email) return;
-    setOtp("");
-    setOtpError(null);
-    setCooldown(RESEND_COOLDOWN_SECONDS);
-    setIsResending(true);
-    sendOtp(
-      { recipient: email },
-      { onSettled: () => setIsResending(false) }
-    );
-  };
-
-  const handleVerify = () => {
-    if (otp.length !== OTP_LENGTH || !email) return;
-
-    verifyOtp(
-      { otp, recipient: email, messageMedium: MessageMedium.EMAIL },
-      {
-        onSuccess: () => {
-          setOtp("");
-          setOtpError(null);
-          setStep("password");
-        },
-        onError: (error) => {
-          setOtp("");
-          const apiError = handleApiError(error);
-          setOtpError(apiError.message || "Incorrect code. Please try again.");
-        },
-      }
-    );
-  };
 
   const {
     register,
@@ -203,12 +143,17 @@ export function ChangePasswordPageContent() {
       return;
     }
 
-    updatePassword(
-      { oldPassword: data.currentPassword, newPassword: data.newPassword },
+    setUpdatePasswordRequest({ oldPassword: data.currentPassword, newPassword: data.newPassword });
+    startSecurityProcess(
+      { securityType: "CHANGE_PASSWORD" },
       {
         onSuccess: (response) => {
-          toast.success(response.data.message || "Password updated successfully");
-          router.push(backLink);
+          setSecurityChangeId(response.data.id);
+          setRequiredSteps(response.data.requiredSteps?.steps ?? []);
+          setStep("verify");
+        },
+        onError: (error) => {
+          setError("currentPassword", { type: "manual", message: handleApiError(error).message });
         },
       }
     );
@@ -222,9 +167,9 @@ export function ChangePasswordPageContent() {
             Change Password
           </h1>
           <p className="mt-1 text-sm font-light text-meristem-grey-425 dark:text-meristem-grey-300">
-            {step === "otp"
-              ? "Confirm it's you before changing your password."
-              : "Create a strong password to keep your account secure."}
+            {step === "form"
+              ? "Create a strong password to keep your account secure."
+              : "Confirm it's you before we apply your new password."}
           </p>
         </div>
         <Link
@@ -235,139 +180,101 @@ export function ChangePasswordPageContent() {
         </Link>
       </div>
 
-      {step === "otp" ? (
-        <div className="rounded-[32px] border border-meristem-grey-200 bg-white p-6 shadow-sm dark:border-dark-500 dark:bg-dark-800">
-          <p className="mb-6 text-sm font-light text-meristem-grey-425 dark:text-meristem-grey-300">
-            We&apos;ve sent a {OTP_LENGTH}-digit code to {email ? maskEmail(email) : "your registered email"}.
-          </p>
-
-          <div className="flex flex-col items-center gap-6">
-            <InputOTP maxLength={OTP_LENGTH} value={otp} onChange={setOtp} disabled={isVerifyingOtp}>
-              <InputOTPGroup>
-                {Array.from({ length: OTP_LENGTH }).map((_, i) => (
-                  <InputOTPSlot
-                    key={i}
-                    index={i}
-                    className="h-14 w-14 sm:h-[72px] sm:w-[72px]"
-                    aria-invalid={!!otpError}
-                  />
-                ))}
-              </InputOTPGroup>
-            </InputOTP>
-
-            {otpError && <p className="text-center text-sm text-error">{otpError}</p>}
-
-            <p className="text-sm text-meristem-grey-400 dark:text-meristem-grey-300">
-              Didn&apos;t get a code?{" "}
-              <button
-                type="button"
-                onClick={handleResend}
-                disabled={cooldown > 0 || isResending}
-                className="font-medium text-meristem-green hover:underline disabled:cursor-not-allowed disabled:opacity-50 dark:text-dark-green-200"
-              >
-                {isResending ? "Resending..." : cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}
-              </button>
-            </p>
-
-            <Button
-              type="button"
-              onClick={handleVerify}
-              disabled={otp.length !== OTP_LENGTH || isVerifyingOtp}
-              className="w-full"
-            >
-              {isVerifyingOtp ? (
-                <>
-                  <Spinner className="size-4" />
-                  Verifying...
-                </>
-              ) : (
-                "Verify"
-              )}
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit(onSubmit)} className="rounded-[32px] border border-meristem-grey-200 bg-white p-6 shadow-sm dark:border-dark-500 dark:bg-dark-800">
-          <FieldGroup className="gap-6">
-            <Field>
-              <FieldLabel htmlFor="currentPassword">Old Password</FieldLabel>
-              <FieldContent>
-                <PasswordInput
-                  id="currentPassword"
-                  placeholder="Enter your old Password"
-                  aria-invalid={!!errors.currentPassword}
-                  {...register("currentPassword")}
-                />
-                <FieldError errors={[errors.currentPassword]} />
-              </FieldContent>
-            </Field>
-
-            <Field>
-              <FieldLabel htmlFor="newPassword">New Password</FieldLabel>
-              <FieldContent>
-                <PasswordInput
-                  id="newPassword"
-                  placeholder="Enter your new Password"
-                  aria-invalid={!!errors.newPassword}
-                  {...register("newPassword")}
-                />
-                <div className="mt-3">
-                  <PasswordStrengthBar password={newPassword} />
-                </div>
-                <FieldError errors={[errors.newPassword]} />
-              </FieldContent>
-            </Field>
-
-            <Field>
-              <FieldLabel htmlFor="confirmPassword">Confirm Password</FieldLabel>
-              <FieldContent>
-                <PasswordInput
-                  id="confirmPassword"
-                  placeholder="Re-enter your Password"
-                  aria-invalid={!!errors.confirmPassword}
-                  {...register("confirmPassword")}
-                />
-                <FieldError errors={[errors.confirmPassword]} />
-              </FieldContent>
-            </Field>
-
-            <div className="rounded-2xl bg-meristem-grey-50 p-4 text-xs leading-6 text-meristem-grey-600 dark:bg-dark-700 dark:text-meristem-grey-300">
-              <ul className="space-y-1.5">
-                {PASSWORD_CRITERIA.map((criterion, index) => {
-                  const met = criteriaMet[index];
-                  return (
-                    <li key={criterion.label} className="flex items-center gap-2">
-                      <span
-                        className={`flex size-4 shrink-0 items-center justify-center rounded-full ${
-                          met
-                            ? "bg-meristem-green text-white dark:bg-dark-green-200"
-                            : "bg-meristem-grey-150 text-transparent dark:bg-dark-400"
-                        }`}
-                      >
-                        <Check className="size-3" />
-                      </span>
-                      <span className={met ? "text-meristem-grey-700 dark:text-dark-50" : ""}>
-                        {criterion.label}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-
-            <Button type="submit" className="w-full mt-2" disabled={isUpdatingPassword || !isValid}>
-              {isUpdatingPassword ? (
-                <>
-                  <Spinner className="size-4" />
-                  Updating...
-                </>
-              ) : (
-                "Update Password"
-              )}
-            </Button>
-          </FieldGroup>
-        </form>
+      {step === "verify" && securityChangeId && (
+        <SecurityStepVerifier
+          securityChangeId={securityChangeId}
+          steps={requiredSteps}
+          email={email}
+          finalPayload={updatePasswordRequest ? { updatePasswordRequest } : undefined}
+          onComplete={(message) => {
+            toast.success(message || "Password updated successfully");
+            router.push(backLink);
+          }}
+          onCancel={() => setStep("form")}
+        />
       )}
+
+      <form onSubmit={handleSubmit(onSubmit)} className="rounded-[32px] border border-meristem-grey-200 bg-white p-6 shadow-sm dark:border-dark-500 dark:bg-dark-800">
+        <FieldGroup className="gap-6">
+          <Field>
+            <FieldLabel htmlFor="currentPassword">Old Password</FieldLabel>
+            <FieldContent>
+              <PasswordInput
+                id="currentPassword"
+                placeholder="Enter your old Password"
+                aria-invalid={!!errors.currentPassword}
+                {...register("currentPassword")}
+              />
+              <FieldError errors={[errors.currentPassword]} />
+            </FieldContent>
+          </Field>
+
+          <Field>
+            <FieldLabel htmlFor="newPassword">New Password</FieldLabel>
+            <FieldContent>
+              <PasswordInput
+                id="newPassword"
+                placeholder="Enter your new Password"
+                aria-invalid={!!errors.newPassword}
+                {...register("newPassword")}
+              />
+              <div className="mt-3">
+                <PasswordStrengthBar password={newPassword} />
+              </div>
+              <FieldError errors={[errors.newPassword]} />
+            </FieldContent>
+          </Field>
+
+          <Field>
+            <FieldLabel htmlFor="confirmPassword">Confirm Password</FieldLabel>
+            <FieldContent>
+              <PasswordInput
+                id="confirmPassword"
+                placeholder="Re-enter your Password"
+                aria-invalid={!!errors.confirmPassword}
+                {...register("confirmPassword")}
+              />
+              <FieldError errors={[errors.confirmPassword]} />
+            </FieldContent>
+          </Field>
+
+          <div className="rounded-2xl bg-meristem-grey-50 p-4 text-xs leading-6 text-meristem-grey-600 dark:bg-dark-700 dark:text-meristem-grey-300">
+            <ul className="space-y-1.5">
+              {PASSWORD_CRITERIA.map((criterion, index) => {
+                const met = criteriaMet[index];
+                return (
+                  <li key={criterion.label} className="flex items-center gap-2">
+                    <span
+                      className={`flex size-4 shrink-0 items-center justify-center rounded-full ${
+                        met
+                          ? "bg-meristem-green text-white dark:bg-dark-green-200"
+                          : "bg-meristem-grey-150 text-transparent dark:bg-dark-400"
+                      }`}
+                    >
+                      <Check className="size-3" />
+                    </span>
+                    <span className={met ? "text-meristem-grey-700 dark:text-dark-50" : ""}>
+                      {criterion.label}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          <Button type="submit" className="w-full mt-2" disabled={isStartingProcess || !isValid}>
+            {isStartingProcess ? (
+              <>
+                <Spinner className="size-4" />
+                Continuing...
+              </>
+            ) : (
+              "Continue"
+            )}
+          </Button>
+        </FieldGroup>
+      </form>
     </div>
   );
 }
+

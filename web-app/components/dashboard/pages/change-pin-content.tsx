@@ -7,8 +7,12 @@ import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { PageBackHeader } from "@/components/dashboard/offers/page-back-header";
+import { SecurityStepVerifier } from "@/components/dashboard/security/security-step-verifier";
 import { useUser } from "@/hooks/use-user";
 import { useCreatePin } from "@/hooks/use-auth";
+import { useStartSecurityProcess } from "@/hooks/use-security";
+import type { PinRequest, SecurityStep } from "@/lib/types/security";
+import { handleApiError } from "@/lib/axios";
 import { contentFadeIn, staggerChildren } from "@/components/dashboard/animation-variants";
 
 const PIN_LENGTH = 4;
@@ -20,7 +24,7 @@ function getSubsidiaryPrefix(pathname: string | null): string {
   return "/mwml";
 }
 
-type Step = "verify" | "create" | "success";
+type Step = "create" | "verify" | "success";
 
 export function ChangePinContent() {
   const router = useRouter();
@@ -28,19 +32,17 @@ export function ChangePinContent() {
   const prefix = getSubsidiaryPrefix(pathname);
   const { user } = useUser();
   const createPin = useCreatePin();
+  const { mutate: startSecurityProcess, isPending: isStartingProcess } = useStartSecurityProcess();
 
   const hasExistingPin = !!user?.pinSet;
-  const [step, setStep] = useState<Step>(hasExistingPin ? "verify" : "create");
-  const [oldPin, setOldPin] = useState("");
+  const [step, setStep] = useState<Step>("create");
   const [newPin, setNewPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const handleVerify = () => {
-    if (oldPin.length !== PIN_LENGTH) return;
-    setError(null);
-    setStep("create");
-  };
+  const [securityChangeId, setSecurityChangeId] = useState<number | null>(null);
+  const [requiredSteps, setRequiredSteps] = useState<SecurityStep[]>([]);
+  const [pinRequest, setPinRequest] = useState<PinRequest | null>(null);
 
   const handleCreate = () => {
     if (newPin.length !== PIN_LENGTH || confirmPin.length !== PIN_LENGTH) return;
@@ -53,9 +55,26 @@ export function ChangePinContent() {
       return;
     }
     setError(null);
-    createPin.mutate(
-      { newPin, oldPin, isNew: hasExistingPin ? 0 : 1 },
-      { onSuccess: () => setStep("success") }
+
+    if (!hasExistingPin) {
+      // First-time PIN creation has nothing to protect yet — skip the multi-factor security flow.
+      createPin.mutate({ newPin, oldPin: "", isNew: 1 }, { onSuccess: () => setStep("success") });
+      return;
+    }
+
+    setPinRequest({ newPin, isNew: 0 });
+    startSecurityProcess(
+      { securityType: "PIN_UPDATE" },
+      {
+        onSuccess: (response) => {
+          setSecurityChangeId(response.data.id);
+          setRequiredSteps(response.data.requiredSteps?.steps ?? []);
+          setStep("verify");
+        },
+        onError: (error) => {
+          setError(handleApiError(error).message);
+        },
+      }
     );
   };
 
@@ -72,35 +91,24 @@ export function ChangePinContent() {
         </motion.div>
       )}
 
-      {step === "verify" && (
-        <motion.div variants={contentFadeIn} className="space-y-5">
-          <div>
-            <h2 className="text-base font-semibold text-meristem-grey-700 dark:text-white">Verify Your Identity</h2>
-            <p className="mt-1 text-sm text-meristem-grey-400 dark:text-dark-200">
-              For security reasons, please enter your current PIN before setting a new one.
-            </p>
-          </div>
-
-          <InputOTP maxLength={PIN_LENGTH} value={oldPin} onChange={setOldPin}>
-            <InputOTPGroup>
-              {Array.from({ length: PIN_LENGTH }).map((_, i) => (
-                <InputOTPSlot key={i} index={i} className="h-14 w-14" />
-              ))}
-            </InputOTPGroup>
-          </InputOTP>
-
-          <Button
-            type="button"
-            disabled={oldPin.length !== PIN_LENGTH}
-            onClick={handleVerify}
-            className="h-12 w-full rounded-lg bg-meristem-grey-700 text-sm font-medium text-white hover:bg-meristem-grey-800 disabled:opacity-50 dark:bg-dark-500 dark:hover:bg-dark-400"
-          >
-            Continue
-          </Button>
-        </motion.div>
+      {step === "verify" && securityChangeId && (
+        <SecurityStepVerifier
+          securityChangeId={securityChangeId}
+          steps={requiredSteps}
+          email={user?.email ?? ""}
+          finalPayload={pinRequest ? { pinRequest } : undefined}
+          onStepVerified={(type, input) => {
+            if (type === "PIN") {
+              setPinRequest((prev) => (prev ? { ...prev, oldPin: input } : prev));
+            }
+          }}
+          onForgotPin={() => router.push(`${prefix}/profile/reset-pin`)}
+          onComplete={() => setStep("success")}
+          onCancel={() => setStep("create")}
+        />
       )}
 
-      {step === "create" && (
+      {step !== "success" && (
         <motion.div variants={contentFadeIn} className="space-y-6">
           <div>
             <h2 className="text-base font-semibold text-meristem-grey-700 dark:text-white">Create a Secure PIN</h2>
@@ -135,11 +143,16 @@ export function ChangePinContent() {
 
           <Button
             type="button"
-            disabled={newPin.length !== PIN_LENGTH || confirmPin.length !== PIN_LENGTH || createPin.isPending}
+            disabled={
+              newPin.length !== PIN_LENGTH ||
+              confirmPin.length !== PIN_LENGTH ||
+              createPin.isPending ||
+              isStartingProcess
+            }
             onClick={handleCreate}
             className="h-12 w-full rounded-lg bg-meristem-grey-700 text-sm font-medium text-white hover:bg-meristem-grey-800 disabled:opacity-50 dark:bg-dark-500 dark:hover:bg-dark-400"
           >
-            {createPin.isPending ? "Saving..." : "Continue"}
+            {createPin.isPending || isStartingProcess ? "Saving..." : "Continue"}
           </Button>
         </motion.div>
       )}
