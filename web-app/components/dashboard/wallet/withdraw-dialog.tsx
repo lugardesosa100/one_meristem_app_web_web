@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Spinner } from "@/components/ui/spinner";
 import {
+  useBanks,
   useInitiateWithdrawal,
   useVerifyWithdrawal,
   useWithdrawWallet,
@@ -92,19 +93,22 @@ export function WithdrawDialog({
 
   const queryClient = useQueryClient();
   const { data: withdrawalAccountsResponse, isLoading: isLoadingAccounts } = useWithdrawalAccounts();
+  const { data: banksResponse } = useBanks();
   const { mutate: withdraw, isPending: isWithdrawing } = useWithdrawWallet();
   const { mutate: initiateWithdrawal, isPending: isInitiating } = useInitiateWithdrawal();
   const { mutate: verifyWithdrawal, isPending: isVerifying } = useVerifyWithdrawal();
 
+  const banks = banksResponse?.data ?? [];
   const destination = withdrawalAccountsResponse?.data;
   const linkedAccounts = useMemo(() => {
     if (!destination) return [];
-    const accounts: { bankName: string; accountNumber: string; accountName?: string }[] = [];
+    const accounts: { bankName: string; accountNumber: string; accountName?: string; bankCode?: string }[] = [];
     if (destination.bankAccountNo) {
       accounts.push({
         bankName: destination.bankName ?? "Bank",
         accountNumber: destination.bankAccountNo,
         accountName: destination.bankAccountName,
+        bankCode: destination.bankCode,
       });
     }
     if (destination.altBankAccountNo) {
@@ -112,6 +116,7 @@ export function WithdrawDialog({
         bankName: destination.altBankName ?? "Bank",
         accountNumber: destination.altBankAccountNo,
         accountName: destination.altBankAccountName,
+        bankCode: destination.altBankCode,
       });
     }
     return accounts;
@@ -119,6 +124,7 @@ export function WithdrawDialog({
 
   const destinationAccountNumber = selectedAccountNumber ?? linkedAccounts[0]?.accountNumber;
   const selectedAccount = linkedAccounts.find((a) => a.accountNumber === destinationAccountNumber);
+  const selectedAccountCoreBankCode = banks.find((b) => b.bankCode === selectedAccount?.bankCode)?.coreBankCode;
 
   const amountNumber = useMemo(() => {
     const n = parseInt(amountDigits || "0", 10);
@@ -202,9 +208,17 @@ export function WithdrawDialog({
       setAmountError("No withdrawal bank account found. Add one under Banks and Cards first.");
       return;
     }
+    if (!selectedAccountCoreBankCode) {
+      setAmountError("Could not resolve the bank for this account. Please try again.");
+      return;
+    }
 
     withdraw(
-      { amount: amountNumber, accountNumber: destinationAccountNumber },
+      {
+        amount: amountNumber,
+        accountNumber: destinationAccountNumber,
+        coreBankCode: selectedAccountCoreBankCode,
+      },
       {
         onSuccess: (response) => {
           const data = response.data;

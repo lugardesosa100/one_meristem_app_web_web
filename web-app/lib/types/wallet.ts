@@ -146,6 +146,7 @@ export interface WithdrawalRequest {
   amount?: number;
   narration?: string;
   accountNumber?: string;
+  coreBankCode?: string;
 }
 
 export type WithdrawalVerificationType =
