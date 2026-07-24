@@ -148,6 +148,13 @@ function getProfilePath(pathname: string | null) {
   return "/mwml/profile";
 }
 
+function getFaqsPath(pathname: string | null) {
+  if (pathname?.startsWith("/msbl")) return "/msbl/faqs";
+  if (pathname?.startsWith("/trustees")) return "/trustees/faqs";
+  if (pathname?.startsWith("/mrpsl")) return "/mrpsl/faqs";
+  return "/mwml/faqs";
+}
+
 function UserMenu({
   firstName,
   lastName,
@@ -267,7 +274,10 @@ function UserMenu({
             Dashboard Tour
           </button>
           <button
-            onClick={() => setOpen(false)}
+            onClick={() => {
+              setOpen(false);
+              router.push(getFaqsPath(pathname));
+            }}
             className={menuItemClass}
           >
             <CircleHelp className="size-4" />
